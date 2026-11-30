@@ -6345,7 +6345,7 @@ test('2.30.0 thẻ nội dung desktop chiếm cả hai hàng lưới, không cò
 test('2.20.1 không cuộn: thẻ overflow:hidden, không overflow:auto/scroll trong desktop; ngoại lệ: khung gợi ý (ẩn thanh cuộn), khung tờ ghi 2.39.6', () => {
   const block = deskBlock();
   assert.ok(block.includes('html.desktop .main details.card{grid-area:1/2/3/3;min-height:0;min-width:0;margin:0;overflow:hidden}'));
-  assert.deepEqual(block.match(/[^\n]*overflow(-[xy])?:\s*(auto|scroll)/g), ['html.desktop :is(#retailNote,#remedyNote,#nhapListBox) .note__list{flex:1;min-height:0;overflow-y:auto']);
+  assert.deepEqual(block.match(/[^\n]*overflow(-[xy])?:\s*(auto|scroll)/g), ['html.desktop :is(#retailNote,#remedyNote,#nhapListBox) .note__list{flex:1;min-height:0;overflow-y:auto', 'html.desktop #backupBox>.card__body{flex:1;min-height:0;overflow-y:auto'], '2.41.1: thêm tab Sao lưu cuộn trong khung');
   assert.ok(block.includes('html.desktop .sug__list{scrollbar-width:none') && block.includes('html.desktop .sug__list::-webkit-scrollbar{display:none}'));
   assert.ok(block.includes('html.desktop[data-bg] *{scrollbar-color:rgba(255,255,255,.3) transparent}'));
   assert.ok(/SUG_ROWS\s*=\s*3/.test(PAGE), 'khung gợi ý vẫn 3 dòng');
@@ -6369,12 +6369,12 @@ test('2.38.5 desktop: Bán lẻ/Thuốc chén/Nhập hàng cùng cấu trúc Kho
   assert.ok(at('html.desktop .stats__c{padding:12px 14px}') < at('@media (max-height:640px){') && at('html.desktop .stat__sub{margin-top:3px}') < at('@media (max-height:640px){'), 'khối gọn đứng sau để thắng');
 });
 
-test('2.20.2 khung phủ kín viewport: thẻ lấp đầy chiều cao (cả 3 danh sách), Sao lưu co theo nội dung; vùng kéo cửa sổ quanh logo', () => {
+test('2.20.2 khung phủ kín viewport: thẻ lấp đầy chiều cao (cả 3 danh sách), Sao lưu đầy khung (2.41.1, nội dung cuộn); vùng kéo cửa sổ quanh logo', () => {
   const block = deskBlock();
   assert.ok(block.includes('html.desktop .main details:not(#backupBox)[open]::details-content{display:flex;flex-direction:column;flex:1;min-height:0}'));
   assert.ok(block.includes('html.desktop :is(#retailBox,#remedyBox,#nhapBox,#chartBox,#invBox,#impBox,#expBox)>.card__body{flex:1;min-height:0;display:flex;flex-direction:column}'));
   assert.ok(block.includes('html.desktop :is(#retailNote,#remedyNote,#nhapListBox) .note__list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}'));
-  assert.ok(block.includes('html.desktop #backupBox{align-self:start}'));
+  assert.ok(block.includes('html.desktop #backupBox{align-self:stretch}'), '2.41.1: Sao lưu đầy khung, nội dung cuộn');
   assert.ok(PAGE.includes("['.top', '.top .bar'].forEach(function(q){ var e = document.querySelector(q); if (e) e.setAttribute('data-tauri-drag-region', ''); });"));
 });
 
@@ -9222,4 +9222,17 @@ test('2.41.0 chốt sổ: nhập D = ngày cuối năm âm; C = D + 1 phải là
   const k2 = closeKit(); k2.c.setClosePv(bad); k2.c.renderClosePreview(bad);
   const o2 = k2.ids['#closeOut'];
   assert.equal(o2.children[o2.children.length - 1].disabled, true, 'phần còn lại > làm tròn khóa nút chạy');
+});
+
+test('2.41.1 desktop: tab Sao lưu (cả viên Thiết bị) cuộn dọc trong khung, thanh tiêu đề đứng yên; các tab vừa khung giữ nguyên', () => {
+  const css = PAGE;
+  const rule = (sel) => { const i = css.indexOf(sel + '{'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)); };
+  assert.match(rule('html.desktop #backupBox>.card__body'), /flex:1;min-height:0;overflow-y:auto/, 'phần nội dung cuộn');
+  assert.match(rule('html.desktop #backupBox[open]'), /display:flex;flex-direction:column/);
+  assert.match(rule('html.desktop #backupBox[open]::details-content'), /flex:1;min-height:0/);
+  assert.match(rule('html.desktop #backupBox'), /align-self:stretch/, 'thẻ đầy khung, không cao theo nội dung');
+  assert.ok(!css.includes('html.desktop #backupBox{align-self:start}'));
+  /* Khung vừa của Kho tồn/Lịch sử/tờ ghi (2.39.6–2.39.7) không đổi */
+  assert.ok(css.includes('html.desktop .main details:not(#backupBox)[open]{display:flex;flex-direction:column}'));
+  assert.ok(css.includes('html.desktop :is(#invBox,#impBox,#expBox) .tw{flex:1;min-height:0;overflow:hidden}'));
 });

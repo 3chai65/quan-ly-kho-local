@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.1] - 2026-11-30
+
+### Sửa (việc AZ: desktop)
+- Tab Sao lưu & khôi phục (cả viên Thiết bị) cuộn dọc trong khung: thanh bên và tiêu đề đứng yên, phần nội dung `overflow-y:auto`. Trước đó xem trước Chốt sổ dài (bảng tổng kết, tồn tại mốc, nút chạy) bị cắt ở đáy, không cuộn tới được. Đo Edge 1280×720 và 1600×900 trên bản sao dữ liệu thật (giả 2027-02-10): cuộn tới cuối thấy nút "Chốt sổ". Các tab khác (Kho tồn, Lịch sử, tờ ghi, Thống kê) vừa khung như cũ; hộp Hướng dẫn/Đối chiếu đã tự cuộn (hộp dlg `overflow:auto`).
+
 ## [2.41.0] - 2026-11-30
 
 ### Đổi (việc AY: chốt sổ năm âm vừa hết + bảng tổng kết năm)

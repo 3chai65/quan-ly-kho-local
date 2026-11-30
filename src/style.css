@@ -728,7 +728,11 @@ html.desktop .rp-row:not(:disabled):hover{background:var(--hv)}
 html.desktop .rp-row[aria-current]{background:var(--sel-bg);font-weight:800}
 html.desktop .rp-row__name{overflow:hidden;white-space:nowrap}
 html:is(.desktop,.pt) .btn.bak-restore{border-color:rgba(255,120,120,.5)}
-html.desktop #backupBox{align-self:start}
+/* 2.41.1: tab Sao lưu (cả viên Thiết bị) vừa khung: thanh tiêu đề đứng yên, phần nội dung cuộn dọc (xem trước Chốt sổ dài không còn bị cắt ở đáy). */
+html.desktop #backupBox{align-self:stretch}
+html.desktop #backupBox[open]{display:flex;flex-direction:column}
+html.desktop #backupBox[open]::details-content{display:flex;flex-direction:column;flex:1;min-height:0}
+html.desktop #backupBox>.card__body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 html.desktop .bak-sec{padding:16px;border-radius:18px}
 html.desktop.tauri .bak-sec{padding:12px 16px}
 html.desktop.tauri .bak-row{padding:0}
