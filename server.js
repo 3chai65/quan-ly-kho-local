@@ -29,7 +29,7 @@ import Database from 'better-sqlite3';
 import { PAGE } from './src/page.js';
 import { createAuth } from './auth.js';
 import { mountPwa } from './pwa.js';
-import { closePlan, mergeMonths } from './close.js';
+import { closePlan, mergeMonths, decQty } from './close.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -157,17 +157,7 @@ function decNum(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
 }
-/* Cùng dec() trên client: dọn nhiễu nhị phân (0.1 + 0.2), không làm tròn số kg thật.
-   Tồn so với nhập − bán bằng công thức này, rồi mới xét lệch. Không so bằng ===. */
-function decQty(n) {
-  n = Number(n);
-  if (!Number.isFinite(n) || n === 0) return 0;
-  for (let p = 1; p < 15; p++) {
-    const r = Number(n.toPrecision(p));
-    if (Math.abs(n - r) <= Math.abs(n) * 1e-12) return r;
-  }
-  return Number(n.toPrecision(15));
-}
+/* decQty (close.js) = dec() trên client: dọn nhiễu nhị phân (0.1 + 0.2), không làm tròn số kg thật. Tồn so với nhập − bán bằng công thức này, không so ===. */
 function decNullable(value) {
   if (value == null) return null;
   const n = Number(value);

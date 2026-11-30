@@ -5,6 +5,22 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.40.7] - 2026-11-27
+
+### Đổi (việc AT: tự gộp khi 409 thật, `docs/gop-xung-dot.md`)
+- Bỏ hộp xung đột cũ (OK = bỏ thay đổi máy này, Hủy = X-Force đè cả khối, "các dòng đang soạn sẽ bị xóa"). 409 thật (máy khác ghi xen; nhánh tự gửi lại/landed của 2.40.6 giữ nguyên) → tải bản hub, gộp với thay đổi máy này theo bản gốc B (IndexedDB khóa `base`), gửi lại với base mới. Không đổi API.
+- Không mất dữ liệu: thêm mới luôn giữ; xóa ↔ sửa giữ dòng đã sửa; sửa ↔ sửa cùng dòng hỏi từng dòng (mặc định Máy này, tải file nháp trước câu hỏi). Vị mới trùng tên nhập vào vị hub; đổi tên trùng thêm " (2)"; giá nhập hai bên cùng đổi theo phiếu nhập mới nhất.
+- Tồn = H + L − B + hiệu chỉnh theo dòng ⇒ iPhone bán A khi Tauri nhập A cho tồn đúng nhập − bán; âm → 0 và báo.
+- Không có B: giữ bản hub + dòng/vị/đơn mới của máy này, báo số thay đổi không gộp được. Tải hub lỗi / hộp sửa đang mở → giữ dữ liệu, thử lại sau. Gộp tối đa 3 lần liên tiếp rồi hẹn lại; không bao giờ tự đè. X-Force chỉ còn ở Khôi phục từ file.
+- Đơn đang soạn không bị xóa khi gộp.
+- Bộ ca dùng chung `tests/gop-ca.json` (20 ca B/H/L → M) cho web và app Mac.
+- Auditor Opus 2 vòng: vòng 1 sửa 5 điểm (hoãn gộp khi mở hộp sửa trong lúc tải hub; 409 'self' giữ B theo thân op đã gửi; bên đã xóa vị tồn 0; không có B chỉ cộng dòng còn trong M; gộp vị theo từng trường tên/giá), vòng 2 duyệt, sửa thêm: hai bên sửa tay giá nhập thì hỏi (không lấy giá phiếu cũ); tên dài cắt bớt khi thêm " (2)".
+
+### Dọn (việc AS2)
+- Xóa 12 test kính (đã bỏ từ 2.38.22), gộp 2 test chốt chặn "không còn kính" thành 1.
+- server.js dùng `decQty` của close.js (bỏ bản trùng).
+- Bỏ luật CSS `.note__row+.note__row` (không khớp phần tử nào; top `.note__row--btns` đo trước/sau bằng nhau ở desktop và điện thoại).
+
 ## [2.40.6] - 2026-11-27
 
 ### Sửa (việc AU: hộp 409 khi làm tuần tự)

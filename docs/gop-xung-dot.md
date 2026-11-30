@@ -1,39 +1,29 @@
-# Tự gộp khi 409 (việc AT, bước 1 — thiết kế, chưa sửa mã)
-Hiện tại: client chỉ nhớ `cloudBase` (số updatedAt), 409 → `cloudConflict()` hỏi OK = bỏ thay đổi máy này / Hủy = `pushState(true, true)` X-Force đè cả khối. App Mac làm y hệt (kênh 24/11, 8843d1a).
-Mục tiêu: 409 → tải H (hub), gộp L (máy này) lên H theo diff L−B, gửi với base mới. Không đổi API server.
+# Tự gộp khi 409 thật (việc AT, làm ở 2.40.7)
+Trước 2.40.7: 409 → `cloudConflict()` hỏi OK = bỏ thay đổi máy này / Hủy = X-Force đè cả khối. Nay: 409 thật (máy khác ghi xen, `ownConflict` = '') → `mergeConflict()` tải H (hub), gộp L (máy này) lên H theo B, gửi với base mới. Không đổi API server. Nhánh 'self'/'landed' của 2.40.6 giữ nguyên.
 
-## 1. Base và diff
-- B = bản hub đã áp/đã được nhận gần nhất. Lưu IndexedDB khóa riêng `base` (chuỗi JSON đã sanitize, cùng lúc với KEY/BASE_KEY trong `saveLocal`). Cập nhật khi: pullState áp bản hub; PUT thành công (B = snapshot vừa gửi, vì hub nhận đúng bản đó).
-- Không có B (IDB lỗi, rớt về localStorage, bản cũ chưa có B): KHÔNG gộp → hộp cũ nhưng bỏ nút đè (chỉ: tải file nháp + lấy bản hub).
-- Diff theo id: giao dịch thêm/xóa/sửa (so JSON đã chuẩn hóa, bỏ ts thứ tự); đơn thuốc thêm/sửa/xóa (cả items); sản phẩm thêm/xóa/sửa name, costPrice. stock KHÔNG diff như trường thường.
+## 1. B (bản gốc)
+- B = bản hub đã khớp gần nhất: IndexedDB khóa `base` = `{u, s}` (s = chuỗi JSON). Đặt khi: pullState/takeServer áp bản hub, init (bản nhúng, hoặc bản máy không dirty), PUT thành công (s = đúng thân vừa gửi), 409 'self' (s = thân của op mới nhất, thẻ giữ thân 3 op gần nhất), sau khi gộp (B = H).
+- `baseFor(cloudBase)` chỉ dùng B khi `u === cloudBase`; không có IDB thì B chỉ nằm trong bộ nhớ.
+- Không có B (bản cũ, IDB lỗi, B lệch base): M = H + dòng/vị/đơn thuốc của máy này có id không có trong H; sửa/xóa của máy này không suy được thì bỏ, đếm và báo toast (đã tải file nháp). Không có nút đè.
 
-## 2. Tồn kho
-- M.stock[p] = H.stock[p] + (L.stock[p] − B.stock[p]) (vị mới ở L: lấy L.stock), rồi `dec()`.
-- Chứng minh: gọi lệch(X) = stock − (Σnhập − Σbán) theo vị. Khi hai bên sửa tập giao dịch rời nhau thì Σ(M) = Σ(H) + Σ(L) − Σ(B), nên lệch(M) = lệch(H) + lệch(L) − lệch(B). B, H, L đều khớp (lệch 0) ⇒ M khớp. Chỉnh tồn tay/đối soát cũng là một delta nên cộng dồn đúng.
-- Ví dụ: B.A = 10; iPhone bán 2 (L.A = 8); Tauri nhập 5 (H.A = 15) ⇒ M.A = 15 + (8 − 10) = 13 = 10 + 5 − 2.
-- M.stock < 0 (hai bên cùng bán quá tồn) ⇒ ca đụng (hub từ chối tồn âm).
+## 2. Luật gộp (`mergeState(B, H, L, ask)`, hàm thuần)
+Nguyên tắc: KHÔNG MẤT DỮ LIỆU.
+- Theo id. Một bên đổi → lấy bên đổi; hai bên ra cùng giá trị → lấy; thêm mới không bao giờ đụng.
+- Xóa ↔ sửa → giữ dòng đã sửa (đếm `kept`). Sửa ↔ sửa khác nhau → hỏi từng dòng (`confirm`: OK = Máy này, mặc định; Hủy = Máy khác). Tải file nháp `kho-truoc-gop-*.json` trước câu hỏi đầu tiên.
+- Vị mới ở máy này trùng tên (nameKey) vị ở hub → nhập vào id hub (đổi productId trong dòng/đơn thuốc). Hai bên đổi tên trùng nhau → vị của máy này thêm " (2)".
+- Vị bị xóa ở một bên mà dòng/đơn giữ lại còn dùng → giữ vị.
+- Vị có ở cả hai bên: gộp riêng tên và giá nhập; tên chỉ hỏi khi cả hai cùng đổi.
+- costPrice: chỉ một bên đổi → lấy bên đó; cả hai cùng đổi → giá của phiếu NHAP mới nhất trong M (luật lastImport); không có phiếu nhập → hỏi (không có B: lấy hub).
+- Sổ đã chốt ở H: dòng trước mốc phải đúng như H (khác thì lấy bản H hoặc bỏ, đếm `closedDropped`). M.closed = H.closed.
 
-## 3. Ca đụng nhau (gộp được thì gộp, không được mới hỏi)
-- Gộp được: chỉ một bên đổi; hai bên đổi ra cùng giá trị; hai bên thêm (id có thời gian + ngẫu nhiên, không trùng).
-- costPrice hai bên cùng đổi: lấy giá của dòng NHAP mới nhất (ts) trong M; không có dòng nhập nào ⇒ hỏi.
-- Đụng (phải hỏi): cùng giao dịch/đơn thuốc/tên vị sửa khác nhau; một bên xóa, bên kia sửa; L có giao dịch cho vị H đã xóa; trùng tên vị/đơn thuốc sau gộp (nameKey); tồn âm. Giao dịch gom theo đơn (oid/oname) khi hiển thị.
-- Hộp hỏi liệt kê đúng các dòng đụng (tên vị/đơn, ngày, SL, tiền, hai giá trị); mỗi dòng chọn "Máy này" hoặc "Máy chủ" (mặc định Máy chủ); luôn tải file nháp trước. Không còn nút đè cả khối.
-- Sổ đã chốt: thay đổi của L vào giao dịch trước mốc ⇒ bỏ, báo (closedGuard vẫn chặn nếu lọt).
+## 3. Tồn
+M.stock = H + L − B + Σ_t [e(M_t) − e(H_t) − e(L_t) + e(B_t)], e = +SL nhập / −SL bán theo productId; bên đã xóa vị có tồn 0 (chỉ xóa được vị khi tồn 0). Nhờ đó lệch(M) = lệch(H) + lệch(L) − lệch(B): B, H, L khớp nhập − bán thì M khớp; chỉnh tồn tay cũng cộng dồn. Ví dụ: B.A = 10; iPhone bán 2 (L.A = 8); Tauri nhập 5 (H.A = 15) ⇒ M.A = 13. Âm → 0, báo tên vị để đối soát. Không có B: tồn = H + Σ e(dòng chỉ có ở máy này và còn trong M).
 
-## 4. Luật hub giữ nguyên
-- validateState, closedGuard, X-Op-Id: M là snapshot mới ⇒ opSig mới ⇒ opId mới. PUT trước "mất phản hồi" vẫn được khử trùng nhờ lastOp kiểm trước base.
-- Kiểm M bằng `sanitize` (drops = 0) + `checkLimits` trước khi gửi; lỗi ⇒ không gửi, báo như 400.
-- 409 lại (máy khác vừa ghi): lặp tối đa 3 lần (tải H mới, gộp từ L/B cũ), quá thì huy hiệu lỗi + hẹn thử lại, không đè.
-- X-Force chỉ còn ở "Khôi phục từ file" (đè có chủ đích, đã có bản truoc-ghi-de): cờ `replaceIntent` khi khôi phục; 409 lúc đó hỏi đè riêng, không gộp.
+## 4. Luồng `mergeConflict`
+- Hộp sửa giao dịch đang mở (trước hoặc ngay sau khi tải H) → hoãn (giữ dữ liệu, hẹn thử lại). Tải H lỗi → giữ dữ liệu, hẹn thử lại.
+- M qua `sanitize` (drops > 0 → không áp, giữ dữ liệu). db = M, cloudBase = H.updatedAt, B = H, dirty; đơn đang soạn (retailItems/remedyItems/nhapList) KHÔNG bị xóa; render lại tồn/gợi ý; toast tóm tắt.
+- Gửi lại; 409 lại → gộp lại, tối đa 3 lần liên tiếp rồi báo + hẹn thử lại, không đè.
+- X-Force chỉ còn ở Khôi phục từ file (đè có chủ đích, hub đã có bản truoc-ghi-de).
 
-## 5. Đơn đang soạn
-retailItems / remedyItems / nhapList không nằm trong db ⇒ không đổi; chỉ render lại số tồn/gợi ý. Hộp sửa giao dịch đang mở (txEditCur) mà dòng đã bị H xóa ⇒ lưu báo "dòng không còn", không tạo lại.
-
-## 6. App Mac
-Có: Mac ghi lạc quan như web và nhận 409 (hiện cũng có Hủy = đè). Phải làm cùng thuật toán, cùng luật đụng; dùng chung bộ ca kiểm (JSON B/H/L → M) để hai bên cho kết quả trùng.
-
-## 7. Test và phá thử
-Hàm thuần `mergeState(B, H, L) → {state, conflicts}` (không DOM), test client theo bảng ca: hai máy cùng bán/nhập/xóa/sửa tên/sửa giá; iPhone bán A khi Tauri nhập A ⇒ tồn = Σ; xóa vs sửa; trùng tên; tồn âm; sau chốt; 409 lặp 3 lần; không có B. Test server: 2 PUT nối tiếp qua gộp ⇒ stockDrift rỗng. Phá thử: bỏ delta tồn (lấy L.stock), bỏ phát hiện xóa-vs-sửa, bỏ giới hạn 3 lần ⇒ test phải đỏ.
-
-## Điểm mở cho Người duyệt
-a) B làm gấp đôi dung lượng IDB (~2× state) — chấp nhận? b) Mặc định chọn "Máy chủ" cho dòng đụng? c) Không có B thì bỏ hẳn nút đè (có thể kẹt nếu pull lỗi mãi)? d) costPrice theo NHAP mới nhất có đúng ý? e) Làm Mac cùng đợt hay sau web?
+## 5. Bộ ca dùng chung
+`tests/gop-ca.json`: các ca B/H/L → M (kết quả viết tay), `answer` = trả lời câu hỏi. Web chạy trong `tests/client.test.mjs`; app Mac chạy cùng file khi làm gộp đầy đủ (đợt sau).

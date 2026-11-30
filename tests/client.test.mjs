@@ -75,7 +75,8 @@ globalThis.__test = {
   balanceRemedyMoney: (typeof balanceRemedyMoney === 'function' ? balanceRemedyMoney : null), kToDong: (typeof kToDong === 'function' ? kToDong : null),
   applyRemedyBalance: (typeof applyRemedyBalance === 'function' ? applyRemedyBalance : null), scaledRemedyCost: (typeof scaledRemedyCost === 'function' ? scaledRemedyCost : null), remedyLineCost: (typeof remedyLineCost === 'function' ? remedyLineCost : null),
   backupBeforeRestore: (typeof backupBeforeRestore === 'function' ? backupBeforeRestore : null), downloadBackup: (typeof downloadBackup === 'function' ? downloadBackup : null),
-  pushState: (typeof pushState === 'function' ? pushState : null), pullState: (typeof pullState === 'function' ? pullState : null), cloudConflict: (typeof cloudConflict === 'function' ? cloudConflict : null),
+  pushState: (typeof pushState === 'function' ? pushState : null), pullState: (typeof pullState === 'function' ? pullState : null), mergeState: (typeof mergeState === 'function' ? mergeState : null), mergeConflict: (typeof mergeConflict === 'function' ? mergeConflict : null),
+  setBaseSnap: function(str, u){ setBaseSnap(str, u); }, getBaseSnap: function(){ return baseSnap; },
   autoRefresh: (typeof autoRefresh === 'function' ? autoRefresh : null), busyEditing: (typeof busyEditing === 'function' ? busyEditing : null),
   setRetailItems: function(v){ retailItems = v; },
   setRemedyItems: function(v){ remedyItems = v; },
@@ -504,31 +505,25 @@ test('2.15.16 pushState 400/428 toast lỗi đúng một lần với d.error rú
   assert.equal((await run(409, 'x')).filter(t => /Chưa lưu được:/.test(t)).length, 0);
 });
 
-test('pushState 409 mở xung đột và không hẹn gửi lại', async () => {
-  let confirms = 0;
+test('2.40.7 409 thật lặp mãi: gộp tối đa 3 lần rồi hẹn gửi lại; không hỏi, không X-Force, không đánh dấu từ chối', async () => {
+  let confirms = 0, puts = 0, force = 0;
   const fetchStub = async (url, opts = {}) => {
     if ((opts.method || 'GET') === 'PUT') {
+      puts++; if (opts.headers['X-Force']) force++;
       return { status: 409, json: async () => ({ success: false, conflict: true, updatedAt: 50 }) };
     }
-    return {
-      status: 200,
-      json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [], transactions: [], prescriptions: [], updatedAt: 50, moneyUnit: 'dong' } })
-    };
+    return { status: 200, json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [], transactions: [], prescriptions: [], updatedAt: 50 } }) };
   };
-  const client = loadClient({
-    fetch: fetchStub,
-    confirm() { confirms++; return true; },
-    setTimeout(fn, ms) { return ms || 1; },
-    clearTimeout() {}
-  });
+  const client = loadClient({ fetch: fetchStub, confirm() { confirms++; return true; }, setTimeout(fn, ms) { return ms || 1; }, clearTimeout() {} });
   client.setDb({ products: [], transactions: [], prescriptions: [], updatedAt: 1 });
   client.setBase(1);
   await client.pushState(false, false);
-  assert.equal(confirms, 1);
-  assert.equal(client.hasSyncRetry(), false);
+  assert.equal(confirms, 0);
+  assert.equal(puts, 4, '1 lần gửi + 3 lần gộp-gửi lại');
+  assert.equal(force, 0);
+  assert.equal(client.hasSyncRetry(), true, 'quá 3 lần thì hẹn thử lại, không đè');
   assert.equal(client.isSyncRejected(), false);
 });
-
 test('W3 pushState gửi X-Op-Id, giữ nguyên khi thử lại cùng snapshot, đổi sau khi thành công và khi nội dung đổi', async () => {
   const ops = [];
   let n = 0;
@@ -627,20 +622,23 @@ test('2.40.6 AU H1/H3: iPhone khóa máy sau khi lưu (mất phản hồi), Taur
   assert.equal(ip.c.getBase(), hub.updatedAt);
 });
 
-test('2.40.6 AU: xung đột THẬT (máy khác ghi, máy này có thay đổi chưa tới hub) vẫn hỏi; nhật ký không phủ tới base cũng hỏi', async () => {
+test('2.40.6 AU / 2.40.7: xung đột THẬT (máy khác ghi, máy này có thay đổi chưa tới hub) → gộp, không hỏi, không đè; nhật ký không phủ tới base cũng gộp', async () => {
   const hub = fakeHub();
   const ip = auDevice(hub), ta = auDevice(hub);
   auWith(ta.c, [auProd('T', 'Vị Tauri')]);
   await ta.c.pushState(false, false);
   auWith(ip.c, [auProd('I', 'Vị iPhone')]);
   await ip.c.pushState(false, false);
-  assert.equal(ip.confirms(), 1);
+  assert.equal(ip.confirms(), 0);
+  assert.deepEqual(hub.state.products.map(p => p.id).sort(), ['I', 'T'], 'giữ cả hai máy');
+  assert.ok(hub.puts.every(p => !p.force));
   const hub2 = fakeHub();
   const me = auDevice(hub2);
   me.setLose(true); auWith(me.c, [auProd('A', 'A')]); await me.c.pushState(false, false);
   hub2.log = hub2.log.filter(x => x.at > 10);                   // nhật ký đã cắt: không chứng minh được chỉ mình ghi
   me.setLose(false); auWith(me.c, [auProd('A', 'A'), auProd('B', 'B')]); await me.c.pushState(false, false);
-  assert.equal(me.confirms(), 1);
+  assert.equal(me.confirms(), 0);
+  assert.deepEqual(hub2.state.products.map(p => p.id), ['A', 'B']);
 });
 
 test('2.40.6 AU: op của thẻ/lần nạp KHÁC chỉ tính là của mình khi bản nạp lúc khởi động đúng là bản op đó gửi (Auditor: 2 thẻ, KEY ghi lỗi)', async () => {
@@ -650,8 +648,9 @@ test('2.40.6 AU: op của thẻ/lần nạp KHÁC chỉ tính là của mình kh
   const a = auDevice(hub, { localStorage: ls }), b = auDevice(hub, { localStorage: ls });
   auWith(a.c, [auProd('A', 'A')]); assert.equal(await a.c.pushState(false, false), true);
   auWith(b.c, [auProd('B', 'B')]); await b.c.pushState(false, false);
-  assert.equal(b.confirms(), 1, 'op của thẻ A không phải của B');
-  assert.ok(hub.puts.every(p => !p.force) || b.confirms() === 1);
+  assert.equal(b.confirms(), 0);
+  assert.deepEqual(hub.state.products.map(p => p.id).sort(), ['A', 'B'], 'op của thẻ A không phải của B: gộp, không bỏ A');
+  assert.ok(hub.puts.every(p => !p.force));
   /* (b) KEY ghi lỗi: trang mới nạp bản CŨ hơn bản op đã gửi → hỏi, không đè thay đổi của chính máy */
   const hub2 = fakeHub(), ls2 = mkLS();
   const old = auDevice(hub2, { localStorage: ls2 });
@@ -660,7 +659,8 @@ test('2.40.6 AU: op của thẻ/lần nạp KHÁC chỉ tính là của mình kh
   reload.c.setBootLocalAt(10); reload.c.setBase(10);                                // bản nạp = bản trước khi có X
   auWith(reload.c, [auProd('A', 'A')]);
   await reload.c.pushState(false, false);
-  assert.equal(reload.confirms(), 1);
+  assert.equal(reload.confirms(), 0);
+  assert.deepEqual(hub2.state.products.map(p => p.id), ['A', 'X'], 'không mất X của chính máy');
   /* (c) iPhone PWA bị tắt rồi mở lại: nạp ĐÚNG bản đã gửi (mất phản hồi) → của mình, gửi lại không hỏi */
   const hub3 = fakeHub(), ls3 = mkLS();
   const ip = auDevice(hub3, { localStorage: ls3 });
@@ -672,6 +672,118 @@ test('2.40.6 AU: op của thẻ/lần nạp KHÁC chỉ tính là của mình kh
   assert.equal(await back.c.pushState(false, false), true);
   assert.equal(back.confirms(), 0);
   assert.deepEqual(hub3.state.products.map(p => p.id), ['A', 'B']);
+});
+
+/* ===== 2.40.7 (việc AT): gộp B/H/L khi 409 thật ===== */
+const GOP = JSON.parse(fs.readFileSync(new URL('./gop-ca.json', import.meta.url), 'utf8'));
+test('2.40.7 AT: bộ ca gộp dùng chung tests/gop-ca.json (web = app Mac)', () => {
+  const c = loadClient({});
+  const san = x => (x ? c.sanitize(x, []) : null);
+  const plain = x => JSON.parse(JSON.stringify(x));
+  assert.ok(GOP.cases.length >= 15);
+  for (const k of GOP.cases) {
+    let asks = 0;
+    const r = plain(c.mergeState(san(k.B), san(k.H), san(k.L), () => { asks++; return k.answer || 'L'; }));
+    const drops = [], M = plain(c.sanitize(r.state, drops));
+    assert.deepEqual(drops, [], k.name);
+    assert.deepEqual(M.products, k.expect.products, k.name);
+    assert.deepEqual(M.transactions.map(t => t.id).sort(), k.expect.txIds, k.name);
+    for (const [id, f] of Object.entries(k.expect.tx || {})) for (const [kk, v] of Object.entries(f)) assert.equal(M.transactions.find(t => t.id === id)[kk], v, k.name + ' ' + id + '.' + kk);
+    if (k.expect.rx) assert.deepEqual(M.prescriptions, plain(san({ prescriptions: k.expect.rx }).prescriptions), k.name);
+    if (k.expect.closed) assert.equal(M.closed && M.closed.cutoff, k.expect.closed, k.name);
+    delete r.state;
+    assert.deepEqual(r, k.expect.report, k.name);
+    assert.equal(asks, k.expect.report.conflicts, k.name + ': số câu hỏi');
+  }
+});
+
+test('2.40.7 AT: iPhone bán A khi Tauri nhập A (hai máy, hub giả) ⇒ hub tồn 13 = 10 + 5 − 2, đủ 2 dòng, không hỏi, không đè', async () => {
+  const hub = fakeHub();
+  hub.state.products = [{ id: 'A', name: 'Vị A', stock: 10, costPrice: 1000 }];
+  const ip = auDevice(hub), ta = auDevice(hub);
+  await ip.c.pullState(false); await ta.c.pullState(false);                 // cả hai có B = bản hub lúc 10
+  assert.equal(ip.c.getBaseSnap().u, 10);
+  const tx = (id, type, q) => ({ id, date: '2026-11-27', type, productId: 'A', qty: q, price: 1000, total: q * 1000, cost: null });
+  const d1 = ta.c.getDb(); ta.c.setDb({ ...d1, products: [{ ...d1.products[0], stock: 15 }], transactions: [tx('n1', 'NHAP', 5)] });
+  assert.equal(await ta.c.pushState(false, false), true);                   // Tauri nhập 5
+  const d2 = ip.c.getDb(); ip.c.setDb({ ...d2, products: [{ ...d2.products[0], stock: 8 }], transactions: [tx('b1', 'BAN', 2)] });
+  assert.equal(await ip.c.pushState(false, false), true);                   // iPhone bán 2 trên bản cũ → 409 → gộp → gửi
+  assert.equal(hub.state.products[0].stock, 13);
+  assert.deepEqual(hub.state.transactions.map(t => t.id).sort(), ['b1', 'n1']);
+  assert.equal(ip.confirms() + ta.confirms(), 0);
+  assert.ok(hub.puts.every(p => !p.force));
+  assert.equal(ip.c.isDirty(), false);
+  assert.equal(ip.c.getBaseSnap().u, hub.updatedAt, 'B theo bản vừa ghi');
+  await ta.c.pullState(false);
+  assert.equal(ta.c.getDb().products[0].stock, 13);
+});
+
+test('2.40.7 AT: B không khớp cloudBase thì không dùng (rơi về gộp không có B); hộp sửa đang mở thì hoãn gộp; bỏ hộp đè cũ', async () => {
+  const hub = fakeHub();
+  hub.state.products = [{ id: 'A', name: 'Vị A', stock: 10, costPrice: 1000 }];
+  const ta = auDevice(hub), ip = auDevice(hub);
+  await ip.c.pullState(false);
+  ip.c.setBaseSnap(JSON.stringify({ ...ip.c.getDb(), products: [{ id: 'A', name: 'Vị A', stock: 99, costPrice: 1000 }] }), 9); // B cũ, lệch base
+  await ta.c.pullState(false);
+  const d1 = ta.c.getDb(); ta.c.setDb({ ...d1, products: [{ ...d1.products[0], stock: 15 }] }); await ta.c.pushState(false, false);
+  const d2 = ip.c.getDb(); ip.c.setDb({ ...d2, products: [{ ...d2.products[0], stock: 8 }, { id: 'N', name: 'Mới', stock: 1, costPrice: 1 }] });
+  assert.equal(await ip.c.pushState(false, false), true);
+  assert.deepEqual(hub.state.products.map(p => [p.id, p.stock]), [['A', 15], ['N', 1]], 'không có B: giữ tồn hub, thêm vị mới');
+  assert.ok(!/sẽ bị xóa/.test(APP) && !/ghi đè lên máy chủ/.test(APP), 'bỏ hộp OK/Hủy=đè cũ');
+  assert.ok(!/pushState\(true, true\)/.test(APP) && (APP.match(/commit\([^;]*, true\)/g) || []).length === 1, 'X-Force chỉ còn ở Khôi phục từ file');
+  /* hộp sửa giao dịch đang mở (giữ tham chiếu dòng của db cũ): 409 thật → hoãn gộp, giữ dữ liệu, hẹn thử lại */
+  const ed = auDevice(hub);
+  auWith(ed.c, [{ id: 'E', name: 'Đang sửa', stock: 1, costPrice: 1 }]);
+  ed.c.setTxEditCur({ id: 't' }); ed.c.setBase(10);                   // base cũ → 409 thật
+  const before = hub.updatedAt;
+  assert.equal(await ed.c.pushState(false, false), false);
+  assert.equal(hub.updatedAt, before);
+  assert.equal(ed.c.isDirty(), true);
+  assert.equal(ed.c.hasSyncRetry(), true);
+  assert.deepEqual(Array.from(ed.c.getDb().products, p => p.id), ['E']);
+});
+
+test('2.40.7 Auditor: 409 self rồi rớt mạng, máy khác ghi, 409 thật ⇒ vẫn gộp có B (sửa dòng của máy này không bị bỏ), tồn đúng', async () => {
+  const hub = fakeHub();
+  const t = q => ({ id: 't', date: '2026-11-27', type: 'BAN', productId: 'A', qty: q, price: 1000, total: q * 1000, cost: null });
+  hub.state.products = [{ id: 'A', name: 'Vị A', stock: 20, costPrice: 1000 }]; hub.state.transactions = [t(10)];
+  let lose = false, puts = 0, failAt = 0;
+  const hf = hub.fetchFor({ lose: () => lose });
+  const fetch = async (u, o = {}) => { if (o.method === 'PUT' && ++puts === failAt) throw new TypeError('Load failed'); return hf(u, o); };
+  const ip = auDevice(hub, { fetch }), ta = auDevice(hub);
+  await ip.c.pullState(false);
+  lose = true; auWith(ip.c, [...ip.c.getDb().products, { id: 'N', name: 'Mới', stock: 1, costPrice: 1 }]);
+  await ip.c.pushState(false, false);                                      // op1 tới hub (11), mất phản hồi
+  lose = false; failAt = puts + 2;
+  const d = ip.c.getDb(); ip.c.setDb({ ...d, products: [{ ...d.products[0], stock: 18 }, d.products[1]], transactions: [t(12)] });
+  assert.equal(await ip.c.pushState(false, false), false);                 // 409 self → gửi lại → rớt mạng
+  assert.equal(ip.c.getBaseSnap().u, 11, 'B theo thân op1 tại 11');
+  await ta.c.pullState(false);
+  const e = ta.c.getDb(); ta.c.setDb({ ...e, products: [{ ...e.products[0], stock: 25 }, e.products[1]], transactions: [...e.transactions, { ...t(5), id: 'n1', type: 'NHAP' }] });
+  assert.equal(await ta.c.pushState(false, false), true);                  // Tauri nhập 5 (12)
+  assert.equal(await ip.c.pushState(false, false), true);                  // 409 thật → gộp có B
+  assert.equal(hub.state.transactions.find(x => x.id === 't').qty, 12);
+  assert.equal(hub.state.products.find(p => p.id === 'A').stock, 23, '20 − 2 + 5');
+  assert.equal(ip.confirms(), 0);
+});
+
+test('2.40.7 Auditor: mở hộp sửa trong lúc đang tải bản hub để gộp ⇒ không thay db, giữ dữ liệu, hẹn thử lại', async () => {
+  let release, puts = 0;
+  const gate = new Promise(r => { release = r; });
+  const c = loadClient({ confirm: () => true, setTimeout() { return 1; }, clearTimeout() {},
+    fetch: async (url, o = {}) => {
+      if (o.method === 'PUT') { puts++; return { status: 409, json: async () => ({ success: false, conflict: true, updatedAt: 20 }) }; }
+      await gate;
+      return { status: 200, json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [{ id: 'h', name: 'Hub', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 20 } }) };
+    } });
+  c.setDb({ moneyUnit: 'dong', products: [{ id: 'l', name: 'Máy này', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 10 });
+  c.setBase(10); c.setDirty(true);
+  const p = c.pushState(false, false);
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  c.setTxEditCur({ id: 'x' });                                             // người dùng mở hộp sửa
+  release(); await p;
+  assert.deepEqual(Array.from(c.getDb().products, x => x.id), ['l']);
+  assert.equal(c.getBase(), 10); assert.equal(c.isDirty(), true); assert.equal(c.hasSyncRetry(), true); assert.equal(puts, 1);
 });
 
 test('2.40.6 AU H3: quay lại app (visible/focus/online) còn thay đổi chưa gửi → gửi ngay, không chờ hẹn', async () => {
@@ -965,34 +1077,34 @@ test('restoreFromFile thành công xóa nháp trong bộ nhớ (resetDrafts)', (
 
 
 
-test('cloudConflict OK: tải nháp trước khi thay db; tải lỗi thì hủy và giữ nguyên db', async () => {
-  const order = [];
+test('2.40.7 gộp có câu hỏi (sửa cùng dòng): tải file nháp TRƯỚC câu hỏi; OK = Máy này; đơn đang soạn giữ nguyên', async () => {
+  const order = [], puts = [];
+  const P = [{ id: 'A', name: 'Vị A', stock: 8, costPrice: 1000 }];
+  const tx = q => ({ id: 't1', date: '2026-11-20', type: 'BAN', productId: 'A', qty: q, price: 1000, total: q * 1000, cost: null });
   const client = loadClient({
     Blob: class { constructor() { order.push('download'); } },
-    confirm: () => true,
-    fetch: async (url) => {
-      order.push('fetch');
-      return { status: 200, json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [{ id: 'sv', name: 'Server', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 2, moneyUnit: 'dong' } }) };
+    confirm: () => { order.push('confirm'); return true; },
+    setTimeout() { return 1; }, clearTimeout() {},
+    fetch: async (url, opts = {}) => {
+      if ((opts.method || 'GET') === 'PUT') {
+        puts.push(opts.headers);
+        if (opts.headers['X-Base-Updated'] === '2') return { status: 200, json: async () => ({ success: true, updatedAt: 3 }) };
+        return { status: 409, json: async () => ({ success: false, conflict: true, updatedAt: 2 }) };
+      }
+      return { status: 200, json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [{ ...P[0], stock: 7 }], transactions: [tx(3)], prescriptions: [], updatedAt: 2 } }) };
     }
   });
-  client.setDb({ products: [{ id: 'old', name: 'Old', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 1, moneyUnit: 'dong' });
-  client.setRetailItems([{ pid: 'old', kg: 1, amount: 1 }]);
-  await client.cloudConflict();
-  assert.deepEqual(order, ['download', 'fetch']);
-  assert.equal(client.getDb().products[0].name, 'Server');
-  assert.equal(client.getRetailItems().length, 0);
-
-  const client2 = loadClient({
-    Blob: class { constructor() { throw new Error('blocked'); } },
-    confirm: () => true,
-    fetch: async () => { throw new Error('không được fetch'); }
-  });
-  client2.setDb({ products: [{ id: 'old', name: 'Old', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 1, moneyUnit: 'dong' });
-  client2.setRetailItems([{ pid: 'old', kg: 1, amount: 1 }]);
-  const r = await client2.cloudConflict();
-  assert.equal(r, false);
-  assert.equal(client2.getDb().products[0].name, 'Old');
-  assert.equal(client2.getRetailItems().length, 1);
+  client.setBaseSnap(JSON.stringify({ moneyUnit: 'dong', products: P, transactions: [tx(2)], prescriptions: [], updatedAt: 1 }), 1);
+  client.setDb({ moneyUnit: 'dong', products: [{ ...P[0], stock: 6 }], transactions: [tx(4)], prescriptions: [], updatedAt: 1 });
+  client.setBase(1); client.setDirty(true);
+  client.setRetailItems([{ pid: 'A', kg: 1, amount: 1 }]);
+  assert.equal(await client.pushState(false, false), true);
+  assert.deepEqual(order, ['download', 'confirm']);
+  assert.equal(client.getDb().transactions[0].qty, 4);
+  assert.equal(client.getDb().products[0].stock, 6);
+  assert.equal(client.getRetailItems().length, 1, 'đơn đang soạn không bị xóa');
+  assert.equal(puts.length, 2); assert.ok(puts.every(h => !h['X-Force']));
+  assert.equal(client.getBaseSnap().u, 3, 'B = bản vừa ghi');
 });
 test('parseBackup ghi nhận vị thuốc trùng tên để khôi phục báo cho người dùng', () => {
   const raw = JSON.stringify({
@@ -1050,54 +1162,35 @@ test('backupBeforeRestore trả false khi trình duyệt chặn tạo file', () 
   assert.equal(client.backupBeforeRestore(), false);
 });
 
-test('pushState khi 409: chọn Lấy bản mới thì tải remote, không ép ghi đè', async () => {
-  const calls = [];
+test('2.40.7 409 thật, không có B: dòng sửa cả hai bên lấy bản hub (báo đã bỏ), không hỏi, không X-Force, giữ đơn đang soạn', async () => {
+  const calls = [], toasts = [];
   const remote = { products: [{ id: 'p1', name: 'Remote', stock: 2, costPrice: 2 }], transactions: [], prescriptions: [], updatedAt: 20, moneyUnit: 'dong' };
   const fetchStub = async (url, opts = {}) => {
     const method = opts.method || 'GET';
     calls.push({ method, headers: opts.headers || {} });
     if (method === 'PUT') {
+      if (opts.headers['X-Base-Updated'] === '20') return { status: 200, json: async () => ({ success: true, updatedAt: 21 }) };
       return { status: 200, json: async () => ({ success: false, conflict: true, updatedAt: 20 }) };
     }
     return { status: 200, json: async () => ({ success: true, data: remote }) };
   };
-  const client = loadClient({ fetch: fetchStub, confirm: () => true });
+  let confirms = 0;
+  const { doc } = toastDoc(false);
+  Object.defineProperty(doc.querySelector('#toastMsg'), 'textContent', { get() { return toasts[toasts.length - 1] || ''; }, set(v) { toasts.push(v); } });
+  const client = loadClient({ document: doc, fetch: fetchStub, confirm: () => { confirms++; return true; }, setTimeout() { return 1; }, clearTimeout() {} });
   client.setDb({ products: [{ id: 'p1', name: 'Local', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 10, moneyUnit: 'dong' });
   client.setBase(10);
   client.setDirty(true);
+  client.setRetailItems([{ pid: 'p1', kg: 1, amount: 1 }]);
   await client.pushState(true, false);
   assert.equal(client.getDb().products[0].name, 'Remote');
   assert.equal(client.isDirty(), false);
-  assert.equal(calls.filter(c => c.method === 'PUT').length, 1);
+  assert.equal(confirms, 0);
+  assert.equal(calls.filter(c => c.method === 'PUT').length, 2);
   assert.ok(!calls.some(c => c.headers['X-Force']));
+  assert.equal(client.getRetailItems().length, 1);
+  assert.ok(toasts.some(t => /không gộp được.*đã bỏ/.test(t)), toasts.join('|'));
 });
-
-test('pushState khi 409: chọn giữ bản máy này thì ghi đè bằng X-Force', async () => {
-  const calls = [];
-  const fetchStub = async (url, opts = {}) => {
-    const method = opts.method || 'GET';
-    calls.push({ method, headers: opts.headers || {} });
-    if (method === 'PUT') {
-      if (opts.headers && opts.headers['X-Force'] === '1')
-        return { status: 200, json: async () => ({ success: true, updatedAt: 30 }) };
-      return { status: 200, json: async () => ({ success: false, conflict: true, updatedAt: 20 }) };
-    }
-    throw new Error('không được gọi GET trong trường hợp này');
-  };
-  const client = loadClient({ fetch: fetchStub, confirm: () => false });
-  client.setDb({ products: [{ id: 'p1', name: 'Local', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 10 });
-  client.setBase(10);
-  client.setDirty(true);
-  const ok = await client.pushState(true, false);
-  assert.equal(ok, true);
-  const puts = calls.filter(c => c.method === 'PUT');
-  assert.equal(puts.length, 2);
-  assert.equal(puts[1].headers['X-Force'], '1');
-  assert.equal(client.getDb().products[0].name, 'Local');
-  assert.equal(client.isDirty(), false);
-  assert.equal(client.getBase(), 30);
-});
-
 test('2.37.0 pullState khi dirty: thay db bằng bản máy chủ, KHÔNG gửi PUT nào (không ghi đè lặng lẽ)', async () => {
   const calls = [];
   const remote = { products: [{ id: 'p1', name: 'Remote', stock: 2, costPrice: 2 }], transactions: [], prescriptions: [], updatedAt: 20, moneyUnit: 'dong' };
@@ -2332,20 +2425,14 @@ test('resetDrafts xóa nháp bán lẻ, đơn thuốc, nhập hàng và dòng đ
   assert.equal(client.getTxEdit(), null);
 });
 
-test('backupBeforeRestore không chặn tự sao lưu ngày; cloudConflict hủy khi không tải được nháp', async () => {
+test('backupBeforeRestore không chặn tự sao lưu ngày', async () => {
   class BlockedBlob { constructor(){ throw new Error('blocked'); } }
   const client = loadClient({ Blob: BlockedBlob, confirm: () => true });
   assert.equal(client.backupBeforeRestore(), false);
   assert.equal(client.backupLastDate(), '');
-  client.setRetailItems([{ pid: 'p1', kg: 1, amount: 1 }]);
-  let fetches = 0;
-  const c2 = loadClient({ Blob: BlockedBlob, confirm: () => true, fetch: async () => { fetches++; return { status: 200, json: async () => ({ success: true, updatedAt: 1 }) }; } });
-  c2.setRetailItems([{ pid: 'p1', kg: 1, amount: 1 }]);
-  assert.equal(await c2.cloudConflict(), false);
-  assert.equal(fetches, 0);
 });
 
-test('pushState 409 rỗng vẫn mở xung đột, không đánh dấu từ chối vĩnh viễn', async () => {
+test('pushState 409 rỗng vẫn gộp (không X-Force), không đánh dấu từ chối vĩnh viễn', async () => {
   let puts = 0, force = '';
   const client = loadClient({
     confirm: () => false,
@@ -2364,7 +2451,7 @@ test('pushState 409 rỗng vẫn mở xung đột, không đánh dấu từ ch�
   client.setBase(1);
   await client.pushState(false, false);
   assert.equal(puts, 2);
-  assert.equal(force, '1');
+  assert.equal(force, '');
   assert.equal(client.isSyncRejected(), false);
 });
 
@@ -3124,23 +3211,27 @@ test('A6 pickSuggest remedy: dòng đang gõ vượt GRAMS_MAX thì không thêm
   assert.match(toastText(dom), /Gram vượt giới hạn/);
 });
 
-test('A7 cloudConflict chọn tải bản máy chủ: dirty tắt, cờ lỗi đồng bộ và hẹn lại được dọn', async () => {
+test('A7/2.40.7 409 gộp rồi gửi được: dirty tắt, cờ lỗi đồng bộ và hẹn lại được dọn; giữ vị của cả hai máy', async () => {
   const timers = [];
+  let puts = 0;
   const c = loadClient({
     Blob: class { constructor() {} }, confirm: () => true,
     setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout() {},
-    fetch: async () => ({ status: 200, json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [{ id: 'sv', name: 'Server', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 2, moneyUnit: 'dong' } }) })
+    fetch: async (url, opts = {}) => {
+      if ((opts.method || 'GET') === 'PUT') { puts++; return puts === 1 ? { status: 409, json: async () => ({ success: false, conflict: true, updatedAt: 2 }) } : { status: 200, json: async () => ({ success: true, updatedAt: 3 }) }; }
+      return { status: 200, json: async () => ({ success: true, data: { moneyUnit: 'dong', products: [{ id: 'sv', name: 'Server', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 2 } }) };
+    }
   });
   c.setDb(A_DB([{ id: 'old', name: 'Old', stock: 1, costPrice: 1 }]));
   c.setBase(1); c.setDirty(true); c.setSyncErrorShown(true);
   c.scheduleSyncRetry();
-  assert.equal(c.hasSyncRetry(), true, 'phải có timer hẹn lại trước khi tải bản máy chủ');
-  await c.cloudConflict();
+  assert.equal(c.hasSyncRetry(), true);
+  assert.equal(await c.pushState(false, false), true);
   assert.equal(c.isDirty(), false);
-  assert.equal(c.isSyncErrorShown(), false, 'huy hiệu lỗi phải được dọn sau khi tải bản máy chủ');
-  assert.equal(c.hasSyncRetry(), false, 'timer hẹn lại phải bị xóa');
+  assert.equal(c.isSyncErrorShown(), false);
+  assert.equal(c.hasSyncRetry(), false);
+  assert.deepEqual(Array.from(c.getDb().products, p => p.id), ['sv', 'old']);
 });
-
 test('A8 addNhapItem: giá vượt trần thì con trỏ về #nhapPrice, không về #nhapQty', () => {
   let focused = '';
   const els = {
@@ -5971,6 +6062,7 @@ test('2.38.22 đã bỏ kính: không html.glass, --blur/--blurb/--glass-bar/--g
   assert.ok(!/html\.glass|--blurb?|--glass-(bar|dark)|glsw|kho_glass|[?&]glass=|classList\.add\('glass'\)|Hiệu ứng kính/.test(PAGE.replace(/\/\*[\s\S]*?\*\//g, '')), 'không còn mã kính');
   for (const m of PAGE.matchAll(/backdrop-filter:([^;}]*)/g)) assert.equal(m[1].trim(), 'none', 'backdrop-filter chỉ còn none: ' + m[1]);
   assert.ok(!/blur\(\d/.test(PAGE), 'không blur() cứng');
+  for (const ls of [{}, { kho_glass_v2: '1' }, { glass: '1' }]) assert.ok(!runHead({ ls }).cls.has('glass'), 'phần đầu trang không thêm lớp glass ' + JSON.stringify(ls));
 });
 
 test('2.20.0 chế độ html.desktop: CSS chỉ dưới html.desktop, ≤8 KB, ≤6 backdrop, bảng/hộp thoại đục; JS nhớ ?desktop=1/0', () => {
@@ -5992,18 +6084,6 @@ test('2.20.0 chế độ html.desktop: CSS chỉ dưới html.desktop, ≤8 KB, 
   assert.ok(block.includes('--glass:rgba(255,255,255,.07)') && block.includes('--kb:rgba(255,255,255,.10)') && !block.includes('--spec') && !block.includes('--k3d'), '2.38.22: không còn token bóng/vệt sáng');
   assert.ok(block.includes('--muted:rgba(255,255,255,.58)') && block.includes('--red-text:#FF7373'));
   assert.ok(block.includes('--sel-fg:#f8fafc') && !block.includes('#4f46e5'), 'tab chọn: nền .14 viền .32, chữ sáng');
-});
-
-test('2.20.0 vòng 3 kính liquid glass: thẻ số (2.20.0 đơn sắc), bo 22px, viền rim, nút/ô tìm kiếm dạng viên, chỉ dưới html.desktop', () => {
-  const block = deskBlock();
-  // 2.20.0: 4 ô lớn đơn sắc (đã bỏ nhuộm tông riêng, xem ca riêng bên dưới)
-  assert.ok(!block.includes('--tint'));
-  assert.ok(!PAGE.includes('html.desktop .stats{display:none}') && !block.includes('.stats4') && PAGE.includes('html.desktop .stats{grid-area:1/1/3/2;align-self:start;'), '2.38.0: thẻ Bán/Lợi nhuận tháng hiện trong thanh bên desktop (không còn ẩn)');
-  assert.ok(block.includes('border-radius:20px') && block.includes('html.desktop :is(input,select).inp,html.desktop .btn{border-radius:999px}'));
-  assert.ok(!block.split(String.fromCharCode(10)).some(l => l.includes('.stats') && l.includes('backdrop-filter')));
-  // bố cục khung cố định: thanh bên (tabs) + hàng thẻ số + vùng nội dung cuộn trong, không thêm DOM
-  assert.ok(block.includes('width:100%;height:100vh;margin:0') && block.includes('html.desktop .main{display:contents}') && block.includes('html.desktop .tabs{grid-area:1/1/3/2;display:flex;flex-direction:column') && block.includes('html.desktop .main details.card{grid-area:1/2/3/3') && block.includes('overflow:hidden'));
-  assert.ok(block.includes('html.desktop .note td{height:25px;padding:1px 10px;font-size:13px}'));
 });
 
 test('2.34.0 Thống kê desktop: bỏ hẳn 4 ô số (không data-s4/thk__n/.stats4), tồn kho nằm ở chip; renderStats vẫn khớp số điện thoại', () => {
@@ -6105,18 +6185,6 @@ test('2.30.0 thẻ nội dung desktop chiếm cả hai hàng lưới, không cò
   assert.equal((PAGE.match(/class="s4"/g) || []).length, 0);
 });
 
-test('2.20.1 tờ ghi đồng bộ kính: không nền kem/amber, không viền trái đỏ, chữ tiêu đề không nâu; ba tờ ghi cùng một kiểu', () => {
-  const block = deskBlock();
-  const lines = block.split('\n').filter(l => /\.note/.test(l));
-  assert.ok(lines.length >= 8);
-  assert.ok(!/amber|--red(?!-text)|#b45309|f5e6|fbf5e6/i.test(block), 'không dùng màu amber/đỏ trong khối desktop');
-  assert.ok(block.includes('html.desktop .note{margin:0;border:1px solid var(--border);border-radius:18px;background:none}'));
-  assert.ok(block.includes('html.desktop .note__head{height:32px;') && block.includes('font-size:10px;font-weight:600;letter-spacing:.08em'));
-  assert.ok(block.includes('html.desktop :is(#retailNote,#remedyNote,#nhapListBox) .note__foot{display:flex'), 'chân gọn một hàng, không nền riêng');
-  assert.ok(block.includes('html.desktop .note__row{flex-wrap:nowrap'));
-  assert.ok(!block.includes('#remedyNote .note__search'), '2.20.6: ô tên Thuốc chén đã lên thanh đầu');
-});
-
 test('2.20.1 không cuộn: thẻ overflow:hidden, không overflow:auto/scroll trong desktop; ngoại lệ: khung gợi ý (ẩn thanh cuộn), khung tờ ghi 2.39.6', () => {
   const block = deskBlock();
   assert.ok(block.includes('html.desktop .main details.card{grid-area:1/2/3/3;min-height:0;min-width:0;margin:0;overflow:hidden}'));
@@ -6142,35 +6210,6 @@ test('2.38.5 desktop: Bán lẻ/Thuốc chén/Nhập hàng cùng cấu trúc Kho
   const at = (s) => PAGE.indexOf(s);
   assert.ok(PAGE.includes('html.desktop .stats__c{padding:12px 14px}') && PAGE.includes('html.desktop .stat__sub{margin-top:3px}'), 'đệm thẻ thống kê');
   assert.ok(at('html.desktop .stats__c{padding:12px 14px}') < at('@media (max-height:640px){') && at('html.desktop .stat__sub{margin-top:3px}') < at('@media (max-height:640px){'), 'khối gọn đứng sau để thắng');
-});
-
-test('2.20.1 tab Thống kê: ẩn hai khối nhập/tồn bằng CSS (DOM còn), ô năm kính, cột Nhập đổi màu bằng biến CSS', () => {
-  const block = deskBlock();
-  assert.ok(block.includes('html.desktop #chartBox>summary{display:none}'), '2.24.0: desktop ẩn cả summary (tiêu đề/năm/Nhập/Tồn), thẻ có tiêu đề riêng .thk');
-  assert.ok(PAGE.includes('id="statImport"') && PAGE.includes('id="statStock"'), 'DOM giữ cho iPhone/PWA');
-  assert.ok(!PAGE.slice(0, PAGE.indexOf('/* 2.23.0 chế độ desktop')).includes('#chartBox>summary{display:none}'), 'không ẩn ngoài desktop');
-  assert.ok(!block.includes('html.desktop .chart-year__box'), '2.31.0: ô năm nằm trong summary ẩn, bỏ luật chết');
-  assert.ok(block.includes('--chart-imp:#44DAFE;--chart-exp:#FFA33D') && PAGE.includes("cs.getPropertyValue('--chart-imp')"));
-  assert.ok(block.includes('html.desktop .chart{flex:1;min-height:0;height:auto}'));
-});
-
-test('2.20.1 mọi trạng thái (thường/hover/focus/mở) cùng họ kính trắng trong, không be/đục: tiêu đề thẻ, ô năm, ô nhập, hàng bảng, nút viên', () => {
-  const block = deskBlock();
-  assert.ok(block.includes('html.desktop[data-bg] .inp{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.14)}') && block.includes('html.desktop[data-bg] .inp:focus{background-color:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)'), 'ô nhập .10/.14, focus viền .35 không xanh');
-  assert.ok(block.includes('html.desktop[data-bg] tbody tr:hover{background:none}'));
-  assert.ok(block.includes('html.desktop .tab:hover{border-color:var(--sel-bd)}') && block.includes('transition:background-color .12s,border-color .12s'), '2.38.22: hover chỉ đổi viền, 120ms');
-  assert.ok(!/var\(--surface2\)|#f6f2ef|#e9e2de/.test(block), 'không màu be trong khối desktop');
-  assert.ok(PAGE.includes('.main>details.card[open]>summary.card__head:hover,.main>.grid2>details.card[open]>summary.card__head:hover{background:var(--surface)}'));
-});
-
-test('2.23.0 viên phẳng mờ: nút/ô số/tab cùng token, bóng đổ chỉ khi bật kính, hover chỉ đổi màu, không blur cứng', () => {
-  const block = deskBlock();
-  assert.ok(!/--spec|--k3[dhta]/.test(PAGE), '2.38.22: không còn token bóng/vệt sáng');
-  assert.ok(!PAGE.includes('html.glass'), '2.38.22: không còn html.glass');
-  for (const m of block.matchAll(/transition:([^;}]*)/g)) assert.ok(/^(background-color|border-color) \.12s(,(background-color|border-color) \.12s)*$/.test(m[1].trim()), 'transition chỉ màu: ' + m[1]);
-  assert.ok(!/(^|[^-])filter:s*blur|feGaussian/.test(block));
-  assert.ok(block.includes('html.desktop .bgd[aria-pressed=true]::before{border:2px solid rgba(255,255,255,.95)}') && block.includes('.bgd{position:relative;display:block;width:22px;height:22px'), 'chấm nền 22px, chọn = viền trắng 2px');
-  assert.ok(block.includes('html.desktop .card:not(.dlg__card){border-radius:20px;border:1px solid var(--border);background:none;box-shadow:none}'), 'thẻ bo 20, viền --border, nền trong suốt');
 });
 
 test('2.20.2 khung phủ kín viewport: thẻ lấp đầy chiều cao (cả 3 danh sách), Sao lưu co theo nội dung; vùng kéo cửa sổ quanh logo', () => {
@@ -6270,28 +6309,6 @@ test('2.20.4 desktop: mọi khung gợi ý/lọc cao đúng 3 hàng x 38px, gu�
   assert.ok(!PAGE.slice(0, PAGE.indexOf('/* 2.23.0 chế độ desktop')).includes('scroll-snap-type'), 'snap chỉ trong desktop');
 });
 
-test('2.20.5 tờ ghi desktop: nút/ô nhỏ, cột gần nhau, đường kẻ một kiểu, kính như danh mục, nút chính xanh lá chung', () => {
-  const block = deskBlock();
-  const px = (re) => +re.exec(block)[1];
-  // (1) kích thước: nút <= 30, "..." 22, "+" 28, ô nhập 28, phân trang 26
-  assert.ok(px(/html\.desktop \.btn\{min-height:(\d+)px/) <= 30 && px(/html\.desktop \.pager \.btn\{min-height:(\d+)px/) === 24);
-  assert.ok(px(/html\.desktop \.note td \.btn--icon\{min-height:(\d+)px/) === 22 && px(/\.pend \.nhap-add\{display:inline-flex;width:(\d+)px/) === 22);
-  assert.ok(px(/html\.desktop \.note \.inp\{height:(\d+)px/) === 28);
-  // (5) cột: STT 40, tên 290, SL 110, giá 100, cột thao tác auto (hấp thụ phần còn lại, nút sát trái)
-  assert.equal(px(/col\.cg-num\{width:(\d+)px/), 38);
-  assert.equal(px(/col\.cg-qty\{width:(\d+)px;min-width:120px/), 120);
-  assert.ok(block.includes('col.cg-act{width:34px}') && block.includes('.c-act,.c-del){text-align:left;padding:0 10px 0 2px}'));
-  // (2) đường kẻ: mọi đường ngang 1px solid var(--border); không còn 2px/dashed trong khối desktop
-  assert.ok(!/border-(top|bottom):(?:[2-9]px|1px dashed)/.test(block));
-  assert.ok(!block.includes('.note tfoot td') && !block.includes('.note__pending tfoot td{border-top:0}'), '2.38.30: vạch trên Tổng nằm ở tr, không đè trong khối desktop');
-  // (3) tờ ghi là kính (trắng .2 + vệt sáng + --kb + --k3d), bảng trong suốt
-  assert.ok(/html\.desktop \.note\{margin:0;border:1px solid var\(--border\);border-radius:18px;background:none\}/.test(block));
-  // (4) nút chính (green/primary/dark/trang hiện tại) cùng một kiểu kính nhuộm xanh lá, mọi .btn/ô nhập dùng --kb/--spec/--k3d
-  assert.ok(block.includes('html.desktop :is(.btn--green,.btn--primary,.btn--dark){color:#fff;font-weight:600;border-color:transparent;background-color:rgba(64,128,242,.5)}') && block.includes(':hover{background-color:rgba(64,128,242,.6)}'), '2.23.0: nút chính xanh .50 / hover .60');
-  assert.ok(block.includes('html.desktop :is(.tab,.card__bar .inp,.note .inp),html.desktop .btn:not('));
-  assert.ok(!PAGE.slice(0, PAGE.indexOf('/* 2.23.0 chế độ desktop')).includes('col.cg-name{width:290px}'), 'chỉ trong desktop');
-});
-
 test('2.20.6 desktop: ô số ngắn 80px cao 28 căn phải trong cột; ô tên Thuốc chén lên thanh đầu (chỉ desktop, giữ id)', () => {
   const block = deskBlock();
   const m = /html\.desktop input\.inp\.inp--num\{width:(\d+)px;max-width:100%;height:(\d+)px;min-height:\2px;padding:2px 8px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums\}/.exec(block);
@@ -6302,19 +6319,6 @@ test('2.20.6 desktop: ô số ngắn 80px cao 28 căn phải trong cột; ô tê
   assert.ok(PAGE.includes("rs = rs.parentNode; rs.className = 'sug card__bar-search'; bl.className = 'rbl'") && PAGE.includes('rb.insertBefore(bl, rp); rb.appendChild(br);') && /if \(rs && rb && rp\)/.test(PAGE));
   const head = PAGE.slice(PAGE.indexOf("document.addEventListener('DOMContentLoaded', function(){\n      var w = document.createElement('div'); w.className = 'bgdots'"));
   assert.ok(head.indexOf("getElementById('remedySearch')") > 0 && head.indexOf("getElementById('remedySearch')") > head.indexOf('if (!D) {'), 'dời nằm sau nhánh thoát của điện thoại (chỉ desktop)');
-});
-
-test('2.20.7 desktop: viên kính chung (HD/FHD, phân trang, Lưu đơn+Bán đơn), kính mỏng hơn, icon tab một màu nét đều', () => {
-  const block = deskBlock();
-  // viên chung: một khối bo tròn hoàn toàn, viền 1px --kb, nút con phẳng, nút chọn dùng bóng mỏng --k3t
-  const pill = /html\.desktop \.pager\{([^}]*)\}/.exec(block);
-  assert.ok(pill && /border:1px solid;border-color:var\(--kb\)/.test(pill[1]) && pill[1].includes('border-radius:999px') && pill[1].includes('box-shadow:none'), 'viên chung 1px, bo 999px');
-  assert.ok(block.includes('html.desktop .pager .btn:not(.btn--primary,[aria-pressed=true],[aria-current]){border-color:transparent;background:none;box-shadow:none;transform:none}'), 'nút trong viên phẳng');
-  assert.ok(block.includes('[aria-current],.btn--primary){box-shadow:none}'));
-  // mỏng hơn: bóng đáy nhỏ hơn bản 2.20.2 (0 14px 30px -> 0 8px 18px), viền tối .16, bóng viên <= 1px
-  // icon tab: một màu trung tính, nét 1,75 cho cả 8, mục chọn theo màu chữ chọn
-  assert.ok(block.includes('html.desktop .tab__ic{position:absolute;left:10px;top:50%;margin-top:-9px;width:18px;height:18px;color:var(--text);stroke-width:1.5}'), '2.31.0: icon 18, đệm trái 10');
-  assert.ok(!PAGE.slice(0, PAGE.indexOf('/* 2.23.0 chế độ desktop')).includes('--k3t'), 'chỉ trong desktop');
 });
 
 test('2.20.7 desktop: "+" chung một lớp 28x28 tròn cả 3 tờ ghi; ô gợi ý đơn vị riêng bên trái ô SL; số to đậm; nền navy token sáng', () => {
@@ -6330,22 +6334,6 @@ test('2.20.7 desktop: "+" chung một lớp 28x28 tròn cả 3 tờ ghi; ô gợ
   assert.ok(nv && /--text:#f8fafc/.test(nv[1]) && /--glass:rgba\(255,255,255,\.07\)/.test(nv[1]) && nv[1].includes('color-scheme:dark'), 'token sáng');
   assert.ok(block.includes('html.desktop[data-bg=navy],html.desktop .bgd[data-bg=navy]{--bt:linear-gradient(135deg,#0A1433,#12265C)'));
   assert.ok(!/backdrop-filter/.test(nv[1]));
-});
-
-test('2.20.8 desktop: mặc định navy; nút không còn xanh lục, mục chọn = kính sáng hơn + viền sáng + chữ đậm; select/option theo bảng màu', () => {
-  const block = deskBlock();
-  // mặc định navy khi chưa lưu, đặt ngay trong head
-  assert.ok(/cur = 'navy';/.test(PAGE) && PAGE.includes("localStorage.getItem('desktopBg') || 'navy'"));
-  // không còn rgba xanh lục (52,211,153 / 4,120,87 / 5,120,85 / 16,150,110) trong các luật nút/mục chọn ngoài token
-  const btnRules = block.split('\n').filter(l => /\.tab|\.btn|\.szpick|\.pager/.test(l));
-  assert.ok(btnRules.length > 5 && !btnRules.some(l => /52,211,153|4,120,87|5,120,85|16,150,110|#065f46|#047857|#ecfdf5|#a7f3d0/.test(l)), 'luật nút không có màu xanh lục');
-  // mục chọn: nền sáng hơn nút thường, viền sáng hơn, chữ đậm
-  const nv = /--hv:rgba\(255,255,255,\.(\d+)\);--sel-bg:rgba\(255,255,255,\.(\d+)\)/.exec(block);
-  assert.ok(nv && +nv[2] > +nv[1], 'mục chọn sáng hơn mức di chuột');
-  assert.ok(/\.tab\.is-active\{color:var\(--sel-fg\);border-color:var\(--sel-bd\);background-color:var\(--sel-bg\)\}/.test(block) && block.includes('font-size:12.5px;font-weight:700'), 'tab chữ 12,5 đậm, mục chọn giữ đậm');
-  // select: option có nền/chữ theo token (không để popup trắng + chữ sáng); navy color-scheme dark
-  assert.ok(block.includes('html.desktop select option,html.desktop select optgroup{background:var(--surface);color:var(--text)}'));
-  assert.ok(/html\.desktop\[data-bg]{color-scheme:dark;/.test(block));
 });
 
 test('2.20.8 desktop: số liệu/icon một màu chữ chung (không xanh lục/xanh dương), hộp thoại có lề trong', () => {
@@ -6482,15 +6470,6 @@ test('2.22.0 Sao lưu: dòng thư mục ẩn mặc định, chỉ hiện trong T
 test('2.20.12 PWA standalone tự bật desktop (rộng >= 900, vừa 920); desktop=0 nhớ tắt', () => {
   assert.ok(PAGE.includes("setItem('desktop', '0')"));
   assert.ok(PAGE.includes("dk !== '0' && matchMedia('(display-mode: standalone)').matches && matchMedia('(pointer:fine)').matches && innerWidth >= 900"));
-});
-
-test('2.20.13 điện thoại html.pt: dùng chung token data-bg, chỉ màu/kính (không radius/size/backdrop mới), bộ chọn nền ở tab Sao lưu, manifest navy', () => {
-  const a = PAGE.indexOf('/* 2.20.13 điện thoại'), b = PAGE.indexOf('</style>', a);
-  const ph = PAGE.slice(a, b).replace(/html\.pt \.bgdots[^\n]*\n/g, ''); // 2.31.0: hai luật .bgdots của điện thoại (giá trị cũ) dời về lớp này vì desktop dùng bảng chấm riêng
-  assert.ok(a > 0 && ph.includes('html.pt[data-bg]{--bg:#0A1433;--brand-text:var(--text)'));
-  assert.ok(!/backdrop-filter|border-radius|font-size|font-weight|min-height|padding:|width:/.test(ph.replace(/\/\*[\s\S]*?\*\//g, '').replace('padding:0','')), 'lớp điện thoại không đổi hình dạng/kích cỡ');
-  assert.ok(PAGE.includes('html:is(.desktop,.pt)[data-bg]{color-scheme:dark;') && PAGE.includes("classList.add('pt')") && PAGE.includes("document.querySelector('#backupBox .card__body')"));
-  assert.ok(/\[\?&\]pt=0/.test(PAGE) && PAGE.includes('(pointer:coarse)'));
 });
 
 test('2.23.0 nền tối: chữ phụ (--muted) và chữ đỏ (--red-text) của MỖI theme đạt tương phản >= 4,5 trên c1/c2 trần và c1/c2 + 7% trắng', () => {
@@ -6653,22 +6632,6 @@ test('2.21.5 tài liệu *.md không chứa ký tự điều khiển (vd \b, \a 
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === 'node_modules' || e.name === '.git') continue; const q = d + '/' + e.name; if (e.isDirectory()) walk(q); else if (e.name.endsWith('.md')) files.push(q); } };
   walk(root);
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/, f);
-});
-
-test('2.22.2 kính một token --pnl: thẻ/4 ô/tab/Sao lưu cùng độ sáng tờ ghi trên nền tối; button/input kế thừa font', () => {
-  const css = PAGE;
-  const dark = css.split('\n').filter(l => l.startsWith('html:is(.desktop,.pt)[data-bg]'));
-  const root = dark.filter(l => l.startsWith('html:is(.desktop,.pt)[data-bg]{')).join(' ');
-  assert.ok(/--glass:rgba\(255,255,255,\.07\);--pnl:rgba\(255,255,255,\.07\)/.test(root), 'thẻ và --pnl cùng .07');
-  assert.ok(/\.bak-sec\{[^}]*var\(--pnl,/.test(css), 'bak-sec dùng token');
-  assert.ok(css.includes('button,input,select,textarea{font-family:inherit}'), 'ô nhập/nút kế thừa font');
-});
-
-test('2.38.22 không còn công tắc kính: phần đầu trang không đọc/ghi kho_glass_v2, không thêm lớp glass', () => {
-  const r = runHead();
-  assert.ok(!r.cls.has('glass') && !('kho_glass_v2' in r.store));
-  for (const ls of [{ kho_glass_v2: '1' }, { glass: '1' }]) assert.ok(!runHead({ ls }).cls.has('glass'), JSON.stringify(ls));
-  assert.ok(!r.body.children[0] || !r.body.children[0].children.some(c => c.className === 'glsw'));
 });
 
 test('2.24.0 chartTicks: vạch đẹp 4-5 vạch, số nguyên, đỉnh >= giá trị lớn nhất', () => {
@@ -6884,7 +6847,7 @@ test('2.25.1 #syncLine: dirty quá hạn không lỗi → Chưa đồng bộ; h�
   assert.equal(L.textContent, 'Đã đồng bộ 09:05'); assert.equal(L.attrs['data-st'], 'ok');
 });
 
-test('2.28.0 thanh bên: chân chỉ còn Nền + dòng đồng bộ + công tắc kính (không Tải lại/Thoát); logo và chữ Quản Lý Kho = reload-app, title "Tải lại"; điện thoại không dựng gì', () => {
+test('2.28.0 thanh bên: chân chỉ còn dòng đồng bộ + nút bảng màu (không Tải lại/Thoát); logo và chữ Quản Lý Kho = reload-app, title "Tải lại"; điện thoại không dựng gì', () => {
   const mk = () => ({ children: [], style: {}, setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; }, appendChild(c) { this.children.push(c); return c; } });
   const els = { brandBtn: mk(), brandLogo: mk() };
   const out = runHead({ tauri: true, els }), box = out.body.children[0];
@@ -7567,15 +7530,6 @@ test('2.31.1 dòng danh sách Kho tồn / Lịch sử nhập / Lịch sử bán:
   assert.ok(!/\.his td:first-child\{[^}]*white-space:normal/.test(b) && !/table:is\(\.inv,\.his\) td\{[^}]*font-size/.test(b), 'không thu nhỏ chữ, không cho xuống dòng lại');
 });
 
-test('2.31.1 nút bảng màu ở thanh bên = icon trơn 22 (không viền/nền), vùng bấm 28, không còn class btn (không bị luật kính/viền của .btn)', () => {
-  const b = deskBlock();
-  const r = /html\.desktop \.sbp\{([^}]*)\}/.exec(b)[1];
-  assert.ok(/width:28px;height:28px;padding:3px;border:0;background:none/.test(r), 'vùng bấm 28 = icon 22 + đệm 3, không viền/nền');
-  assert.ok(b.includes('html.desktop .sbp .ico{width:22px;height:22px}'), 'icon 22');
-  const m = /pb\.className = '([^']*)'/.exec(PAGE)[1];
-  assert.equal(m, 'sbp', 'nút không mang class btn');
-});
-
 /* ===== 2.32.0 Kho tồn: lọc Gần hết / Hết hàng ===== */
 const STOCK_NAMES = [['Cam Thảo', 0, 'out'], ['Bạch Chỉ', 1e-9, 'out'], ['Đảng Sâm', 0.5, 'low'], ['Hoàng Kỳ', 1.0, 'low'], ['Kỷ Tử', 1.001, ''], ['Đương Quy', -2, 'out']];
 function stockFixture() {
@@ -7824,32 +7778,37 @@ test('2.37.0 pickSuggest: vị đã có trong tờ ghi thì mở sửa dòng đ�
   assert.equal(c2.getRetailItems().length, 2);
 });
 
-test('2.37.1 xung đột: chọn OK rồi trong lúc pullState chờ, pushState (poll/retry) không gửi PUT thứ hai và không hiện hộp lần 2', async () => {
+test('2.37.1/2.40.7 xung đột: trong lúc gộp chờ GET, pushState (poll/retry) không gửi PUT thứ hai và không gộp lần 2', async () => {
   const remote = { products: [{ id: 'p1', name: 'Remote', stock: 2, costPrice: 2 }], transactions: [], prescriptions: [], updatedAt: 20, moneyUnit: 'dong' };
-  let puts = 0, confirms = 0, releaseGet;
+  let puts = 0, gets = 0, confirms = 0, releaseGet;
   const getGate = new Promise(r => { releaseGet = r; });
   const fetchStub = async (url, opts = {}) => {
-    if ((opts.method || 'GET') === 'PUT') { puts++; return { status: 409, json: async () => ({ success: false, conflict: true, updatedAt: 20 }) }; }
+    if ((opts.method || 'GET') === 'PUT') {
+      puts++;
+      if (opts.headers['X-Base-Updated'] === '20') return { status: 200, json: async () => ({ success: true, updatedAt: 21 }) };
+      return { status: 409, json: async () => ({ success: false, conflict: true, updatedAt: 20 }) };
+    }
+    if (String(url).startsWith('/api/state')) gets++;
     await getGate;
     return { status: 200, json: async () => ({ success: true, data: remote }) };
   };
-  const client = loadClient({ fetch: fetchStub, confirm: () => { confirms++; return true; } });
+  const client = loadClient({ fetch: fetchStub, confirm: () => { confirms++; return true; }, setTimeout() { return 1; }, clearTimeout() {} });
   client.setDb({ products: [{ id: 'p1', name: 'Local', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 10, moneyUnit: 'dong' });
   client.setBase(10);
   client.setDirty(true);
   const first = client.pushState(true, false);
-  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); /* PUT 409 -> confirm OK -> pullState đang chờ GET */
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); /* PUT 409 -> gộp đang chờ GET */
   assert.equal(puts, 1);
-  assert.equal(confirms, 1);
-  const second = client.pushState(false, false); /* vòng thử lại/poll chen vào lúc đang chờ */
+  const second = client.pushState(false, false);
   for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  assert.equal(puts, 1, 'không PUT thứ hai khi đang gộp');
   releaseGet();
   await first; await second;
-  assert.equal(puts, 1, 'không PUT thứ hai khi đang xử lý xung đột');
-  assert.equal(confirms, 1, 'không hộp xung đột lần 2');
+  assert.equal(gets, 1, 'không gộp lần 2');
+  assert.equal(puts, 2);
+  assert.equal(confirms, 0);
   assert.equal(client.getDb().products[0].name, 'Remote');
 });
-
 test('2.37.1 GET khởi động đang chờ: người dùng ghi (dirty bật) trong lúc chờ thì pullState KHÔNG thay db và không đổi cloudBase', async () => {
   const remote = { products: [{ id: 'p1', name: 'Remote', stock: 2, costPrice: 2 }], transactions: [], prescriptions: [], updatedAt: 20 };
   let release;

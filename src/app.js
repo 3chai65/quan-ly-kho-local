@@ -843,7 +843,9 @@ function loadLocalBundle(){
   try { lsRaw = localStorage.getItem(KEY) || null; } catch (e) {}
   return idbOpen().then(function(h){
     idbHandle = h;
-    return idbGetRaw().then(function(idbRaw){
+    return idbTx('readonly', function(st, set){ var r = st.get('base'); r.onsuccess = function(){ set(r.result); }; })
+      .then(function(v){ if (v && typeof v.s === 'string') baseSnap = { u: num(v.u), s: v.s }; }, function(){})
+      .then(idbGetRaw).then(function(idbRaw){
       if (typeof idbRaw !== 'string' || !idbRaw) idbRaw = null;
       var fromLS = !!lsRaw; /* KEY localStorage chỉ còn khi chưa di trú hoặc IDB từng lỗi giữa chừng: luôn mới hơn bản IDB */
       var raw = fromLS ? lsRaw : idbRaw;
@@ -3660,40 +3662,195 @@ function apiFetch(url, opts){
   }, function(e){ clearTimeout(tm); throw e; });
 }
 /* ================= ĐỒNG BỘ ================= */
-function cloudConflict(){
+/* ================= GỘP KHI 409 THẬT (2.40.7, docs/gop-xung-dot.md) =================
+   B = bản hub đã khớp gần nhất (baseSnap, IndexedDB khóa 'base'), H = bản hub mới nhất, L = db máy này. Cả ba đã qua sanitize.
+   Không mất dữ liệu: thêm mới luôn giữ; xóa↔sửa giữ dòng; sửa↔sửa cùng dòng hỏi từng dòng (mặc định Máy này).
+   Tồn = H + (L − B) + Σ_t [e(M_t) − e(H_t) − e(L_t) + e(B_t)], e = +SL nhập / −SL bán ⇒ lệch(M) = lệch(H) + lệch(L) − lệch(B).
+   Không có B (hoặc B không khớp cloudBase): M = H + dòng của máy này có id không có trong H; sửa/xóa cục bộ không suy được thì bỏ (đếm, báo). */
+function txEff(t){ return t ? (t.type === 'NHAP' ? 1 : -1) * num(t.qty) : 0; }
+function lastImportIn(list, pid){
+  var best = null, bs = -Infinity, bi = -1;
+  list.forEach(function(t, i){
+    if (t.type !== 'NHAP' || String(t.productId) !== String(pid) || !(num(t.price) > 0)) return;
+    var s = num(t.ts) || tsFromId(t.id) || 0;
+    if (!best || String(t.date) > String(best.date) || (String(t.date) === String(best.date) && (s > bs || (s === bs && i > bi)))) { best = t; bs = s; bi = i; }
+  });
+  return best;
+}
+function mergeState(B, H, L, ask){
+  var J = JSON.stringify, r = { conflicts: 0, kept: 0, dropped: 0, closedDropped: 0, renamed: 0, clamped: [] };
+  var idx = function(a){ var m = Object.create(null); (a || []).forEach(function(x){ m[x.id] = x; }); return m; };
+  var ids = function(){ var s = Object.create(null), o = []; [].slice.call(arguments).forEach(function(a){ (a || []).forEach(function(x){ if (!s[x.id]) { s[x.id] = 1; o.push(x.id); } }); }); return o; };
+  var cp = function(x){ return x ? JSON.parse(J(x)) : x; };
+  L = cp(L); H = cp(H); B = cp(B);
+  /* Vị mới ở máy này trùng tên (nameKey) với vị mới ở hub: gộp vào id của hub (đổi id trong L) — hub không nhận hai vị cùng tên. */
+  var bP = B ? idx(B.products) : Object.create(null), hP = idx(H.products), lP0 = idx(L.products);
+  var hByName = Object.create(null); H.products.forEach(function(p){ hByName[nameKey(p.name)] = p; });
+  var remap = Object.create(null);
+  L.products.forEach(function(p){
+    var hp = hByName[nameKey(p.name)];
+    if (!bP[p.id] && !hP[p.id] && hp && hp.id !== p.id && !lP0[hp.id]) { remap[p.id] = hp.id; p.id = hp.id; p.name = hp.name; }
+  });
+  L.transactions.forEach(function(t){ if (remap[t.productId]) t.productId = remap[t.productId]; });
+  L.prescriptions.forEach(function(x){
+    var seen = Object.create(null), out = [];
+    x.items.forEach(function(it){ var pid = remap[it.productId] || it.productId; if (seen[pid]) seen[pid].grams = dec(seen[pid].grams + it.grams); else { seen[pid] = { productId: pid, grams: it.grams }; out.push(seen[pid]); } });
+    x.items = out;
+  });
+  var pick = function(kind, b, h, l, same){
+    same = same || function(a, c){ return J(a) === J(c); };
+    if (kind === 'product' && l && h) { /* vị còn ở cả hai bên: gộp riêng tên và giá nhập (tồn tính riêng bên dưới) */
+      if (same(l, h)) return h;
+      var o = { id: h.id, name: h.name, stock: 0, costPrice: num(h.costPrice) };
+      if (l.name !== h.name) {
+        if (!B) r.dropped++;
+        else if (b && h.name === b.name) o.name = l.name;
+        else if (!(b && l.name === b.name)) { r.conflicts++; if (ask(kind, b, h, l) !== 'H') o.name = l.name; }
+      }
+      if (num(l.costPrice) !== num(h.costPrice)) {
+        if (b && num(h.costPrice) === num(b.costPrice)) o.costPrice = num(l.costPrice);
+        else if (!(b && num(l.costPrice) === num(b.costPrice))) o.costFix = true; /* cả hai cùng đổi giá / vị mới trùng tên / không có B: luật lastImport bên dưới */
+      }
+      return o;
+    }
+    if (!B) { if (h) { if (l && !same(l, h)) r.dropped++; return h; } return l || null; }
+    if (!b) { if (l && h && !same(l, h)) { r.conflicts++; return ask(kind, b, h, l) === 'H' ? h : l; } return h || l || null; }
+    if (!l && !h) return null;
+    if (!h) { if (same(l, b)) return null; r.kept++; return l; }
+    if (!l) { if (same(h, b)) return null; r.kept++; return h; }
+    if (same(l, b) || same(l, h)) return h;
+    if (same(h, b)) return l;
+    r.conflicts++;
+    return ask(kind, b, h, l) === 'H' ? h : l;
+  };
+  var bT = B ? idx(B.transactions) : Object.create(null), hT = idx(H.transactions), lT = idx(L.transactions);
+  var txs = [];
+  ids(H.transactions, L.transactions, B && B.transactions).forEach(function(id){ var t = pick('tx', bT[id], hT[id], lT[id]); if (t) txs.push(t); });
+  /* Sổ đã chốt ở hub: dòng trước mốc phải đúng như hub (hub từ chối mọi thay đổi trước mốc) — dòng khác thì lấy bản hub hoặc bỏ, đếm để báo (đã tải file nháp). */
+  var cut = H.closed && H.closed.cutoff;
+  if (cut) txs = txs.reduce(function(a, t){
+    if (String(t.date) >= cut || (hT[t.id] && J(hT[t.id]) === J(t))) a.push(t);
+    else { r.closedDropped++; if (hT[t.id]) a.push(hT[t.id]); }
+    return a;
+  }, []);
+  var bR = B ? idx(B.prescriptions) : Object.create(null), hR = idx(H.prescriptions), lR = idx(L.prescriptions);
+  var rxs = [];
+  ids(H.prescriptions, L.prescriptions, B && B.prescriptions).forEach(function(id){ var x = pick('rx', bR[id], hR[id], lR[id]); if (x) rxs.push(x); });
+  var noStock = function(a, c){ return a.name === c.name && num(a.costPrice) === num(c.costPrice); };
+  var lP = idx(L.products), mP = Object.create(null), prods = [];
+  ids(H.products, L.products, B && B.products).forEach(function(id){ var p = pick('product', bP[id], hP[id], lP[id], noStock); if (p) { mP[id] = p; prods.push(p); } });
+  /* Vị bị xóa ở một bên nhưng dòng giữ lại còn dùng → giữ vị (không mất dữ liệu). */
+  var need = function(pid){ if (!mP[pid]) { var p = lP[pid] || hP[pid] || bP[pid]; if (p) { mP[pid] = p; prods.push(p); r.kept++; } } };
+  txs.forEach(function(t){ need(t.productId); });
+  rxs.forEach(function(x){ x.items.forEach(function(it){ need(it.productId); }); });
+  /* Tồn */
+  var corr = Object.create(null), add = function(pid, v){ corr[pid] = (corr[pid] || 0) + v; };
+  var mT = idx(txs);
+  if (B) {
+    ids(H.transactions, L.transactions, B.transactions).forEach(function(id){
+      [[mT[id], 1], [hT[id], -1], [lT[id], -1], [bT[id], 1]].forEach(function(p){ if (p[0]) add(p[0].productId, p[1] * txEff(p[0])); });
+    });
+  } else {
+    L.transactions.forEach(function(t){ if (!hT[t.id] && mT[t.id] && hP[t.productId]) add(t.productId, txEff(t)); });
+  }
+  var st = function(p){ return p ? num(p.stock) : 0; };
+  prods = prods.map(function(p0){
+    var id = p0.id, p = { id: id, name: p0.name, stock: 0, costPrice: num(p0.costPrice) }, s;
+    if (B) s = st(hP[id]) + st(lP[id]) - st(bP[id]) + (corr[id] || 0); /* bên đã xóa vị: tồn 0 (delProduct chỉ cho xóa khi tồn = 0, dòng đã xóa trước đó nằm trong corr) */
+    else s = (hP[id] ? st(hP[id]) : st(lP[id])) + (corr[id] || 0);
+    s = dec(s);
+    if (s < 0) { r.clamped.push(p.name); s = 0; }
+    p.stock = s;
+    if (p0.costFix) {
+      var li = lastImportIn(txs, id);
+      if (li && !(B && bT[li.id] && J(bT[li.id]) === J(li))) p.costPrice = money(li.price); /* chỉ phiếu nhập MỚI sau B; hai bên sửa tay giá thì hỏi */
+      else if (!B) { r.dropped++; p.costPrice = num(hP[id].costPrice); }
+      else { r.conflicts++; p.costPrice = num((ask('product', bP[id], hP[id], lP[id]) === 'H' ? hP[id] : lP[id]).costPrice); }
+    }
+    return p;
+  });
+  /* Trùng tên sau gộp (đổi tên khác nhau ở hai máy): thêm " (2)" vào bản lấy từ máy này. */
+  var dedupe = function(list, fromL){
+    var seen = Object.create(null);
+    list.forEach(function(x){ if (!fromL(x)) seen[nameKey(x.name)] = 1; });
+    list.forEach(function(x){
+      if (!fromL(x)) return;
+      var k = nameKey(x.name);
+      if (seen[k]) { var n = 2; while (seen[nameKey(x.name + ' (' + n + ')')]) n++; x.name = x.name.slice(0, NAME_MAX - String(n).length - 3) + ' (' + n + ')'; r.renamed++; k = nameKey(x.name); }
+      seen[k] = 1;
+    });
+  };
+  dedupe(prods, function(p){ return !hP[p.id] || (lP[p.id] && lP[p.id].name === p.name && hP[p.id].name !== p.name); });
+  dedupe(rxs, function(x){ return !hR[x.id] || (lR[x.id] && lR[x.id].name === x.name && hR[x.id].name !== x.name); });
+  var out = { products: prods, transactions: txs, prescriptions: rxs, updatedAt: num(L.updatedAt), moneyUnit: 'dong' };
+  if (H.closed) out.closed = H.closed;
+  r.state = out;
+  return r;
+}
+/* Bản B: chuỗi JSON (không giữ tham chiếu tới db đang bị sửa tại chỗ) + updatedAt hub tương ứng. */
+var baseSnap = null, mergeTries = 0;
+/* Thân đã gửi của 3 op gần nhất (thẻ này): 409 'self' đặt B = thân của op mới nhất trên hub. */
+var sentBodies = Object.create(null), sentBodyIds = [];
+function noteSentBody(id, sig){
+  if (!sentBodies[id]) { sentBodyIds.push(id); if (sentBodyIds.length > 3) delete sentBodies[sentBodyIds.shift()]; }
+  sentBodies[id] = sig;
+}
+function setBaseSnap(str, u){
+  baseSnap = { u: num(u), s: str };
+  if (idbMode && idbHandle) idbTx('readwrite', function(st){ st.put({ u: baseSnap.u, s: str }, 'base'); }).catch(function(){});
+}
+function baseFor(u){
+  if (!baseSnap || baseSnap.u !== num(u) || !(num(u) > 0)) return null;
+  try { var chk = sanitize(JSON.parse(baseSnap.s), []); return chk; } catch (e) { return null; }
+}
+function mergeDesc(kind, x){
+  if (!x) return '(đã xóa)';
+  if (kind === 'tx') { var p = findProduct(x.productId); return x.date + ' · ' + (x.type === 'NHAP' ? 'Nhập ' : 'Bán ') + (p ? p.name : x.productId) + ' · ' + fmtQty(x.qty) + ' · ' + fmtMoney(x.total) + (x.oname ? ' · ' + x.oname : ''); }
+  if (kind === 'rx') return 'Đơn thuốc "' + x.name + '" · ' + x.items.length + ' vị · ' + fmtMoney(x.total);
+  return 'Vị "' + x.name + '" · giá nhập ' + fmtMoney(x.costPrice);
+}
+function mergeAsk(kind, b, h, l){
+  var LF = String.fromCharCode(10);
+  return confirm('Dòng này bị sửa ở cả máy này và máy khác:' + LF + LF + 'Máy này: ' + mergeDesc(kind, l) + LF + 'Máy khác: ' + mergeDesc(kind, h) + LF + LF +
+    'OK: giữ bản MÁY NÀY' + LF + 'Hủy: lấy bản máy khác') ? 'L' : 'H';
+}
+/* 409 thật (máy khác ghi xen): tải H, gộp L lên H theo B, gửi lại với base mới. Không đè, không xóa đơn đang soạn. Lỗi tải: giữ dữ liệu máy, hẹn thử lại. */
+function mergeConflict(manual){
   if (conflictOpen) return Promise.resolve(false);
   conflictOpen = true;
-  var inMemory = !!(retailItems.length || remedyItems.length || nhapList.length || txEditCur);
-  var LF = String.fromCharCode(10);
-  var msg = 'Dữ liệu trên một thiết bị khác đã thay đổi sau lần bạn mở trang này.' + LF + LF +
-    'OK: tải bản mới nhất về (thay đổi chưa lưu của máy này sẽ mất).' + LF +
-    'Hủy: giữ bản trên máy này và ghi đè lên máy chủ.';
-  if (inMemory) msg += LF + LF + 'Các dòng đang soạn trong bộ nhớ cũng sẽ bị xóa.';
-  var useLatest = confirm(msg);
-  if (useLatest) {
-    /* 2.37.1: giữ conflictOpen tới khi pullState xong (kể cả lỗi) để poll/retry không gửi PUT thứ hai và hiện hộp lần 2. */
-    if (!downloadBackup(false, 'kho-nhap-xung-dot-' + backupStamp() + '.json', true)) {
-      conflictOpen = false;
-      toast('Không tải được bản nháp — đã hủy tải bản máy chủ', 'error');
-      return Promise.resolve(false);
-    }
-    return pullState(true).then(function(ok){
-      conflictOpen = false;
-      if (ok) {
-        if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
-        syncRetryDelay = DIRTY_BADGE_MS;
-        dirtySince = 0;
-        syncErrorShown = false;
-        syncDetail = '';
-        syncRejected = false;
-        renderSyncBadge();
-        resetDrafts();
-      } else scheduleSyncRetry(); /* 2.37.2: pull lỗi (mạng) thì dirty vẫn bật: hẹn thử lại */
-      return false;
+  var keepLocal = function(msg){ conflictOpen = false; noteSyncFailure(msg, true); return false; };
+  if (dialogOpen()) return Promise.resolve(keepLocal('Máy khác vừa ghi — sẽ gộp sau khi đóng hộp sửa.')); /* hộp sửa giữ tham chiếu dòng của db cũ */
+  return fetchServer('merge').then(function(H){
+    if (!H) return keepLocal('Máy khác vừa ghi nhưng chưa tải được bản máy chủ để gộp — dữ liệu vẫn giữ trên máy này, sẽ thử lại.');
+    if (dialogOpen()) return keepLocal('Máy khác vừa ghi — sẽ gộp sau khi đóng hộp sửa.'); /* mở hộp sửa trong lúc tải */
+    var B = baseFor(cloudBase), L = sanitize(db, []);
+    var asked = false;
+    var r = mergeState(B, H, L, function(kind, b, h, l){
+      if (!asked) { asked = true; downloadBackup(false, 'kho-truoc-gop-' + backupStamp() + '.json', true); }
+      return mergeAsk(kind, b, h, l);
     });
-  }
-  conflictOpen = false;
-  return pushState(true, true);
+    if (!asked && (r.dropped || r.closedDropped)) downloadBackup(false, 'kho-truoc-gop-' + backupStamp() + '.json', true);
+    var drops = [], M = sanitize(r.state, drops);
+    if (drops.length) return keepLocal('Chưa gộp được với bản máy chủ (' + drops[0] + ') — dữ liệu vẫn giữ trên máy này.');
+    M.updatedAt = num(db.updatedAt);
+    db = M;
+    cloudBase = num(H.updatedAt);
+    setBaseSnap(JSON.stringify(H), cloudBase);
+    dirty = true;
+    saveLocal();
+    renderAll();
+    try { refreshAllQtyHints(); } catch (e) {}
+    var notes = [];
+    if (r.kept) notes.push(r.kept + ' dòng bị xóa ở một máy nhưng sửa ở máy kia: đã giữ');
+    if (r.closedDropped) notes.push(r.closedDropped + ' dòng trước mốc sổ đã chốt: theo bản máy chủ (file nháp đã tải)');
+    if (r.dropped) notes.push(r.dropped + ' thay đổi của máy này không gộp được (thiếu bản gốc): đã bỏ');
+    if (r.renamed) notes.push(r.renamed + ' tên trùng: đã thêm (2)');
+    if (r.clamped.length) notes.push('tồn âm sau gộp đặt về 0: ' + r.clamped.slice(0, 3).join(', ') + ' — hãy đối soát');
+    toast('Đã gộp với thay đổi từ máy khác' + (notes.length ? ': ' + notes.join('; ') : ''), notes.length ? 'error' : undefined);
+    conflictOpen = false;
+    if (++mergeTries > 3) { mergeTries = 0; noteSyncFailure('Máy khác đang ghi liên tục — đã gộp, sẽ gửi lại sau.', true); return false; }
+    return pushState(manual);
+  }, function(){ return keepLocal('Mất kết nối khi gộp — dữ liệu vẫn giữ trên máy này, sẽ thử lại.'); });
 }
 function syncFailText(d, fallback){
   var lines = [];
@@ -3785,6 +3942,7 @@ function pushState(manual, force, selfTry){
   var headers = { 'Content-Type': 'application/json', 'X-Base-Updated': String(cloudBase), 'X-Op-Id': pendingOpId };
   if (force) headers['X-Force'] = '1';
   var opSent = pendingOpId;
+  noteSentBody(opSent, opSig);
   noteSentOp(opSent, sent);
   return sendStateBody(headers, body).then(function(r){
     if (!r) return { status: 0, d: null };
@@ -3800,7 +3958,12 @@ function pushState(manual, force, selfTry){
       if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
       pushing = false;
       var own = force ? '' : ownConflict(d, opSent);
-      if (own === 'self' && (selfTry || 0) < 2) { cloudBase = num(d.updatedAt); return pushState(manual, false, (selfTry || 0) + 1); }
+      if (own === 'self' && (selfTry || 0) < 2) {
+        var lastOp = d.ops[d.ops.length - 1];
+        if (sentBodies[lastOp]) setBaseSnap(sentBodies[lastOp], num(d.updatedAt)); /* 2.40.7: hub tại updatedAt = đúng thân op đó (giữ B cho lần gộp sau) */
+        cloudBase = num(d.updatedAt);
+        return pushState(manual, false, (selfTry || 0) + 1);
+      }
       if (own === 'landed' && num(db.updatedAt) === sent) {
         pendingOpSig = '';
         dirty = false; dirtySince = 0; syncErrorShown = false; syncDetail = '';
@@ -3808,13 +3971,15 @@ function pushState(manual, force, selfTry){
         renderSyncBadge();
         return dialogOpen() ? false : pullState(false).then(function(){ return true; }); /* hộp sửa đang mở: autoRefresh áp sau khi đóng */
       }
-      return cloudConflict();
+      return mergeConflict(manual); /* 2.40.7: 409 thật → gộp B/H/L, không hỏi đè */
     }
     var ok = !!(d && d.success);
     if (ok) {
       authLost = false;
       pendingOpSig = '';
       cloudBase = num(d.updatedAt) || sent;
+      mergeTries = 0;
+      setBaseSnap(opSig, cloudBase); /* 2.40.7: B = đúng bản vừa ghi lên hub */
       if (num(db.updatedAt) === sent) {
         db.updatedAt = cloudBase;
         dirty = false;
@@ -3896,6 +4061,7 @@ function pullState(manual){
       renderSyncLine();
       if (!wasDirty && dirty) return true; /* giữ db và cloudBase: PUT của bản vừa ghi gặp 409 nếu máy khác đã đổi (luồng xung đột bình thường) */
       cloudBase = num(server.updatedAt);
+      setBaseSnap(JSON.stringify(server), cloudBase);
       /* Luôn thay db bằng bản máy chủ (cả ba chỗ gọi đều là chủ động bỏ nháp/khởi động); không bao giờ gửi PUT ở đây. */
       db = server;
       dirty = false;
@@ -3946,6 +4112,7 @@ function takeServer(server, quiet){
   var newer = num(server.updatedAt) > num(cloudBase);
   if (newer) {
     cloudBase = num(server.updatedAt);
+    setBaseSnap(JSON.stringify(server), cloudBase);
     db = server;
     dirty = false;
     saveLocal();
@@ -4947,12 +5114,14 @@ function init(boot){
   } else if (remote) {
     db = remote;
     cloudBase = num(remote.updatedAt) || savedBase;
+    setBaseSnap(JSON.stringify(remote), cloudBase);
     dirty = false;
     lastSyncOk = lastFresh = Date.now();
     saveLocal();
   } else if (local) {
     db = local;
     cloudBase = savedBase || num(local.updatedAt);
+    if (!baseSnap || baseSnap.u !== cloudBase) setBaseSnap(JSON.stringify(local), cloudBase); /* không dirty: bản máy = bản hub tại cloudBase */
     dirty = false;
   } else {
     db = { products: [], transactions: [], prescriptions: [], updatedAt: 0, moneyUnit: 'dong' };

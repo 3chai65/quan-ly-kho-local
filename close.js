@@ -14,7 +14,7 @@ export function lunarStart(iso) {
 /* Mốc gỡ C = lunarStart(D): Tết của năm âm chứa ngày chốt D. D = Tết(2028) − 1 → C = Tết 2027. */
 
 function round(n) { return Math.round(Number(n) || 0); }
-/* Cùng decQty của server (dọn nhiễu nhị phân, không làm tròn số kg thật). */
+/* Cùng dec() trên client (dọn nhiễu nhị phân, không làm tròn số kg thật); server.js dùng chung hàm này. */
 export function decQty(n) {
   n = Number(n);
   if (!Number.isFinite(n) || n === 0) return 0;

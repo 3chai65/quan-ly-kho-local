@@ -289,7 +289,6 @@ td.c-qty{position:relative}
 .note__pending tr.is-empty{display:none}
 #remedyNote .note__foot{display:block;padding:8px 10px;border-top:1px solid var(--border)}
 .note__row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}
-.note__row+.note__row{margin-top:8px}
 .note__row:first-child{justify-content:flex-start}
 .note__name{flex:1 1 160px;min-width:0}
 .note__lbl{font-size:13px;color:var(--text2)}
