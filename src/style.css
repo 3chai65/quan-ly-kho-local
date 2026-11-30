@@ -845,6 +845,10 @@ html.desktop :is(.btn--green,.btn--primary,.btn--dark):hover{border-color:var(--
 html.desktop[data-bg] .inp{background-color:transparent;border-color:var(--border)}
 html.desktop[data-bg] .inp:focus{background-color:transparent;border-color:var(--sel-bd)}
 html.desktop :is(input,select,textarea,.btn):disabled{opacity:.5}
+/* 2.41.2: WebKit (Safari) không giống Chromium về mặc định: nói rõ để chữ ô nhập/nút/tab giống Tauri. line-height:normal (không thừa 1.55 của font:inherit) để chữ không bị cắt nửa dưới trong ô 22–28px */
+html.desktop :is(input,textarea).inp{-webkit-appearance:none;appearance:none;line-height:normal}
+html.desktop .tab{-webkit-appearance:none;appearance:none;flex-direction:row;align-items:flex-start;justify-content:flex-start;text-align:left}
+html.desktop .btn{-webkit-appearance:none;appearance:none;text-align:center}
 html.desktop .stats{background:none;box-shadow:none}
 html.desktop .stats__c+.stats__c{border-color:var(--border)}
 html.desktop .bak-sec{background:none;border-color:var(--border)}

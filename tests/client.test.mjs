@@ -9236,3 +9236,11 @@ test('2.41.1 desktop: tab Sao lưu (cả viên Thiết bị) cuộn dọc trong 
   assert.ok(css.includes('html.desktop .main details:not(#backupBox)[open]{display:flex;flex-direction:column}'));
   assert.ok(css.includes('html.desktop :is(#invBox,#impBox,#expBox) .tw{flex:1;min-height:0;overflow:hidden}'));
 });
+
+test('2.41.2 desktop: ô nhập/tab/nút đặt rõ mặc định cho WebKit (không dựa mặc định trình duyệt)', () => {
+  const css = PAGE;
+  assert.ok(css.includes('html.desktop :is(input,textarea).inp{-webkit-appearance:none;appearance:none;line-height:normal}'), 'ô nhập: chữ không cắt/lệch trong WebKit');
+  assert.ok(css.includes('html.desktop .tab{-webkit-appearance:none;appearance:none;flex-direction:row;align-items:flex-start;justify-content:flex-start;text-align:left}'), 'tab thanh bên căn trái');
+  assert.ok(css.includes('html.desktop .btn{-webkit-appearance:none;appearance:none;text-align:center}'));
+  assert.ok(css.indexOf('html.desktop .tab{-webkit-appearance') > css.indexOf('html.desktop .tab{position:relative;display:block'), 'đứng sau luật gốc của tab');
+});

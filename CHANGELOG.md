@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.2] - 2026-11-30
+
+### Sửa (việc BB: Safari/WebKit, không đổi Tauri)
+- Ô SL/Giá trong dòng tờ ghi desktop bị cắt nửa dưới, tab thanh bên căn giữa trên Safari: đặt rõ `line-height:normal` + `appearance:none` cho ô nhập, `flex-direction/align-items/justify-content/text-align` cho tab, `appearance:none` + `text-align:center` cho nút. Chromium/Tauri không đổi.
+
 ## [2.41.1] - 2026-11-30
 
 ### Sửa (việc AZ: desktop)
