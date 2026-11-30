@@ -5,6 +5,12 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.0] - 2026-11-30
+
+### Đổi (việc AY: chốt sổ năm âm vừa hết + bảng tổng kết năm)
+- Mốc chốt: người dùng nhập D = ngày cuối năm âm vừa hết (D < hôm nay); gỡ mọi giao dịch `date < C` với C = D + 1 = Tết ngay sau D (trước đây C = Tết của năm âm chứa D, giữ 2 năm sổ). Không cho chốt năm chưa hết. App chỉ giữ năm sổ hiện tại. Luật Bảo vệ, `close_cutoff`, `closed.months` không đổi cách làm.
+- Bản xem trước (và file lưu trữ) có bảng tổng kết năm: doanh thu, giá vốn, lãi, tiền nhập, tiền mặt chênh lệch, tồn đầu/cuối, dòng kiểm (lệch > 1 đồng khóa nút, liệt kê nguyên nhân). Bài "Hướng dẫn chốt sổ" cập nhật. App Mac không cần sửa (hiểu `open`/`closed.months` như cũ).
+
 ## [2.40.9] - 2026-11-30
 
 ### Thêm (việc AW: ETag cho GET /api/state, giảm tải nhịp 15 giây)

@@ -1,7 +1,6 @@
 # Chốt sổ năm (âm lịch) — thiết kế (việc AN; mã từ 2.40.0: close.js, server.js, src/page.js)
-Năm sổ N = từ Tết(N) đến Tết(N+1) − 1 ngày. App giữ năm sổ hiện tại + 1 năm sổ trước. Ví dụ chốt sau Tết 2028: mốc C = Tết 2027, gỡ mọi giao dịch có `date < C`.
-Ngày đề xuất: D = Tết(năm nay) − 1 (ngày cuối năm âm vừa hết). Người dùng sửa được D. C = Tết của năm âm chứa D (không lùi năm). Ví dụ D = Tết 2028 − 1 → C = Tết 2027: giữ năm sổ 2027 và 2028.
-Bảng Tết (dương lịch, giờ VN UTC+7): 2025-01-29, 2026-02-17, 2027-02-06, 2028-01-26, 2029-02-13, 2030-02-02, 2031-01-23, 2032-02-11, 2033-01-31, 2034-02-19, 2035-02-08; từ 2.40.4 thêm 2036-01-28 … 2045-02-17 (đối chiếu thuật toán Hồ Ngọc Đức UTC+7: khớp). Tết 2030 = 02/02 (trăng mới 23:09 giờ VN; 03/02 là mùng 2, Người duyệt đối chiếu Báo Nghệ An, sửa 27/11/2026). Người duyệt đã chốt bảng (26/11/2026); `close.js` và `src/page.js` dùng chung, test so.
+Năm sổ N = từ Tết(N) đến Tết(N+1) − 1 ngày. **Từ 2.41.0 (việc AY): chốt = khóa năm âm VỪA HẾT, sau khi đã thanh toán xong.** App chỉ giữ năm sổ hiện tại (không giữ thêm năm trước), không theo dõi công nợ, lãi tính theo giá vốn; hàng tồn mang giá vốn sang năm mới qua dòng Tồn đầu kỳ.
+Người dùng nhập D = ngày cuối năm âm vừa hết (đề xuất Tết năm nay − 1; D phải < hôm nay). Mốc gỡ C = D + 1 = Tết ngay sau D (phải nằm trong bảng Tết). Gỡ mọi giao dịch có `date < C`; dòng `open` đặt tại C. Ví dụ D = 2027-02-05 → C = 2027-02-06 (lần chốt thật đầu tiên: sau Tết 06/02/2027; dry-run giả ngày 2027-02-10 gỡ toàn bộ dữ liệu từ 10/2026 đến 05/02/2027, tồn từng vị không đổi). Trước 2.41.0: C = Tết của năm âm chứa D, giữ 2 năm sổ.
 
 ## 1. Dữ liệu: "Tồn đầu kỳ" = giao dịch NHAP có cờ `open: true` (cột mới `opening INTEGER NOT NULL DEFAULT 0`)
 - Chọn cách này thay vì thêm trường trên sản phẩm: giữ đúng bất biến `tồn = Σnhập − Σbán` (stockDrift, Đối chiếu) mà không đổi công thức. Thêm cột bằng `ALTER ADD`, không phải dựng lại bảng như khi đổi CHECK loại giao dịch.
@@ -15,6 +14,10 @@ Bảng Tết (dương lịch, giờ VN UTC+7): 2025-01-29, 2026-02-17, 2027-02-0
 - Lưu ở `app_meta.close_summary` (JSON), server sở hữu, không nằm trong snapshot PUT. GET `/api/state` trả thêm `closed: { cutoff: C, months: [{ m: 'YYYY-MM', imp, rev, cost }] }` (đồng nguyên).
 - Mỗi lần chốt sau cộng dồn (tháng trùng thì cộng). Server tự tính nên chỉ cần kiểm kiểu.
 - Thống kê: `chartData` cộng `months` vào số tính từ giao dịch. Tháng chứa C chia đôi (một phần lưu trữ, một phần còn giữ), cộng lại đúng tổng cũ. Lợi nhuận = rev − cost.
+
+### Bảng tổng kết năm (2.41.0, trong bản xem trước và file lưu trữ `summary`, đồng nguyên)
+Tính trên phần bị gỡ cộng tồn đầu/cuối: Doanh thu = Σ bán; Giá vốn = Σ `cost` dòng bán; Lãi = Doanh thu − Giá vốn; Tiền nhập = Σ NHAP (không tính dòng `open`); Tiền mặt chênh lệch = Doanh thu − Tiền nhập; Tồn đầu năm = Σ qty×price của `open` cũ (0 nếu chốt lần đầu); Tồn cuối năm = Σ tồn tại C × giá vốn (tiền đang nằm trong kho).
+Dòng kiểm: Lãi = Tiền mặt chênh lệch + (Tồn cuối − Tồn đầu). Lệch > 1 đồng thì chặn chạy (cảnh báo đỏ), liệt kê nguyên nhân (vị lệch nhiều nhất, dòng bán thiếu giá vốn, giá vốn sửa tay), không ép khớp. **Lưu ý đã đo trên bản sao dữ liệu thật (giả ngày 2027-02-10): lệch −75.180 đồng (0,09% tồn cuối) vì giá nhập đổi giữa năm — Tồn cuối tính theo giá nhập GẦN NHẤT còn giá vốn dòng bán theo giá lúc bán — nên dòng kiểm sẽ chặn nếu dữ liệu thật tới Tết 2027 vẫn như vậy; cần chủ quyết (nới ngưỡng / chỉ cảnh báo).**
 
 ## 3. Tồn và giá vốn tại mốc C — tính cộng dồn xuôi
 - Tồn tại mốc = Σ(nhập − bán) của giao dịch có `date < C`. Giá vốn tại mốc = giá NHAP gần nhất trước C (cùng luật thứ tự với `lastImport`); không có NHAP thì lấy `costPrice`.

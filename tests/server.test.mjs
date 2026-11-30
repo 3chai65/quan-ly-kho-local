@@ -1320,9 +1320,13 @@ test('2.40.0 chốt sổ: quyền, xem trước, 409 base, gài lỗi từng bư
     assert.equal((await s.get()).updatedAt, before.updatedAt, 'dryRun không ghi');
     /* Chặn: mốc không phải Tết, mốc muộn hơn năm sổ trước. */
     assert.ok((await s.call('POST', '/api/close-year', { cutoff: '2026-11-01', dryRun: true })).body.blocks.length > 0);
-    assert.match((await s.call('POST', '/api/close-year', { cutoff: '2027-02-06', dryRun: true })).body.blocks.join(), /mốc muộn nhất là 2026-02-17/);
+    /* 2.41.0: mốc 2027-02-06 hợp lệ (hôm nay giả 2027-03-01); fixture đổi giá nhập giữa năm nên dòng kiểm lệch → chặn, kèm bảng tổng kết + lý do (không ép khớp). */
+    const dryT = await s.call('POST', '/api/close-year', { cutoff: '2027-02-06', dryRun: true });
+    assert.ok(dryT.body.summary && dryT.body.summary.diff !== 0 && dryT.body.summary.reasons.length >= 2, JSON.stringify(dryT.body.summary));
+    assert.match(dryT.body.blocks.join(), /Dòng kiểm lệch/);
     const blocked = await s.call('POST', '/api/close-year', { cutoff: '2027-02-06' }, { 'X-Base-Updated': String(before.updatedAt) });
     assert.equal(blocked.status, 422);
+    assert.deepEqual(dry.body.summary, { revenue: 1000, cost: 500, profit: 500, imports: 1200, cash: -200, openValue: 0, closeValue: 700, diff: 0, reasons: [] }, 'bảng tổng kết trả kèm bản xem trước');
     /* 409 khi base cũ hoặc thiếu. */
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29' }, { 'X-Base-Updated': '1' })).status, 409);
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29' })).status, 409);
@@ -1408,18 +1412,24 @@ test('2.40.0 chốt sổ: quyền, xem trước, 409 base, gài lỗi từng bư
     assert.equal(good.status, 200, JSON.stringify(good.body));
 
     /* Chốt lần 2: cộng dồn bảng tóm tắt, dòng open cũ bị gỡ, dòng mới = tồn tại mốc mới. */
+    /* 2.41.0: dòng kiểm chặn khi giá nhập đổi giữa năm (tồn cuối tính theo giá nhập gần nhất) → đưa giá về một mức rồi mới chốt lần 2. */
+    const b1 = await t.get();
+    assert.match((await t.call('POST', '/api/close-year', { cutoff: '2026-02-17', dryRun: true })).body.blocks.join(), /Dòng kiểm lệch -150/);
+    const flat = await putState(t, { ...b1, transactions: b1.transactions.map(x => x.id === 't4c' ? { ...x, price: 100, total: 100 } : x.id === 't5' ? { ...x, price: 100, total: 500 } : x.id === 't6' ? { ...x, cost: 200 } : x.id === 't7' ? { ...x, cost: 100 } : x) }, b1.updatedAt);
+    assert.equal(flat.status, 200, flat.text);
     const b2 = await t.get();
     assert.match((await t.call('POST', '/api/close-year', { cutoff: '2025-01-29', dryRun: true })).body.blocks.join(), /Đã chốt đến 2025-01-29/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'luu-tru-truoc-2025-01-29.json'), 'utf8')).summary.closeValue, 700, 'bảng tổng kết lưu kèm file lưu trữ');
     const r2 = await t.call('POST', '/api/close-year', { cutoff: '2026-02-17' }, { 'X-Base-Updated': String(b2.updatedAt) });
     assert.equal(r2.status, 200, r2.text);
-    assert.equal(r2.body.totals.imp, 710, 'dòng open cũ không tính vào nhập');
+    assert.equal(r2.body.totals.imp, 600, 'dòng open cũ không tính vào nhập');
     const a2 = await t.get();
     const o2 = a2.transactions.filter(x => x.open);
-    assert.deepEqual(o2.map(x => [x.productId, x.date, x.qty, x.price]), [['A', '2026-02-17', 11, 120]]);
+    assert.deepEqual(o2.map(x => [x.productId, x.date, x.qty, x.price]), [['A', '2026-02-17', 11, 100]]);
     assert.equal(a2.closed.cutoff, '2026-02-17');
     assert.deepEqual(a2.closed.months.map(e => e.m), ['2024-11', '2024-12', '2025-01', '2025-03']);
     assert.equal(stockOf(a2), stockOf(before));
-    assert.equal(statMonths(a2), statMonths(before), 'Thống kê không đổi qua 2 lần chốt');
+    assert.equal(statMonths(a2), statMonths(b2), 'Thống kê không đổi qua lần chốt thứ 2');
   } finally { await t.stop(); rmDir(dir); }
 });
 
@@ -1506,4 +1516,46 @@ test('server.js: 2.40.9 ETag cho GET /api/state: If-None-Match khớp → 304 kh
   const r3 = await g({ 'If-None-Match': tag });
   assert.equal(r3.status, 200); assert.equal(r3.headers.get('etag'), '"' + w2.body.updatedAt + '"');
   assert.equal((await g({ 'If-None-Match': '"' + w2.body.updatedAt + '"' })).status, 304);
+});
+
+/* ============================ 2.41.0 (AY): chốt năm âm VỪA HẾT + bảng tổng kết ============================ */
+test('2.41.0 chốt sổ: C = Tết ngay sau D, D phải đã qua; ví dụ nhập 10×100, bán 6×150, năm sau bán 4 → bảng tổng kết và dòng kiểm đúng', async () => {
+  const { closePlan } = await import('../close.js');
+  const P = [{ id: 'A', name: 'A', stock: 4, costPrice: 100 }];
+  const T = (id, date, type, qty, price, total, cost = null) => ({ id, date, type, productId: 'A', qty, price, total, cost });
+  const y1 = [T('n', '2025-06-01', 'NHAP', 10, 100, 1000), T('b', '2025-07-01', 'BAN', 6, 150, 900, 600)];
+  /* Năm âm chưa hết (D = C − 1 chưa qua) thì chặn; hôm nay = C thì được. */
+  assert.match(closePlan({ products: P, transactions: y1 }, '2026-02-17', '2026-02-16', null, []).blocks.join(), /Năm âm chưa hết/);
+  assert.deepEqual(closePlan({ products: P, transactions: y1 }, '2026-02-17', '2026-02-17', null, []).blocks, []);
+  const p1 = closePlan({ products: P, transactions: y1 }, '2026-02-17', '2026-02-20', null, []);
+  assert.deepEqual(p1.summary, { revenue: 900, cost: 600, profit: 300, imports: 1000, cash: -100, openValue: 0, closeValue: 400, diff: 0, reasons: [] });
+  assert.deepEqual(p1.opening.map(o => [o.date, o.qty, o.price]), [['2026-02-17', 4, 100]]);
+  /* Năm sau: dòng open cũ là tồn đầu năm, không tính vào nhập. */
+  const y2 = [...p1.opening.map(o => ({ ...o })), T('b2', '2026-05-01', 'BAN', 4, 150, 600, 400)];
+  const p2 = closePlan({ products: P, transactions: y2 }, '2027-02-06', '2027-02-10', '2026-02-17', []);
+  assert.deepEqual(p2.blocks, []);
+  assert.deepEqual(p2.summary, { revenue: 600, cost: 400, profit: 200, imports: 0, cash: 600, openValue: 400, closeValue: 0, diff: 0, reasons: [] });
+  assert.equal(p2.opening.length, 0);
+  /* Giá vốn sửa tay → dòng kiểm lệch, chặn, có lý do, không ép khớp. */
+  const p3 = closePlan({ products: P, transactions: [y1[0], T('b', '2025-07-01', 'BAN', 6, 150, 900, 500)] }, '2026-02-17', '2026-02-20', null, []);
+  assert.equal(p3.summary.diff, 100); assert.ok(p3.summary.reasons.some(r => r.includes("1 vị lệch (nhiều nhất: A 100)"))); assert.ok(p3.blocks.some(b => /Dòng kiểm lệch 100/.test(b)));
+  assert.ok(p3.summary.reasons.some(r => /sửa tay/.test(r)) && p3.summary.reasons.some(r => /làm tròn/.test(r)));
+  /* Lệch đúng 1 đồng không chặn. */
+  const p4 = closePlan({ products: P, transactions: [y1[0], T('b', '2025-07-01', 'BAN', 6, 150, 900, 599)] }, '2026-02-17', '2026-02-20', null, []);
+  assert.equal(p4.summary.diff, 1); assert.deepEqual(p4.blocks, []);
+});
+
+test('2.41.0 chốt sổ: dry-run giả lập 2027-02-10 trên server gỡ hết đến 2027-02-05, giữ tồn từng vị', async () => {
+  const s = await closeServer({ QLK_CLOSE_TODAY: '2027-02-10' });
+  try {
+    const T = (id, date, type, qty, price, total, cost = null) => ({ id, date, type, productId: 'A', qty, price, total, cost });
+    const st = emptyState({ products: [{ id: 'A', name: 'Hoàng kỳ', stock: 7, costPrice: 100 }], transactions: [
+      T('n', '2026-10-05', 'NHAP', 10, 100, 1000), T('b1', '2026-12-20', 'BAN', 2, 150, 300, 200), T('b2', '2027-02-05', 'BAN', 1, 150, 150, 100)] });
+    assert.equal((await putState(s, st, 'force')).status, 200);
+    const d = await s.call('POST', '/api/close-year', { cutoff: '2027-02-06', dryRun: true });
+    assert.equal(d.status, 200, d.text); assert.deepEqual(d.body.blocks, []);
+    assert.equal(d.body.totals.count, 3);
+    assert.deepEqual(d.body.opening, [{ productId: 'A', name: 'Hoàng kỳ', qty: 7, price: 100 }]);
+    assert.equal(d.body.summary.closeValue, 700);
+  } finally { await s.stop(); }
 });

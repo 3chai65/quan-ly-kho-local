@@ -11,7 +11,7 @@ export function lunarStart(iso) {
   return null;
 }
 
-/* Mốc gỡ C = lunarStart(D): Tết của năm âm chứa ngày chốt D. D = Tết(2028) − 1 → C = Tết 2027. */
+/* 2.41.0 (việc AY): chốt năm âm VỪA HẾT. D = ngày cuối năm âm (D < hôm nay), mốc gỡ C = D + 1 = Tết ngay sau D (phải nằm trong bảng TET). Chỉ giữ năm sổ hiện tại. */
 
 function round(n) { return Math.round(Number(n) || 0); }
 /* Cùng dec() trên client (dọn nhiễu nhị phân, không làm tròn số kg thật); server.js dùng chung hàm này. */
@@ -38,16 +38,14 @@ function txCost(t, byId) { return t.cost != null ? Number(t.cost) : Number(t.qty
 
 /**
  * state: dạng validateState (transactions có `opening`). today: YYYY-MM-DD giờ VN. prevCutoff: mốc chốt trước (hoặc null). drift: stockDrift hiện tại.
- * Trả { cutoff, blocks[], removed[], opening[], months[], totals }.
+ * Trả { cutoff, blocks[], removed[], opening[], months[], totals, summary }. summary = bảng tổng kết năm (đồng nguyên), docs/chot-so.md mục 2.
  */
 export function closePlan(state, cutoff, today, prevCutoff, drift) {
   const blocks = [];
   const C = String(cutoff || '');
   if (!TET.includes(C)) blocks.push('Mốc ' + C + ' không phải ngày Tết trong bảng');
-  const curStart = lunarStart(today);
-  const prevStart = curStart ? lunarStart(prevDay(curStart)) : null;
-  if (!curStart || !prevStart) blocks.push('Ngày hôm nay ngoài bảng Tết, chưa chốt được');
-  else if (C > prevStart) blocks.push('Phải giữ năm sổ hiện tại và năm sổ trước: mốc muộn nhất là ' + prevStart);
+  /* D = C − 1 phải đã qua: C <= hôm nay (năm âm chưa hết thì không chốt). */
+  if (TET.includes(C) && C > String(today || '')) blocks.push('Năm âm chưa hết (ngày cuối năm ' + prevDay(C) + ' chưa qua), chưa chốt được');
   if (prevCutoff && C <= prevCutoff) blocks.push('Đã chốt đến ' + prevCutoff + ' rồi');
   if (drift && drift.length) blocks.push(drift.length + ' vị có tồn khác nhập − bán: sửa ở Đối chiếu trước');
 
@@ -64,6 +62,8 @@ export function closePlan(state, cutoff, today, prevCutoff, drift) {
     }
   });
   const opening = [], negative = [];
+  let openVal = 0;
+  for (const t of removed) if (t.opening) openVal += Number(t.qty) * Number(t.price);
   for (const [pid, q0] of qty) {
     const q = decQty(q0);
     if (q < -1e-9) { negative.push((byId.get(pid) || { name: pid }).name + ' (' + q + ' kg)'); continue; }
@@ -91,7 +91,32 @@ export function closePlan(state, cutoff, today, prevCutoff, drift) {
   /* Tổng gỡ phải = tổng bảng tóm tắt; lệch từ 1 đồng (do làm tròn từng tháng) thì chặn. */
   if (Math.abs(sum('rev') - round(rev)) >= 1 || Math.abs(sum('cost') - round(cost)) >= 1 || Math.abs(sum('imp') - round(imp)) >= 1) blocks.push('Tổng gỡ khác bảng tóm tắt (lệch làm tròn), không chốt');
   if (!removed.length) blocks.push('Không có giao dịch nào trước mốc ' + C);
-  return { cutoff: C, blocks, removed, opening, months, totals: { count: removed.length, imp: round(imp), rev: round(rev), cost: round(cost), profit: round(rev) - round(cost) } };
+  /* Bảng tổng kết năm. Dòng kiểm: Lãi = Tiền mặt chênh lệch + (Tồn cuối − Tồn đầu). Lệch > 1 đồng thì chặn, không ép khớp. */
+  const closeVal = opening.reduce((a, o) => a + o.qty * o.price, 0);
+  const revR = round(rev), costR = round(cost), impR = round(imp);
+  const summary = { revenue: revR, cost: costR, profit: revR - costR, imports: impR, cash: revR - impR, openValue: round(openVal), closeValue: round(closeVal) };
+  summary.diff = summary.profit - (summary.cash + summary.closeValue - summary.openValue);
+  summary.reasons = [];
+  if (Math.abs(summary.diff) > 1) {
+    const nc = removed.filter(t => t.type === 'BAN' && t.cost == null).length;
+    summary.reasons.push('Dòng kiểm lệch ' + summary.diff + ' đồng: lãi khác tiền mặt chênh lệch + (tồn cuối − tồn đầu)');
+    if (nc) summary.reasons.push(nc + ' dòng bán thiếu giá vốn đã lưu (tính theo giá nhập hiện tại)');
+    /* Phần lệch theo từng vị (cùng công thức): vị nào lệch nhiều nhất, thường do giá nhập đổi giữa năm (tồn cuối tính theo giá nhập gần nhất). */
+    const pv = new Map(), pe = pid => { let e = pv.get(pid); if (!e) pv.set(pid, e = { profit: 0, cash: 0, open: 0, close: 0 }); return e; };
+    for (const t of removed) {
+      const e = pe(t.productId);
+      if (t.opening) e.open += Number(t.qty) * Number(t.price);
+      else if (t.type === 'NHAP') e.cash -= Number(t.total);
+      else { e.cash += Number(t.total); e.profit += Number(t.total) - txCost(t, byId); }
+    }
+    for (const o of opening) pe(o.productId).close += o.qty * o.price;
+    const top = [...pv].map(([pid, e]) => ({ n: (byId.get(pid) || { name: pid }).name, d: round(e.profit - (e.cash + e.close - e.open)) })).filter(x => Math.abs(x.d) > 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+    if (top.length) summary.reasons.push(top.length + ' vị lệch (nhiều nhất: ' + top.slice(0, 5).map(x => x.n + ' ' + x.d).join(', ') + '), thường do giá nhập đổi giữa năm');
+    summary.reasons.push('Mỗi dòng giao dịch đã làm tròn đồng nên nhiều dòng lẻ gam cộng dồn vài đồng');
+    summary.reasons.push('Cũng có thể do giá vốn dòng bán sửa tay hoặc dữ liệu cũ thiếu giá vốn; không tự ép khớp');
+    blocks.push(summary.reasons[0]);
+  }
+  return { cutoff: C, blocks, removed, opening, months, totals: { count: removed.length, imp: round(imp), rev: round(rev), cost: round(cost), profit: round(rev) - round(cost) }, summary };
 }
 
 /* Gộp bảng tóm tắt cũ với mới (tháng trùng thì cộng). */

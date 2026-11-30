@@ -627,12 +627,12 @@
     <div class="card__body">
       <p>Chốt sổ làm gì:</p>
       <ul>
-        <li>Gỡ giao dịch cũ khỏi app. App chỉ giữ năm sổ hiện tại và năm sổ trước (mỗi năm sổ tính từ Tết đến hết tháng Chạp).</li>
+        <li>Gỡ giao dịch cũ khỏi app. App chỉ giữ năm sổ hiện tại (năm sổ tính từ Tết đến hết tháng Chạp); năm vừa hết được khóa sau khi đã thanh toán xong.</li>
         <li>Mỗi vị thuốc còn tồn tại mốc chốt có thêm 1 dòng "Tồn đầu kỳ" (không hiện trong Lịch sử nhập), giữ đúng số tồn và giá vốn.</li>
         <li>Doanh thu, lợi nhuận các tháng cũ vẫn có trong Thống kê (xem theo Tháng hoặc Năm).</li>
         <li>Toàn bộ giao dịch bị gỡ được lưu vào file lưu trữ trên máy chủ.</li>
       </ul>
-      <p>Khi nào: mỗi năm 1 lần, sau Tết. Lần đầu có dữ liệu để gỡ là sau Tết 26/01/2028.</p>
+      <p>Khi nào: mỗi năm 1 lần, sau Tết và sau khi đã thanh toán xong. Lần đầu có dữ liệu để gỡ là sau Tết 06/02/2027.</p>
       <p>Trước khi chốt:</p>
       <ol>
         <li>Các máy khác không đang nhập dở; chấm đồng bộ trên các máy màu xanh.</li>
@@ -641,8 +641,8 @@
       </ol>
       <p>Các bước:</p>
       <ol>
-        <li>Bấm "Chốt sổ…", giữ ngày app đề xuất (ngày cuối năm âm vừa hết) → OK.</li>
-        <li>Đọc bản xem trước (hiện ngay dưới nút): mốc chốt, số giao dịch bị gỡ, tồn tại mốc và giá vốn từng vị. Thấy gì bất thường thì DỪNG, không chốt. Có dòng chữ đỏ (ví dụ "Chưa có gì để chốt") thì nút chạy bị khóa.</li>
+        <li>Bấm "Chốt sổ…", giữ ngày app đề xuất (ngày cuối năm âm vừa hết, phải đã qua) → OK.</li>
+        <li>Đọc bản xem trước (hiện ngay dưới nút): mốc chốt, số giao dịch bị gỡ, bảng tổng kết năm (doanh thu, giá vốn, lãi, tiền nhập, tồn đầu và tồn cuối), tồn tại mốc và giá vốn từng vị. "Giá trị tồn cuối" là tiền đang nằm trong kho; "Lãi" tính theo giá vốn. Thấy gì bất thường thì DỪNG, không chốt. Có dòng chữ đỏ (ví dụ "Chưa có gì để chốt") thì nút chạy bị khóa.</li>
         <li>Gõ đúng chữ app yêu cầu (CHOT kèm năm) vào ô, bấm "Chốt sổ", rồi xác nhận.</li>
         <li>Xong thì tải file lưu trữ về máy (nút "Tải luu-tru-truoc-….json" ở mục Chốt sổ năm này), cất thêm 1 bản ở nơi khác (USB hoặc đám mây). Máy nào báo "Sổ đã chốt…, hãy Tải lại" thì tải lại app.</li>
       </ol>

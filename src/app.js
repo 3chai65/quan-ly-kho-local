@@ -4292,6 +4292,16 @@ function renderClosePreview(pv){
   out.textContent = '';
   var k = function(v){ return fmtNum(dec(num(v) / 1000)); }; /* số đúng, không cắt (khác fmtMoneyInt) */
   out.appendChild(el('p', 'hint', 'Mốc ' + dateVN(pv.cutoff) + ': gỡ ' + pv.totals.count + ' giao dịch trước mốc. Nhập ' + k(pv.totals.imp) + ' · Doanh thu ' + k(pv.totals.rev) + ' · Giá vốn ' + k(pv.totals.cost) + ' · Lợi nhuận ' + k(pv.totals.profit) + ' (nghìn đồng).'));
+  var su = pv.summary;
+  if (su) {
+    var st = el('table', 'tbl');
+    [['Doanh thu', su.revenue], ['Giá vốn hàng đã bán', su.cost], ['Lãi', su.profit], ['Tiền nhập hàng trong năm', su.imports], ['Tiền mặt chênh lệch (doanh thu − nhập)', su.cash],
+     ['Giá trị tồn đầu năm', su.openValue], ['Giá trị tồn cuối năm (tiền đang nằm trong kho)', su.closeValue]].forEach(function(r){
+      var tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', 'num', k(r[1]))); st.appendChild(tr); });
+    out.appendChild(el('p', 'hint', 'Tổng kết năm (nghìn đồng). Lãi tính theo giá vốn.'));
+    out.appendChild(st);
+    out.appendChild(el('p', su.reasons && su.reasons.length ? 'txt-red' : 'hint', su.reasons && su.reasons.length ? su.reasons.join('. ') : 'Dòng kiểm khớp: lãi = tiền mặt chênh lệch + (tồn cuối − tồn đầu).'));
+  }
   var sm = pv.months.reduce(function(a, e){ return { rev: a.rev + e.rev, cost: a.cost + e.cost }; }, { rev: 0, cost: 0 });
   out.appendChild(el('p', 'hint', 'Bảng tóm tắt ' + pv.months.length + ' tháng: doanh thu ' + k(sm.rev) + ', giá vốn ' + k(sm.cost) + '.'));
   var tb = el('table', 'tbl');
@@ -4301,6 +4311,7 @@ function renderClosePreview(pv){
   /* 0 giao dịch bị gỡ: một dòng "Chưa có gì để chốt" thay cho lý do chặn tương ứng của server. */
   var bad = pv.totals.count ? pv.blocks.slice() : ['Chưa có gì để chốt'].concat(pv.blocks.filter(function(b){ return !/^Không có giao dịch nào/.test(b); }));
   if (sm.rev !== pv.totals.rev || sm.cost !== pv.totals.cost) bad.push('Tổng gỡ khác bảng tóm tắt');
+  if (su && Math.abs(su.diff) > 1) bad.push('Dòng kiểm lệch ' + su.diff + ' đồng'); /* khóa nút chạy, kể cả server cũ không chặn */
   pv.ok = !bad.length;
   bad.forEach(function(b){ out.appendChild(el('p', 'txt-red', b)); });
   if (pv.ok) {
@@ -4313,14 +4324,15 @@ function renderClosePreview(pv){
   out.appendChild(b);
 }
 function closePreview(){
-  /* D đề xuất = Tết năm nay − 1 (ngày cuối năm âm vừa hết); C = Tết của năm âm chứa D. */
+  /* 2.41.0: D = ngày cuối năm âm VỪA HẾT (đề xuất Tết năm nay − 1); mốc gỡ C = D + 1 = Tết ngay sau D, D phải đã qua. */
   var cur = lunarStart(todayISO());
-  var d = window.prompt('Ngày chốt (YYYY-MM-DD): gỡ giao dịch trước Tết của năm âm chứa ngày này', cur ? prevDayISO(cur) : '');
+  var d = window.prompt('Ngày cuối của năm âm vừa hết (YYYY-MM-DD). Giao dịch từ ngày sau đó (Tết) trở đi được giữ lại', cur ? prevDayISO(cur) : '');
   if (d == null) return Promise.resolve();
   d = String(d).trim();
   if (parseDateVN(d) !== d) { toast('Ngày không hợp lệ (YYYY-MM-DD)', 'error'); return Promise.resolve(); } /* 2.40.4: chỉ nhận ngày thật dạng ISO */
-  var c = lunarStart(d);
-  if (!c) { toast('Ngày ngoài bảng Tết', 'error'); return Promise.resolve(); }
+  var c = nextDayISO(d);
+  if (TET.indexOf(c) < 0) { toast('Phải là ngày cuối năm âm (ngay trước Tết)', 'error'); return Promise.resolve(); }
+  if (d >= todayISO()) { toast('Năm âm chưa hết, chưa chốt được', 'error'); return Promise.resolve(); }
   return closeCall(c, true).then(function(x){
     if (!x.j || !x.j.success) { toast((x.j && x.j.error) || 'Không xem trước được', 'error'); return; }
     closePv = x.j; renderClosePreview(x.j);
@@ -4340,6 +4352,7 @@ function closeRun(){
     return pullState(false).then(function(ok){ if (!ok) toast('Đã chốt, hãy tải lại app', 'error'); return loadArchives(); });
   }, function(){ toast('Chốt sổ lỗi, dữ liệu không đổi', 'error'); });
 }
+function nextDayISO(iso){ return new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + 1)).toISOString().slice(0, 10); }
 function prevDayISO(iso){ return new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) - 1)).toISOString().slice(0, 10); }
 function downloadBackup(manual, filename, skipStamp){
   var url = null;
