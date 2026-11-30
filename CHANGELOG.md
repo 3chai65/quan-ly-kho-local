@@ -5,6 +5,12 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.5] - 2026-11-30
+
+### Sửa (việc BG)
+- Lỗi thật (a): lưu/sửa dòng, PUT tới hub nhưng mất phản hồi, rồi xóa dòng → 409 gộp coi lệnh xóa là "hub thêm" → dòng hiện lại (đơn thuốc: Σ dòng ≠ tiền đơn). B nay dựng từ thân op của chính máy đã tới hub (ownLandedBase); thân op mới nhất lưu IDB để qua tải lại.
+- Hồi quy tests/sim/regress.test.mjs (2 ca ≤5 bước), đột biến bắt được. Luật mẫu báo cáo ≤10 dòng (CLAUDE.md/AGENTS.md).
+
 ## [2.41.4] - 2026-11-30
 
 ### Sửa (việc BD)

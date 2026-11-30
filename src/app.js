@@ -845,6 +845,8 @@ function loadLocalBundle(){
     idbHandle = h;
     return idbTx('readonly', function(st, set){ var r = st.get('base'); r.onsuccess = function(){ set(r.result); }; })
       .then(function(v){ if (v && typeof v.s === 'string') baseSnap = { u: num(v.u), s: v.s }; }, function(){})
+      .then(function(){ return idbTx('readonly', function(st, set){ var r = st.get('sent'); r.onsuccess = function(){ set(r.result); }; }); })
+      .then(function(v){ if (v && typeof v.s === 'string' && typeof v.i === 'string') noteSentBodyMem(v.i, v.s); }, function(){})
       .then(idbGetRaw).then(function(idbRaw){
       if (typeof idbRaw !== 'string' || !idbRaw) idbRaw = null;
       var fromLS = !!lsRaw; /* KEY localStorage chỉ còn khi chưa di trú hoặc IDB từng lỗi giữa chừng: luôn mới hơn bản IDB */
@@ -3815,9 +3817,11 @@ function mergeState(B, H, L, ask){
 var baseSnap = null, mergeTries = 0;
 /* Thân đã gửi của 3 op gần nhất (thẻ này): 409 'self' đặt B = thân của op mới nhất trên hub. */
 var sentBodies = Object.create(null), sentBodyIds = [];
+function noteSentBodyMem(id, sig){ if (!sentBodies[id]) { sentBodyIds.push(id); if (sentBodyIds.length > 3) delete sentBodies[sentBodyIds.shift()]; } sentBodies[id] = sig; }
 function noteSentBody(id, sig){
   if (!sentBodies[id]) { sentBodyIds.push(id); if (sentBodyIds.length > 3) delete sentBodies[sentBodyIds.shift()]; }
   sentBodies[id] = sig;
+  if (idbMode && idbHandle) idbTx('readwrite', function(st){ st.put({ i: id, s: sig }, 'sent'); }).catch(function(){}); /* 2.41.5: sau tải lại vẫn biết op đã tới hub (mất phản hồi) có nội dung gì */
 }
 function setBaseSnap(str, u){
   baseSnap = { u: num(u), s: str };
@@ -3839,7 +3843,19 @@ function mergeAsk(kind, b, h, l){
     'OK: giữ bản MÁY NÀY' + LF + 'Hủy: lấy bản máy khác') ? 'L' : 'H';
 }
 /* 409 thật (máy khác ghi xen): tải H, gộp L lên H theo B, gửi lại với base mới. Không đè, không xóa đơn đang soạn. Lỗi tải: giữ dữ liệu máy, hẹn thử lại. */
-function mergeConflict(manual){
+/* 2.41.5: op của chính máy này đã tới hub nhưng mất phản hồi (rồi người dùng sửa/xóa tiếp): B cũ không chứa nó nên lệnh xóa sau đó bị gộp coi như "không đổi" và dòng hiện lại. Các op đầu danh sách ops sau base mà đều là của mình → B = thân op cuối trong chuỗi đó (hub ngay sau op đó). */
+function ownLandedBase(d){
+  if (!d || d.opsComplete !== true || !Array.isArray(d.ops)) return null;
+  var body = null;
+  for (var i = 0; i < d.ops.length; i++) {
+    var x = d.ops[i];
+    if (typeof x !== 'string' || !sentBodies[x] || !(isMyOp(x) || sentBeforeBoot(x))) break;
+    body = sentBodies[x];
+  }
+  if (!body) return null;
+  try { return sanitize(JSON.parse(body), []); } catch (e) { return null; }
+}
+function mergeConflict(manual, d){
   if (conflictOpen) return Promise.resolve(false);
   conflictOpen = true;
   var keepLocal = function(msg){ conflictOpen = false; noteSyncFailure(msg, true); return false; };
@@ -3847,7 +3863,7 @@ function mergeConflict(manual){
   return fetchServer('merge').then(function(H){
     if (!H) return keepLocal('Máy khác vừa ghi nhưng chưa tải được bản máy chủ để gộp — dữ liệu vẫn giữ trên máy này, sẽ thử lại.');
     if (dialogOpen()) return keepLocal('Máy khác vừa ghi — sẽ gộp sau khi đóng hộp sửa.'); /* mở hộp sửa trong lúc tải */
-    var B = baseFor(cloudBase), L = sanitize(db, []);
+    var B = ownLandedBase(d) || baseFor(cloudBase), L = sanitize(db, []);
     var asked = false;
     var r = mergeState(B, H, L, function(kind, b, h, l){
       if (!asked) { asked = true; downloadBackup(false, 'kho-truoc-gop-' + backupStamp() + '.json', true); }
@@ -3911,6 +3927,19 @@ var pendingOpSig = '', pendingOpId = '';
 var SENT_OPS_KEY = 'kho_sent_ops_v1', TAB_ID = uid('T'), bootLocalAt = 0;
 function readSentOps(){ try { var a = JSON.parse(localStorage.getItem(SENT_OPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function noteSentOp(id, sentAt){ var a = readSentOps(); a.push({ i: id, t: TAB_ID, s: sentAt }); try { localStorage.setItem(SENT_OPS_KEY, JSON.stringify(a.slice(-30))); } catch (e) {} }
+var bootHasSent = Object.create(null);
+function markBootHasSent(local){ /* thân op đã gửi có phiếu mới (so với baseSnap) và bản nạp lúc khởi động chứa đủ các phiếu đó → db này kế thừa op (không suy từ mốc thời gian: thẻ khác cùng origin có thể ghi KEY không chứa op) */
+  try {
+    if (!baseSnap || !local) return;
+    var have = {}; (local.transactions || []).forEach(function(t){ have[t.id] = 1; });
+    var old = {}; (JSON.parse(baseSnap.s).transactions || []).forEach(function(t){ old[t.id] = 1; });
+    Object.keys(sentBodies).forEach(function(id){
+      var add = (JSON.parse(sentBodies[id]).transactions || []).filter(function(t){ return !old[t.id]; });
+      if (add.length && add.every(function(t){ return have[t.id]; })) bootHasSent[id] = 1;
+    });
+  } catch (e) {}
+}
+function sentBeforeBoot(id){ return bootHasSent[id] === 1 && readSentOps().some(function(e){ return e && e.i === id; }); } /* 2.41.5: op gửi trước khi tải lại; bản nạp lúc khởi động mới hơn nên đã chứa nó (chỉ dùng dựng B, không dùng cho ownConflict) */
 function isMyOp(id){
   return readSentOps().some(function(e){ return e && e.i === id && (e.t === TAB_ID || (bootLocalAt > 0 && num(e.s) === bootLocalAt)); });
 }
@@ -3996,7 +4025,7 @@ function pushState(manual, force, selfTry){
         renderSyncBadge();
         return dialogOpen() ? false : pullState(false).then(function(){ return true; }); /* hộp sửa đang mở: autoRefresh áp sau khi đóng */
       }
-      return mergeConflict(manual); /* 2.40.7: 409 thật → gộp B/H/L, không hỏi đè */
+      return mergeConflict(manual, d); /* 2.40.7: 409 thật → gộp B/H/L, không hỏi đè */
     }
     var ok = !!(d && d.success);
     if (ok) {
@@ -5195,6 +5224,7 @@ function init(boot){
     /* Có thay đổi chưa gửi: giữ bản local và đẩy lên máy chủ. */
     db = local;
     bootLocalAt = num(local.updatedAt); /* 2.40.6: isMyOp */
+    markBootHasSent(local);
     cloudBase = savedBase;
     dirty = true;
     dirtySince = Date.now();

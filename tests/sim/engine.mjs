@@ -229,16 +229,16 @@ export class Machine {
       static now() { return sim.t; }
     };
     const win = { addEventListener(ev, fn) { (self.handlers['w:' + ev] = self.handlers['w:' + ev] || []).push(fn); }, removeEventListener() {} };
-    const fetchFn = (url, opts = {}) => new Promise((resolve, reject) => {
+    const fetchFn = (url, opts = {}) => !alive() ? new Promise(() => {}) : new Promise((resolve, reject) => { /* bản app cũ (đã tải lại) không gửi thêm gì */
       const req = { id: ++sim.seq, m: self, url: String(url), opts, resolve, reject, done: false };
       if (opts.signal && opts.signal.addEventListener) opts.signal.addEventListener('abort', () => { if (!req.done) { req.done = true; const e = new Error('aborted'); e.name = 'AbortError'; reject(e); } });
       sim.queue.push(req);
     });
     const sandbox = {
       console: { log() {}, warn() {}, error() {}, info() {} }, Intl, Date: FakeDate, Math, JSON, Number, String, Array, Object, parseFloat, isFinite, NaN, Infinity, Map, Set, Promise, AbortController,
-      setTimeout(fn, ms) { const tm = { at: sim.t + (Number(ms) || 0), fn, period: 0, dead: false }; self.timers.push(tm); return tm; },
+      setTimeout(fn, ms) { const tm = { at: sim.t + (Number(ms) || 0), fn, period: 0, dead: !alive() }; self.timers.push(tm); return tm; },
       clearTimeout(tm) { if (tm && typeof tm === 'object') tm.dead = true; },
-      setInterval(fn, ms) { const tm = { at: sim.t + ms, fn, period: ms, dead: false, name: fn && fn.name }; self.timers.push(tm); return tm; },
+      setInterval(fn, ms) { const tm = { at: sim.t + ms, fn, period: ms, dead: !alive(), name: fn && fn.name }; self.timers.push(tm); return tm; },
       clearInterval(tm) { if (tm && typeof tm === 'object') tm.dead = true; },
       localStorage, indexedDB, document: doc, navigator: {}, location: { href: 'https://example.test/', reload() {} },
       crypto: { randomUUID: () => '00000000-0000-4000-8000-' + String(Math.random()).slice(2, 14) },

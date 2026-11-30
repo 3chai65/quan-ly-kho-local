@@ -7,3 +7,7 @@
 ## File phát sinh (luật chung)
 - File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp, số đo, script dùng một lần, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (phẳng, không chia tháng). Tên file kèm ngày YYYY-MM-DD. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
 - Không xóa/sửa file tạm không phải của mình (dọn do Người dùng quyết). Báo cáo: dán vào chat hoặc ghi vào thư mục tạm và nêu đường dẫn.
+
+## Mẫu báo cáo (thay mọi mẫu cũ)
+- ≤ 10 dòng, mỗi dòng ≤ 25 từ, KHÔNG diễn giải lý do. Đúng mẫu: `Việc X → vN (hash, CI). Làm: … Chưa làm: … Auditor: có/không. Số liệu: … KÊNH: …`
+- Việc chưa làm hoặc bỏ phải ghi ở "Chưa làm", không giấu trong đoạn văn.

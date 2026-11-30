@@ -78,7 +78,7 @@ export async function doOp(sim, op) {
     }
     case 'focus': m.fire('focus'); break;
     case 'hide': m.fire('visibilitychange'); break;
-    case 'reload': m.draftExpect = null; /* app hỏi xác nhận trước khi mất đơn nháp (draftOk) */ await m.reload(); break;
+    case 'reload': m.draftExpect = null; /* app hỏi xác nhận trước khi mất đơn nháp (draftOk) */ for (const r of sim.pending()) if (r.m === m && (r.opts.method || 'GET') === 'GET') await sim.deliver(r, 'ok'); for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); await m.reload(); break; /* người dùng đợi thao tác lưu (đang làm mới) xong rồi mới tải lại; PUT vẫn có thể treo */
     case 'wait': await sim.advance(op.ms == null ? 20000 : op.ms); break;
     default: throw new Error('op lạ ' + op.k);
   }
