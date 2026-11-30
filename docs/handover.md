@@ -6,6 +6,7 @@
 - Mac là chuẩn giao diện/nhập liệu; app Mac SwiftUI (repo 3chai65/quan-ly-kho-mac) làm theo bản web desktop làm chuẩn; Mac chỉ dùng Safari; kính đã bỏ (2.38.22). App Mac, Tauri và PWA phải giống nhau tối đa.
 - Test (2.37.2): client 477 ca, server 45, auth 45.
 - 2.39.3: đã bỏ `migrateMoneyToDong` và đọc `truoc-lam-tron-*.json`. Dữ liệu kiểu cũ (tiền theo nghìn, không có `moneyUnit: "dong"`) bị TỪ CHỐI: server không khởi động khi DB có dữ liệu mà `app_meta.money_unit` khác `dong`; client không áp bản máy chủ/localStorage/file khôi phục kiểu cũ (không PUT).
+- **XÓA SAU 31/12/2026:** nhánh migration `kho_fix_upd_2408` (2.40.8, `src/app.js`: `FIX_UPD_KEY`, `rescueStuck`, `fixPending`/`resolveStuckFix`, biến `fixDone/stuck/fixWait` trong `init`, chặn `fixPending` trong `pushState`) cùng test "2.40.8 AV: lần mở đầu…" và khóa IDB `unsent2408`. Chỉ phục vụ máy kẹt do `dec()` làm tròn `updatedAt`; sau mốc này mọi máy đã mở bản ≥ 2.40.8. Giữ nguyên `num()` cho `updatedAt` và test sanitize/server. Biết trước (Auditor vòng 2, chưa sửa): hub lớn + GET khởi động lỗi + người dùng lưu đơn mới trong lúc chờ thì đơn mới cũng bị gỡ khỏi db cùng bản kẹt (chỉ còn file nháp/IDB, chưa có màn hình đọc lại `unsent2408`).
 
 ## Chưa thử / chưa làm có chủ ý
 - `window.confirm/prompt` (xác nhận, tên đơn) và nút Thoát chưa thử trên Tauri/iPhone thật.
