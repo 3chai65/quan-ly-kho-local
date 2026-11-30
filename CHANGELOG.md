@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.7] - 2026-11-30
+
+### Sửa (việc BH)
+- Bố cục desktop tự nhận mỗi lần mở: chuột/trackpad (pointer:fine) và rộng ≥900 px, không cần cờ localStorage hay standalone (Kho.app Safari mới trống localStorage trước đây rơi vào bố cục điện thoại: không thanh bên, ô SL/Giá chồng). iPhone/iPad (pointer:coarse) và cửa sổ <900 px giữ bố cục điện thoại; cờ desktop=0/1 vẫn ghi đè tay.
+
 ## [2.41.6] - 2026-11-30
 
 ### Sửa (việc BE)

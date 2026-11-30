@@ -6624,9 +6624,9 @@ test('2.22.0 Sao lưu: dòng thư mục ẩn mặc định, chỉ hiện trong T
   assert.match(PAGE, /\.bak-dir\[hidden\]\{display:none\}/);
 });
 
-test('2.20.12 PWA standalone tự bật desktop (rộng >= 900, vừa 920); desktop=0 nhớ tắt', () => {
+test('2.41.7 (thay 2.20.12): desktop tự bật khi pointer:fine và rộng >= 900, không cần standalone; desktop=0 nhớ tắt', () => {
   assert.ok(PAGE.includes("setItem('desktop', '0')"));
-  assert.ok(PAGE.includes("dk !== '0' && matchMedia('(display-mode: standalone)').matches && matchMedia('(pointer:fine)').matches && innerWidth >= 900"));
+  assert.ok(PAGE.includes("dk !== '0' && matchMedia('(pointer:fine)').matches && innerWidth >= 900") && !PAGE.includes("dk !== '0' && matchMedia('(display-mode"));
 });
 
 test('2.23.0 nền tối: chữ phụ (--muted) và chữ đỏ (--red-text) của MỖI theme đạt tương phản >= 4,5 trên c1/c2 trần và c1/c2 + 7% trắng', () => {
@@ -9251,4 +9251,27 @@ test('2.41.6 icon: manifest kèm ?v=, có icon-1024 nguồn chung với Tauri', 
   for (const i of JSON.parse(MANIFEST).icons) assert.match(i.src, /\.png\?v=\d+\.\d+\.\d+$/);
   const b = fs.readFileSync(new URL('../src/icons/icon-1024.png', import.meta.url));
   assert.equal(b.readUInt32BE(16), 1024); assert.equal(b.readUInt32BE(20), 1024);
+});
+
+/* 2.41.7: bố cục desktop tự nhận (pointer:fine + >=900px), không cần cờ/standalone; coarse giữ bố cục điện thoại; cờ desktop=0/1 vẫn ghi đè */
+function headLayout({ w, fine, ls = {}, search = '', tauri = false, standalone = false }) {
+  const cls = new Set(), store = { ...ls };
+  const R = { classList: { contains: k => cls.has(k), add: k => cls.add(k), remove: k => cls.delete(k), toggle: k => (cls.has(k) ? cls.delete(k) : cls.add(k)) }, style: { setProperty() {} }, setAttribute() {}, getAttribute() { return null; } };
+  const el = () => ({ children: [], style: {}, classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} }, setAttribute() {}, getAttribute() { return null; }, addEventListener() {}, appendChild() {}, insertBefore() {} });
+  const document = { documentElement: R, getElementById: () => null, createElement: el, body: el(), querySelector: () => null, addEventListener() {} };
+  const mm = q => ({ matches: /pointer:\s*fine/.test(q) ? fine : /pointer:\s*coarse/.test(q) ? !fine : /display-mode/.test(q) ? standalone : false, addEventListener() {} });
+  const ctx = { document, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } }, location: { search }, window: tauri ? { __TAURI__: {} } : {}, matchMedia: mm, innerWidth: w, innerHeight: 800, screen: { availWidth: 3840, availHeight: 2160 }, devicePixelRatio: 1, addEventListener() {} };
+  try { vm.runInNewContext(headScript().replace(/%%BOOT%%/g, 'null').replace(/%%NEEDFETCH%%/g, 'false'), ctx); } catch (e) { /* phần sau (khung/nền) không cần cho kiểm lớp */ }
+  return { cls, store };
+}
+test('2.41.7 bố cục desktop tự nhận: Tauri 1280, Chromium 1100, Safari 1113 (localStorage trống, không standalone) = desktop; iPad dọc 820 và iPhone 390 = điện thoại', () => {
+  assert.ok(headLayout({ w: 1280, fine: true, tauri: true }).cls.has('tauri'), 'Tauri 1280x720');
+  for (const w of [1280, 1113, 1100, 900]) { const r = headLayout({ w, fine: true }); assert.ok(r.cls.has('desktop') && !r.cls.has('pt'), 'desktop ' + w); }
+  const safari = headLayout({ w: 1113, fine: true, standalone: false }); assert.ok(safari.cls.has('desktop'), 'Safari Kho.app mới, không cờ, không standalone');
+  for (const [w, name] of [[820, 'iPad dọc'], [390, 'iPhone']]) { const r = headLayout({ w, fine: false }); assert.ok(!r.cls.has('desktop') && r.cls.has('pt'), name + ' giữ bố cục điện thoại'); }
+  assert.ok(!headLayout({ w: 820, fine: true }).cls.has('desktop'), 'chuột nhưng hẹp < 900 px: không desktop');
+  assert.ok(!headLayout({ w: 1280, fine: false }).cls.has('desktop'), 'cảm ứng chính dù rộng (iPad ngang): không desktop');
+  assert.ok(!headLayout({ w: 1280, fine: true, ls: { desktop: '0' } }).cls.has('desktop'), "cờ '0' ghi đè tắt");
+  assert.ok(headLayout({ w: 820, fine: false, ls: { desktop: '1' } }).cls.has('desktop'), "cờ '1' ghi đè bật");
+  assert.ok(headLayout({ w: 1280, fine: true, search: '?desktop=0' }).store.desktop === '0', '?desktop=0 vẫn ghi cờ');
 });
