@@ -12,3 +12,4 @@ kho-nhap-bi-tu-choi-*.json
 *.crt
 reports-claude/
 *.out
+tests/sim/.mut-*/

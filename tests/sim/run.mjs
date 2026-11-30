@@ -1,0 +1,45 @@
+/** Chạy vét cạn + ngẫu nhiên, thu gọn phản ví dụ. Dùng bởi tests/sim/sim.test.mjs và scripts/sim.mjs. */
+import { startHub } from './engine.mjs';
+import { runScenario, randomSteps, exhaustive, shrink } from './ops.mjs';
+
+/**
+ * opts: { n (ngẫu nhiên), seed0, exhaustiveOps (0 = bỏ), closeEvery (cứ k kịch bản ngẫu nhiên thì thêm chốt sổ), mutate, srcDir, stopAtFirst, maxFailures, steps (độ dài ngẫu nhiên), solo }
+ * Trả { count, ms, failures: [{ phase, seed, steps, violations }] } (steps đã thu gọn).
+ */
+export async function runAll(opts = {}) {
+  const { n = 200, seed0 = 1, exhaustiveOps = 3, closeEvery = 10, mutate = null, srcDir, stopAtFirst = false, maxFailures = 5, len = 10, del = true, onProgress } = opts;
+  const hub = await startHub({ srcDir });
+  const t0 = Date.now(), failures = [];
+  let count = 0;
+  const base = { mutate, srcDir };
+  const fail = async (phase, seed, steps, r, o) => {
+    const small = await shrink(hub, steps, o);
+    const rr = await runScenario(hub, small, o);
+    failures.push({ phase, seed, steps: small, violations: rr.violations.length ? rr.violations : r.violations });
+  };
+  try {
+    if (exhaustiveOps > 0) {
+      for (const steps of exhaustive(exhaustiveOps)) {
+        count++;
+        const o = { ...base, seed: 1 };
+        const r = await runScenario(hub, steps, o);
+        if (!r.ok) { await fail('exhaustive', 1, steps, r, o); if (stopAtFirst || failures.length >= maxFailures) return { count, ms: Date.now() - t0, failures }; }
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const seed = seed0 + i;
+      const steps = randomSteps(seed, { n: len, del });
+      const withClose = closeEvery > 0 && i % closeEvery === 0;
+      count++;
+      const o = { ...base, seed, closeAtEnd: withClose };
+      const r = await runScenario(hub, steps, o);
+      if (!r.ok) { await fail('random', seed, steps, r, o); if (stopAtFirst || failures.length >= maxFailures) break; }
+      if (onProgress && i % 500 === 499) onProgress(i + 1, failures.length);
+    }
+  } finally { hub.stop(); }
+  return { count, ms: Date.now() - t0, failures };
+}
+
+export function describe(f) {
+  return `[${f.phase} seed=${f.seed}] ` + [...new Set(f.violations.map(v => v.code))].join(',') + '\n  ' + f.violations.slice(0, 3).map(v => v.code + ': ' + v.msg).join('\n  ') + '\n  bước: ' + f.steps.map(s => JSON.stringify(s)).join(' ');
+}
