@@ -9,7 +9,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
 ### Đổi (việc AY: chốt sổ năm âm vừa hết + bảng tổng kết năm)
 - Mốc chốt: người dùng nhập D = ngày cuối năm âm vừa hết (D < hôm nay); gỡ mọi giao dịch `date < C` với C = D + 1 = Tết ngay sau D (trước đây C = Tết của năm âm chứa D, giữ 2 năm sổ). Không cho chốt năm chưa hết. App chỉ giữ năm sổ hiện tại. Luật Bảo vệ, `close_cutoff`, `closed.months` không đổi cách làm.
-- Bản xem trước (và file lưu trữ) có bảng tổng kết năm: doanh thu, giá vốn, lãi, tiền nhập, tiền mặt chênh lệch, tồn đầu/cuối, dòng kiểm (lệch > 1 đồng khóa nút, liệt kê nguyên nhân). Bài "Hướng dẫn chốt sổ" cập nhật. App Mac không cần sửa (hiểu `open`/`closed.months` như cũ).
+- Bản xem trước (và file lưu trữ) có bảng tổng kết năm: doanh thu, giá vốn, lãi, tiền nhập, tiền mặt chênh lệch, tồn đầu/cuối, dòng kiểm (lệch > 1 đồng khóa nút, liệt kê nguyên nhân). Dòng kiểm tách "Chênh lệch do giá nhập thay đổi" (hiển thị, không khóa; khóa chỉ khi phần còn lại vượt làm tròn); vị đã xóa khỏi danh sách không tạo dòng tồn đầu kỳ, chỉ lưu trữ và liệt kê. Bài "Hướng dẫn chốt sổ" cập nhật. App Mac không cần sửa (hiểu `open`/`closed.months` như cũ).
 
 ## [2.40.9] - 2026-11-30
 

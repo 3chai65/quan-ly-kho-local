@@ -4296,11 +4296,13 @@ function renderClosePreview(pv){
   if (su) {
     var st = el('table', 'tbl');
     [['Doanh thu', su.revenue], ['Giá vốn hàng đã bán', su.cost], ['Lãi', su.profit], ['Tiền nhập hàng trong năm', su.imports], ['Tiền mặt chênh lệch (doanh thu − nhập)', su.cash],
-     ['Giá trị tồn đầu năm', su.openValue], ['Giá trị tồn cuối năm (tiền đang nằm trong kho)', su.closeValue]].forEach(function(r){
+     ['Giá trị tồn đầu năm', su.openValue], ['Giá trị tồn cuối năm (tiền đang nằm trong kho)', su.closeValue],
+     ['Chênh lệch do giá nhập thay đổi', su.priceDiff]].forEach(function(r){
       var tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', 'num', k(r[1]))); st.appendChild(tr); });
     out.appendChild(el('p', 'hint', 'Tổng kết năm (nghìn đồng). Lãi tính theo giá vốn.'));
     out.appendChild(st);
-    out.appendChild(el('p', su.reasons && su.reasons.length ? 'txt-red' : 'hint', su.reasons && su.reasons.length ? su.reasons.join('. ') : 'Dòng kiểm khớp: lãi = tiền mặt chênh lệch + (tồn cuối − tồn đầu).'));
+    if (su.priceTop && su.priceTop.length) out.appendChild(el('p', 'hint', 'Vị chênh lệch giá nhập lớn nhất (nghìn đồng): ' + su.priceTop.map(function(x){ return x.name + ' ' + k(x.diff); }).join(', ') + '. Hàng tồn được tính lại theo giá nhập mới nhất.'));
+    out.appendChild(el('p', su.reasons && su.reasons.length ? 'txt-red' : 'hint', su.reasons && su.reasons.length ? su.reasons.join('. ') : 'Dòng kiểm khớp: lãi = tiền mặt chênh lệch + (tồn cuối − tồn đầu) − chênh lệch giá nhập.'));
   }
   var sm = pv.months.reduce(function(a, e){ return { rev: a.rev + e.rev, cost: a.cost + e.cost }; }, { rev: 0, cost: 0 });
   out.appendChild(el('p', 'hint', 'Bảng tóm tắt ' + pv.months.length + ' tháng: doanh thu ' + k(sm.rev) + ', giá vốn ' + k(sm.cost) + '.'));
@@ -4311,7 +4313,8 @@ function renderClosePreview(pv){
   /* 0 giao dịch bị gỡ: một dòng "Chưa có gì để chốt" thay cho lý do chặn tương ứng của server. */
   var bad = pv.totals.count ? pv.blocks.slice() : ['Chưa có gì để chốt'].concat(pv.blocks.filter(function(b){ return !/^Không có giao dịch nào/.test(b); }));
   if (sm.rev !== pv.totals.rev || sm.cost !== pv.totals.cost) bad.push('Tổng gỡ khác bảng tóm tắt');
-  if (su && Math.abs(su.diff) > 1) bad.push('Dòng kiểm lệch ' + su.diff + ' đồng'); /* khóa nút chạy, kể cả server cũ không chặn */
+  if (su && Math.abs(su.residual) > su.tol) bad.push('Dòng kiểm lệch ' + su.residual + ' đồng'); /* khóa nút chạy, kể cả server cũ không chặn; chênh lệch giá nhập chỉ hiển thị */
+  if (pv.orphans && pv.orphans.length) out.appendChild(el('p', 'hint', 'Giao dịch của vị đã xóa (chỉ lưu trữ, không có dòng tồn đầu kỳ; ' + (su ? 'ảnh hưởng ' + k(su.orphanDiff) + ' nghìn đồng vào dòng kiểm' : '') + '): ' + pv.orphans.map(function(o){ return o.productId + ' (' + o.count + ')'; }).join(', ')));
   pv.ok = !bad.length;
   bad.forEach(function(b){ out.appendChild(el('p', 'txt-red', b)); });
   if (pv.ok) {

@@ -9212,14 +9212,14 @@ test('2.41.0 chốt sổ: nhập D = ngày cuối năm âm; C = D + 1 phải là
   assert.deepEqual(JSON.parse(r.calls.find(x => x.url === '/api/close-year').body), { cutoff: '2026-02-17', dryRun: true });
   for (const bad of ['2026-02-17', '2025-12-31', '2027-02-05']) { r = mk(bad); await r.c.closePreview(); assert.equal(r.calls.filter(x => x.url === '/api/close-year').length, 0, bad + ': không gọi server'); }
   const k = closeKit();
-  const pv = { ...CLOSE_PV(3), summary: { revenue: 900, cost: 600, profit: 300, imports: 1000, cash: -100, openValue: 0, closeValue: 400, diff: 0, reasons: [] } };
+  const pv = { ...CLOSE_PV(3), summary: { revenue: 900, cost: 600, profit: 300, imports: 1000, cash: -100, openValue: 0, closeValue: 400, diff: 100, priceDiff: -100, orphanDiff: -30, priceTop: [{ name: 'Hoàng kỳ', diff: -100 }], residual: 0, tol: 5, reasons: [] }, orphans: [{ productId: 'PROD_X', count: 2 }] };
   k.c.setClosePv(pv); k.c.renderClosePreview(pv);
   const out = k.ids['#closeOut'];
   const all = JSON.stringify(out.children.map(function f(x) { return [x.textContent, (x.children || []).map(f)]; }));
-  for (const t of ['Doanh thu', 'Giá vốn hàng đã bán', 'Tiền nhập hàng trong năm', 'Tiền mặt chênh lệch', 'Giá trị tồn đầu năm', 'Giá trị tồn cuối năm', 'Dòng kiểm khớp']) assert.ok(all.includes(t), t);
-  assert.equal(out.children[out.children.length - 1].disabled, false);
-  const bad = { ...pv, summary: { ...pv.summary, diff: 100, reasons: ['Dòng kiểm lệch 100 đồng'] } };
+  for (const t of ['Doanh thu', 'Giá vốn hàng đã bán', 'Tiền nhập hàng trong năm', 'Tiền mặt chênh lệch', 'Giá trị tồn đầu năm', 'Giá trị tồn cuối năm', 'Chênh lệch do giá nhập thay đổi', 'Hoàng kỳ', 'tính lại theo giá nhập mới nhất', 'Giao dịch của vị đã xóa', 'PROD_X', 'Dòng kiểm khớp']) assert.ok(all.includes(t), t);
+  assert.equal(out.children[out.children.length - 1].disabled, false, 'chênh lệch giá nhập lớn không khóa nút');
+  const bad = { ...pv, summary: { ...pv.summary, residual: 6, reasons: ['Dòng kiểm lệch 6 đồng'] } };
   const k2 = closeKit(); k2.c.setClosePv(bad); k2.c.renderClosePreview(bad);
   const o2 = k2.ids['#closeOut'];
-  assert.equal(o2.children[o2.children.length - 1].disabled, true, 'lệch > 1 đồng khóa nút chạy');
+  assert.equal(o2.children[o2.children.length - 1].disabled, true, 'phần còn lại > làm tròn khóa nút chạy');
 });

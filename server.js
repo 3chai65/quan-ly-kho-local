@@ -868,7 +868,7 @@ app.post('/api/close-year', (req, res) => {
     const closed = getClosed();
     const plan = closePlan(checked.state, b.cutoff, todayLocal(), closed ? closed.cutoff : null, checked.stockDrift);
     const preview = {
-      cutoff: plan.cutoff, blocks: plan.blocks, totals: plan.totals, months: plan.months, summary: plan.summary,
+      cutoff: plan.cutoff, blocks: plan.blocks, totals: plan.totals, months: plan.months, summary: plan.summary, orphans: plan.orphans,
       opening: plan.opening.map(o => ({ productId: o.productId, name: o.name, qty: o.qty, price: o.price }))
     };
     if (b.dryRun === true) return res.json({ success: true, dryRun: true, ...preview, updatedAt: getSourceUpdatedAt() });
@@ -886,7 +886,7 @@ app.post('/api/close-year', (req, res) => {
       vacuumTo(bak, false); /* luôn chụp mới ngay trước khi chốt */
       closeFailAt(3);
       fs.writeFileSync(tmp, JSON.stringify({ moneyUnit: 'dong', cutoff: plan.cutoff, createdAt: new Date().toISOString(),
-        transactions: plan.removed, products: checked.state.products, closedBefore: closed, months: plan.months, summary: plan.summary }));
+        transactions: plan.removed, products: checked.state.products, closedBefore: closed, months: plan.months, summary: plan.summary, orphans: plan.orphans }));
       db.transaction(() => {
         db.prepare('DELETE FROM transactions WHERE date < ?').run(plan.cutoff);
         now = Math.max(Date.now(), getSourceUpdatedAt() + 1);
