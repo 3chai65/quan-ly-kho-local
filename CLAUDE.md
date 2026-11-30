@@ -44,5 +44,11 @@ Commit: `<version>: <tóm tắt không dấu>` cho bản có version; `docs: …
 - Để `saveLocal` vẫn ghi BASE mới khi ghi KEY lỗi (phải giữ base cũ để server trả 409).
 - Dán mã thiết lập thiết bị (nằm trong `server.out.log`) vào chat hay báo cáo.
 
+## File phát sinh (luật chung, thay mọi đường dẫn báo cáo cũ)
+- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp/so sánh, số đo, script dùng một lần, bản xuất tay, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\YYYY-MM\ ; Mac ~/kho-tam/YYYY-MM/ . Tên file kèm ngày để dò.
+- Trong repo chỉ giữ thứ được commit. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
+- Không xóa/sửa thư mục tạm của tháng khác; dọn = xóa nguyên thư mục tháng cũ, do Người dùng quyết.
+- Báo cáo cho Người duyệt: dán vào chat hoặc ghi vào thư mục tạm của tháng hiện tại và nêu đường dẫn.
+
 ## Hạn mức
 Mỗi task một chat/worker mới; dán đúng hàm/diff, yêu cầu 3–5 dòng; để Haiku tóm log trước; gộp các sửa nhỏ; không chạy lặp bộ test dài. Sau mỗi đợt giao diện lớn: dọn code chết (chỉ xóa khi 0 tham chiếu tĩnh lẫn động, rồi đo lại).
