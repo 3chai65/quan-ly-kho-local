@@ -10,7 +10,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 
 ## Các bước
 - Windows: dùng Node 22 (nvm use 22); nếu better-sqlite3 lỗi thì xóa node_modules + npm ci (không dùng npm rebuild). Trước mỗi commit chạy đủ `npm run lint`, `npm run test:client`, `npm test`, `npm run test:auth`.
-- Windows (người dùng tự chạy): `git tag vX.Y.Z <hash>`, `git push origin-local local-sqlite:main`, `git push origin-local vX.Y.Z`.
+- Windows (người dùng tự chạy): `git tag vX.Y.Z <hash>`, `git push origin-local main`, `git push origin-local vX.Y.Z`.
 - Mac (Người làm chạy, người dùng nhập `sudo`), trong `~/kho/quan-ly-kho-local`:
   1. `git rev-parse --short HEAD > ~/kho/truoc-khi-bat.txt` (đường lui);
   2. `~/kho/sao-luu.sh` (phải ra "xong", không CẢNH BÁO);
