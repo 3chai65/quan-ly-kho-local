@@ -2423,6 +2423,3567 @@
      "clamped": []
     }
    }
+  },
+  {
+   "name": "2.41.3 I1: máy này chuyển phiếu nhập sang vị khác (giữ SL), máy khác đã bán hết vị cũ ⇒ phiếu về vị cũ",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     },
+     {
+      "id": "C",
+      "name": "Vị C",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     },
+     {
+      "id": "C",
+      "name": "Vị C",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 5,
+      "price": 1500,
+      "total": 7500,
+      "cost": 5000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     },
+     {
+      "id": "C",
+      "name": "Vị C",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "C",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     },
+     {
+      "id": "C",
+      "name": "Vị C",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    },
+    "tx": {
+     "n1": {
+      "productId": "A",
+      "qty": 10
+     }
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: hòa SL: máy khác sửa giá phiếu nhập 1000→1200 rồi bán, máy này giảm SL ⇒ giữ phiếu của máy khác (giá 1200, SL 10)",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 2,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1200,
+      "total": 12000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 8,
+      "price": 1500,
+      "total": 12000,
+      "cost": 8000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 5,
+      "price": 1000,
+      "total": 5000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 2,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "report": {
+     "conflicts": 1,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    },
+    "tx": {
+     "n1": {
+      "price": 1200,
+      "qty": 10
+     }
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: dòng tồn đầu kỳ (open) không được khôi phục dù tồn âm",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "o1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null,
+      "open": true
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "o1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null,
+      "open": true
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 5,
+      "price": 1500,
+      "total": 7500,
+      "cost": 5000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 3,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "o1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 3,
+      "price": 1000,
+      "total": 3000,
+      "cost": null,
+      "open": true
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "o1"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [
+      "Vị A"
+     ]
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: không có B ⇒ không có bảo vệ (hành vi cũ: kẹp 0 + cảnh báo), không báo refused",
+   "B": null,
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 5,
+      "price": 1500,
+      "total": 7500,
+      "cost": 5000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": []
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: 120 phiếu nhập bị xóa, máy khác bán 110 ⇒ khôi phục tối đa 100 phiếu rồi kẹp 0 + cảnh báo",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 120,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n000",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n001",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n002",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n003",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n004",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n005",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n006",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n007",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n008",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n009",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n010",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n011",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n012",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n013",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n014",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n015",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n016",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n017",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n018",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n019",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n020",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n021",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n022",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n023",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n024",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n025",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n026",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n027",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n028",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n029",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n030",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n031",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n032",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n033",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n034",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n035",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n036",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n037",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n038",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n039",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n040",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n041",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n042",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n043",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n044",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n045",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n046",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n047",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n048",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n049",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n050",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n051",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n052",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n053",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n054",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n055",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n056",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n057",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n058",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n059",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n060",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n061",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n062",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n063",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n064",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n065",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n066",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n067",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n068",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n069",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n070",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n071",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n072",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n073",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n074",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n075",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n076",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n077",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n078",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n079",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n080",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n081",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n082",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n083",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n084",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n085",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n086",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n087",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n088",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n089",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n090",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n091",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n092",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n093",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n094",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n095",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n096",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n097",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n098",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n099",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n100",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n101",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n102",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n103",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n104",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n105",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n106",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n107",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n108",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n109",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n110",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n111",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n112",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n113",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n114",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n115",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n116",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n117",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n118",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n119",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n000",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n001",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n002",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n003",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n004",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n005",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n006",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n007",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n008",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n009",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n010",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n011",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n012",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n013",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n014",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n015",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n016",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n017",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n018",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n019",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n020",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n021",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n022",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n023",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n024",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n025",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n026",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n027",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n028",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n029",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n030",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n031",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n032",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n033",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n034",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n035",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n036",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n037",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n038",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n039",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n040",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n041",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n042",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n043",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n044",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n045",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n046",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n047",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n048",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n049",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n050",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n051",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n052",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n053",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n054",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n055",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n056",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n057",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n058",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n059",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n060",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n061",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n062",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n063",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n064",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n065",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n066",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n067",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n068",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n069",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n070",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n071",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n072",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n073",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n074",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n075",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n076",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n077",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n078",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n079",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n080",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n081",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n082",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n083",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n084",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n085",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n086",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n087",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n088",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n089",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n090",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n091",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n092",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n093",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n094",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n095",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n096",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n097",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n098",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n099",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n100",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n101",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n102",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n103",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n104",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n105",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n106",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n107",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n108",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n109",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n110",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n111",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n112",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n113",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n114",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n115",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n116",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n117",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n118",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "n119",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 110,
+      "price": 1500,
+      "total": 165000,
+      "cost": 110000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n000",
+     "n001",
+     "n002",
+     "n003",
+     "n004",
+     "n005",
+     "n006",
+     "n007",
+     "n008",
+     "n009",
+     "n010",
+     "n011",
+     "n012",
+     "n013",
+     "n014",
+     "n015",
+     "n016",
+     "n017",
+     "n018",
+     "n019",
+     "n020",
+     "n021",
+     "n022",
+     "n023",
+     "n024",
+     "n025",
+     "n026",
+     "n027",
+     "n028",
+     "n029",
+     "n030",
+     "n031",
+     "n032",
+     "n033",
+     "n034",
+     "n035",
+     "n036",
+     "n037",
+     "n038",
+     "n039",
+     "n040",
+     "n041",
+     "n042",
+     "n043",
+     "n044",
+     "n045",
+     "n046",
+     "n047",
+     "n048",
+     "n049",
+     "n050",
+     "n051",
+     "n052",
+     "n053",
+     "n054",
+     "n055",
+     "n056",
+     "n057",
+     "n058",
+     "n059",
+     "n060",
+     "n061",
+     "n062",
+     "n063",
+     "n064",
+     "n065",
+     "n066",
+     "n067",
+     "n068",
+     "n069",
+     "n070",
+     "n071",
+     "n072",
+     "n073",
+     "n074",
+     "n075",
+     "n076",
+     "n077",
+     "n078",
+     "n079",
+     "n080",
+     "n081",
+     "n082",
+     "n083",
+     "n084",
+     "n085",
+     "n086",
+     "n087",
+     "n088",
+     "n089",
+     "n090",
+     "n091",
+     "n092",
+     "n093",
+     "n094",
+     "n095",
+     "n096",
+     "n097",
+     "n098",
+     "n099"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [
+      "Vị A"
+     ],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      },
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: cả hai máy cùng giảm SL phiếu nhập (6 và 4), tồn âm do bán ⇒ trả lời L, vẫn khôi phục SL 10",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 6,
+      "price": 1000,
+      "total": 6000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 6,
+      "price": 1500,
+      "total": 9000,
+      "cost": 6000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 4,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 4,
+      "price": 1000,
+      "total": 4000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 4,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "report": {
+     "conflicts": 1,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    },
+    "tx": {
+     "n1": {
+      "qty": 10
+     }
+    }
+   }
   }
  ]
 }

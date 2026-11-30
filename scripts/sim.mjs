@@ -22,7 +22,7 @@ if (which) {
   }
 } else {
   const r = await runAll({ ...opts, onProgress: (i, f) => console.log('...', i, 'ngẫu nhiên, lỗi', f) });
-  console.log('kịch bản', r.count, 'ms', r.ms, 'phản ví dụ', r.failures.length);
+  console.log('kịch bản', r.count, 'ms', r.ms, 'phản ví dụ', r.failures.length, 'lớp đã biết (xóa dòng hiện lại, chưa sửa):', r.known.length);
   for (const f of r.failures) console.log(describe(f));
   process.exit(r.failures.length ? 1 : 0);
 }

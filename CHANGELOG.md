@@ -5,6 +5,12 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.4] - 2026-11-30
+
+### Sửa (việc BD)
+- Guard gộp phiếu nhập (2.41.3): cũng khôi phục phiếu bị chuyển sang vị khác (giữ SL); toast không nói "máy khác đã bán" khi vị vẫn bị kẹp 0 do hai máy cùng bán quá tồn.
+- +6 ca gop-ca.json (đổi vị, hòa SL khác giá, dòng open, không có B, >100 phiếu, hai bên cùng giảm). Sim --ext: sửa 2 lỗi mô phỏng (hộp sửa giao dịch, tiền đơn thuốc), phân loại phản ví dụ (docs/review.md §5b).
+
 ## [2.41.3] - 2026-11-30
 
 ### Sửa (việc BC)

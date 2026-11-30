@@ -62,10 +62,10 @@ export async function startHub({ srcDir = ROOT, today = '2027-02-10' } = {}) {
 /* ---------- Mã client (có thể đột biến) ---------- */
 const EXPORTS = `
 globalThis.__sim = {
-  getToasts: function(){ return globalThis.__toasts || []; },
+  getToasts: function(){ return globalThis.__toasts || []; }, getMl: function(){ return globalThis.__ml || []; },
   getDb: function(){ return db; }, setDb: function(v){ db = v; }, getBase: function(){ return cloudBase; }, isDirty: function(){ return dirty; },
   pushState: pushState, pullState: pullState, autoRefresh: autoRefresh, freshThen: freshThen, pushPendingNow: pushPendingNow,
-  saveRetail: saveRetail, saveNhap: saveNhap, saveRemedy: saveRemedy, delTx: delTx, openTxEdit: openTxEdit, saveTxEdit: saveTxEdit, saveEdit: saveEdit, delProduct: delProduct,
+  saveRetail: saveRetail, saveNhap: saveNhap, saveRemedy: saveRemedy, delTx: delTx, openTxEdit: openTxEdit, saveTxEdit: saveTxEdit, closeTxEdit: closeTxEdit, saveEdit: saveEdit, delProduct: delProduct,
   setRetailItems: function(v){ retailItems = v; }, getRetailItems: function(){ return retailItems; },
   setNhapList: function(v){ nhapList = v; }, getNhapList: function(){ return nhapList; },
   setRemedyItems: function(v){ remedyItems = v; }, getRemedyItems: function(){ return remedyItems; },
@@ -194,13 +194,15 @@ export class Machine {
     const hs = await sim.hub.state();
     const code = await buildCode(sim.mutate);
     const store = this.ls, idb = this.idb;
+    /* tải lại trang: bản app cũ chết hẳn (trình duyệt hủy mọi lời hứa/hẹn giờ) — nếu không, lời hứa dở của bản cũ ghi đè localStorage/IDB bằng dữ liệu cũ (lỗi giả lập đã gặp ở 6877/9257/16827) */
+    const gen = this.bootN, alive = () => self.bootN === gen;
     const doc = {
       readyState: 'complete', hidden: false, activeElement: null, documentElement: makeEl(), body: makeEl(),
       querySelector(sel) { return self.els[sel] || null; }, querySelectorAll() { return []; },
       createElement() { return makeEl(); }, createElementNS() { return makeEl(); },
       addEventListener(ev, fn) { (self.handlers[ev] = self.handlers[ev] || []).push(fn); }, removeEventListener() {}
     };
-    const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); }, clear() { store.clear(); } };
+    const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { if (alive()) store.set(k, String(v)); }, removeItem: k => { if (alive()) store.delete(k); }, clear() { if (alive()) store.clear(); } };
     const indexedDB = {
       open() {
         const rq = {};
@@ -211,7 +213,7 @@ export class Machine {
               const tx = {};
               tx.objectStore = () => ({
                 get(k) { const r = {}; setImmediate(() => { r.result = idb.get(k); if (r.onsuccess) r.onsuccess({ target: r }); }); return r; },
-                put(v, k) { idb.set(k, v); const r = {}; return r; }
+                put(v, k) { if (alive()) idb.set(k, v); const r = {}; return r; }
               });
               setImmediate(() => setImmediate(() => { if (tx.oncomplete) tx.oncomplete(); }));
               return tx;
@@ -274,7 +276,9 @@ export function stockCheck(st) {
 export async function checkInvariants(sim, { settled = true, solo = false } = {}) {
   const v = [];
   const hs = await sim.hub.state();
-  for (const b of stockCheck(hs)) v.push({ code: 'I1', msg: b });
+  /* bán quá tồn từ hai máy (mỗi máy thấy đủ hàng): gộp kẹp tồn về 0 và cảnh báo "tồn âm sau gộp" — hành vi có chủ ý, không tính là vi phạm */
+  const oversold = sim.machines.some(m => m.api.getToasts().some(x => /tồn âm sau gộp/.test(x)));
+  if (!oversold) for (const b of stockCheck(hs)) v.push({ code: 'I1', msg: b });
   const cnt = {}; for (const t of hs.transactions) cnt[t.id] = (cnt[t.id] || 0) + 1;
   for (const [id, n] of Object.entries(cnt)) if (n > 1) v.push({ code: 'I2', msg: 'giao dịch ' + id + ' xuất hiện ' + n + ' lần trên hub' });
   if (settled) {

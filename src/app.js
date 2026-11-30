@@ -3771,9 +3771,9 @@ function mergeState(B, H, L, ask){
       for (var gj = 0; gj < B.transactions.length && !fixed; gj++) {
         var bt = B.transactions[gj], mt = mT[bt.id];
         if (bt.type !== 'NHAP' || bt.productId !== neg[gi].id || bt.open || (cut && String(bt.date) < cut)) continue;
-        if (mt && num(mt.qty) >= num(bt.qty)) continue;
+        if (mt && mt.productId === bt.productId && num(mt.qty) >= num(bt.qty)) continue; /* đổi sang vị khác (giữ SL) cũng là rút phiếu khỏi vị này */
         var best = [hT[bt.id], lT[bt.id], bt].reduce(function(a, x){ return x && x.productId === bt.productId && (!a || num(x.qty) > num(a.qty)) ? x : a; }, null); /* cùng vị; hòa SL thì ưu tiên bản hub (giữ sửa giá), rồi máy này, rồi B */
-        if (!best || (mt && num(best.qty) <= num(mt.qty))) continue;
+        if (!best || (mt && mt.productId === bt.productId && num(best.qty) <= num(mt.qty))) continue;
         txs = txs.filter(function(t){ return t.id !== bt.id; }); txs.push(best);
         (r.refused = r.refused || []).push({ name: neg[gi].name, date: bt.date });
         calc(); fixed = true;
@@ -3869,7 +3869,7 @@ function mergeConflict(manual){
     if (r.closedDropped) notes.push(r.closedDropped + ' dòng trước mốc sổ đã chốt: theo bản máy chủ (file nháp đã tải)');
     if (r.dropped) notes.push(r.dropped + ' thay đổi của máy này không gộp được (thiếu bản gốc): đã bỏ');
     if (r.renamed) notes.push(r.renamed + ' tên trùng: đã thêm (2)');
-    if (r.refused) r.refused.slice(0, 3).forEach(function(x){ notes.push('Phiếu nhập ' + x.name + ' ' + dateVN(x.date) + ' không xóa/sửa được vì máy khác đã bán, kiểm lại'); });
+    if (r.refused) r.refused.filter(function(x){ return r.clamped.indexOf(x.name) < 0; }).slice(0, 3).forEach(function(x){ notes.push('Phiếu nhập ' + x.name + ' ' + dateVN(x.date) + ' không xóa/sửa được vì máy khác đã bán, kiểm lại'); }); /* vị còn bị kẹp 0 (hai máy cùng bán quá tồn): chỉ báo "tồn âm" */
     if (r.clamped.length) notes.push('tồn âm sau gộp đặt về 0: ' + r.clamped.slice(0, 3).join(', ') + ' — hãy đối soát');
     toast('Đã gộp với thay đổi từ máy khác' + (notes.length ? ': ' + notes.join('; ') : ''), notes.length ? 'error' : undefined);
     conflictOpen = false;

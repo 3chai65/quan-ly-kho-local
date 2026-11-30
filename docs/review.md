@@ -38,8 +38,13 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Log kích thước PUT.
 - Backup trước chốt sổ không tự dọn — cố ý, ~1 file/năm.
 
-## 5b. Chờ gộp bản sau
-(trống)
+## 5b. Chờ gộp bản sau (từ bộ giả lập tests/sim, việc BA–BD)
+- THẬT, chưa sửa (P2): máy A lưu một dòng (PUT tới hub nhưng mất phản hồi), rồi XÓA đúng dòng đó trước khi gửi lại, máy B ghi xen → 409 → gộp: B (bản gốc) không có dòng, H có (do chính op đã tới hub), L không có ⇒ dòng "hiện lại" trên hub (ownConflict chỉ nhận 'self'/'landed' khi mọi op sau base là của máy mình). Kịch bản thu gọn (--ext sim): A bán 2, B nhập 1, A xóa 2 dòng, PUT đầu mất phản hồi.
+- Có chủ ý: hai máy cùng bán quá tồn (mỗi máy thấy đủ) → gộp kẹp tồn về 0 + cảnh báo "tồn âm sau gộp"; sim không tính là vi phạm I1.
+- Giới hạn guard 2.41.3 (khôi phục phiếu nhập bị xóa/giảm/đổi vị làm tồn âm): chỉ khi có B; tối đa 100 phiếu mỗi lần gộp; không đụng dòng open hay phiếu trước mốc chốt; hai bên cùng bán quá tồn thì vẫn kẹp 0.
+- THẬT, chưa sửa (P1/P2, cùng gốc với dòng đầu nhưng liên quan TIỀN): đơn thuốc 2 vị lưu (PUT tới hub, mất phản hồi), tải lại trang, rồi xóa một vị của đơn → máy chỉ một người dùng vẫn hiện hộp "Dòng này bị sửa ở cả máy này và máy khác", dòng đã xóa hiện lại và Σ tiền các dòng lệch tiền đơn (sim: 21000 ≠ 14000). Kịch bản thu gọn: rx(PA,PB; thang 2; 7k) → nhập PB 2 → PUT đầu mất phản hồi → tải lại → xóa dòng thứ 3.
+- Sim GIẢ LẬP đã sửa thêm (việc BD): bản app cũ sau "tải lại" còn ghi đè localStorage/IDB bằng dữ liệu cũ (sim nay vô hiệu hóa bản cũ); khóa chốt sổ khi tồn lệch hoặc không có gì để chốt không tính là lỗi; nháp thuốc chén cũng được dọn trước khi lắng.
+- Sim đã phân loại GIẢ LẬP (đã sửa trong sim): hộp sửa giao dịch mở sau lỗi chặn đồng bộ (đúng UI thật, sim nay bấm Hủy); form thuốc chén dùng chung nên hai lần lưu chồng nhau lấy theo ô nhập cuối (tiền đơn tính theo bản đã lưu).
 
 ## 6. Mẫu báo cáo
 - Mỗi mục xếp P1 / P2 / P3, kèm `file:dòng` và cách tái hiện.

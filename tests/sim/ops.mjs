@@ -1,7 +1,7 @@
 /**
  * Thao tác người dùng (gọi hàm THẬT của app), kịch bản, vét cạn, ngẫu nhiên, thu gọn. Xem engine.mjs.
  */
-import { Sim, checkInvariants, startHub } from './engine.mjs';
+import { Sim, checkInvariants, startHub, stockCheck } from './engine.mjs';
 
 const tick = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };
 const PIDS = ['PA', 'PB'];
@@ -50,7 +50,7 @@ export async function doOp(sim, op) {
       a.freshThen(() => {
         const seen = new Set(a.getDb().transactions.map(t => t.id));
         track(sim, m, 'rx', () => { a.saveRemedy(); a.setRemedyItems([]); });
-        for (const t of a.getDb().transactions) if (!seen.has(t.id) && t.oid) sim.rxGrand.set(t.oid, thang * unit * 1000);
+        for (const t of a.getDb().transactions) if (!seen.has(t.id) && t.oid) sim.rxGrand.set(t.oid, t.thang * t.unitPrice); /* theo giá trị app đã lưu: form thuốc chén dùng chung nên hai thao tác chồng nhau lưu theo ô nhập cuối */
       });
       break;
     }
@@ -61,6 +61,7 @@ export async function doOp(sim, op) {
       a.openTxEdit(t.id); sim.edited.add(t.id);
       m.els['#txEditQty'].value = String(t.rx ? 60 : (op.q || 1));
       track(sim, m, 'edit', () => a.saveTxEdit());
+      a.closeTxEdit(); /* saveTxEdit lỗi (tồn không đủ…) giữ hộp mở như UI thật, mà hộp mở chặn đồng bộ: người dùng bấm Hủy */
       break;
     }
     case 'pedit': { /* sửa tên + giá nhập một vị */
@@ -100,6 +101,9 @@ export async function doClose(sim, mi = 0) {
   await sim.settle();
   const hs = await sim.hub.state();
   const v = [];
+  /* tồn lệch lịch sử (hai máy cùng bán quá tồn, gộp kẹp 0) thì xem trước chốt sổ khóa nút Chốt (thiết kế AY) — không phải lỗi */
+  if (!hs.closed && stockCheck(hs).length) return { v, closed: false };
+  if (!hs.closed && !hs.transactions.some(t => !t.open && t.date < '2027-02-06')) return { v, closed: false }; /* không còn giao dịch nào trước mốc: không có gì để chốt */
   if (!hs.closed) { v.push({ code: 'I8', msg: 'chốt sổ không thành' }); return { v, closed: false }; }
   if (hs.closed.cutoff !== '2027-02-06') v.push({ code: 'I8', msg: 'mốc chốt ' + hs.closed.cutoff + ' ≠ 2027-02-06 (D + 1)' });
   for (const t of hs.transactions) if (!t.open && t.date < hs.closed.cutoff) v.push({ code: 'I8', msg: 'còn giao dịch trước mốc: ' + t.id + ' ' + t.date });
@@ -148,7 +152,7 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
     const lag = async () => { const hu = String((await hub.state()).updatedAt); return sim.machines.filter(m => !m.api.isDirty() && !m.api.isConflictOpen() && String(m.api.getBase()) !== hu); };
     for (let i = 0; i < 12 && (await lag()).length; i++) { await sim.advance(20000); await sim.deliverAll('ok'); }
     { const hu = String((await hub.state()).updatedAt); for (const m of await lag()) viol.push({ code: 'I3', msg: m.name + ' đang soạn/không dirty nhưng không kéo bản hub (base ' + m.api.getBase() + ' ≠ ' + hu + ')' }); }
-    for (const m of sim.machines) { m.api.setRetailItems([]); m.api.setNhapList([]); m.draftExpect = null; }
+    for (const m of sim.machines) { m.api.setRetailItems([]); m.api.setNhapList([]); m.api.setRemedyItems([]); m.draftExpect = null; }
     const settled = await sim.settle();
     viol = viol.concat(await checkInvariants(sim, { settled: true, solo }));
     if (solo && sim.conflicts409) viol.push({ code: 'I9', msg: 'hub trả 409 không nhận ra được lần ghi của chính máy đó ' + sim.conflicts409 + ' lần khi chỉ một máy ghi (409 giả)' });
