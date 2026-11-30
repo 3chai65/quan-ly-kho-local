@@ -5,6 +5,12 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.6] - 2026-11-30
+
+### Sửa (việc BE)
+- Icon app: khối lập phương trắng trên nền navy #142844 đặc, không bo góc, cách mép ~10%; xuất 1024/512/192/180 + maskable từ một nguồn (tools/xuat-icon.mjs, cần Edge); icon-1024.png chép sang Tauri icons-src. Đường dẫn icon kèm ?v=2.41.6 (manifest, apple-touch-icon, favicon) để Safari lấy lại.
+- Tờ Thuốc chén (Safari): đo lại ở 1100 px trên Chromium, không lỗi; WebKit thật chưa đo nên giữ nguyên CSS 2.41.2.
+
 ## [2.41.5] - 2026-11-30
 
 ### Sửa (việc BG)

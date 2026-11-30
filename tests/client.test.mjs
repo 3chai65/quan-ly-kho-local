@@ -5896,7 +5896,7 @@ test('2.15.21 B8 saveTxEdit: đơn giá âm bị chặn, "Tiền không được
 test('2.16.0 PWA: head có manifest/apple-touch-icon/meta; đăng ký sw.js bọc try/catch và chỉ khi có serviceWorker', async () => {
   const { PAGE } = await import('../src/page.js');
   assert.match(PAGE, /<link rel="manifest" href="\/manifest\.webmanifest">/);
-  assert.match(PAGE, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/);
+  assert.match(PAGE, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png\?v=\d+\.\d+\.\d+">/);
   assert.match(PAGE, /<meta name="apple-mobile-web-app-capable" content="yes">/);
   assert.match(PAGE, /name="apple-mobile-web-app-title"/);
   assert.match(PAGE, /name="apple-mobile-web-app-status-bar-style"/);
@@ -5920,10 +5920,10 @@ test('2.16.0 PWA: manifest JSON hợp lệ; sw.js không cache, không nhắc /a
   }
   for (const p of ['/favicon.ico', '/favicon.svg']) assert.ok(routes[p], p);
   for (const n of [192, 512]) {
-    assert.ok(m.icons.some(i => i.src === '/icon-' + n + '.png' && i.purpose === 'any' && i.sizes === n + 'x' + n), 'any ' + n);
-    assert.ok(m.icons.some(i => i.src === '/icon-maskable-' + n + '.png' && i.purpose === 'maskable'), 'maskable ' + n);
+    assert.ok(m.icons.some(i => i.src.split('?')[0] === '/icon-' + n + '.png' && i.purpose === 'any' && i.sizes === n + 'x' + n), 'any ' + n);
+    assert.ok(m.icons.some(i => i.src.split('?')[0] === '/icon-maskable-' + n + '.png' && i.purpose === 'maskable'), 'maskable ' + n);
   }
-  assert.match(PAGE, /<link id="favicon" rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/);
+  assert.match(PAGE, /<link id="favicon" rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=\d+\.\d+\.\d+">/);
 });
 
 /* 2.17.4: inRange cùng luật với isNonNegNumber ở server.js (chỉ number hữu hạn hoặc chuỗi số thập phân). */
@@ -9243,4 +9243,12 @@ test('2.41.2 desktop: ô nhập/tab/nút đặt rõ mặc định cho WebKit (kh
   assert.ok(css.includes('html.desktop .tab{-webkit-appearance:none;appearance:none;flex-direction:row;align-items:flex-start;justify-content:flex-start;text-align:left}'), 'tab thanh bên căn trái');
   assert.ok(css.includes('html.desktop .btn{-webkit-appearance:none;appearance:none;text-align:center}'));
   assert.ok(css.indexOf('html.desktop .tab{-webkit-appearance') > css.indexOf('html.desktop .tab{position:relative;display:block'), 'đứng sau luật gốc của tab');
+});
+
+/* 2.41.6: icon app xuất từ một nguồn (tools/xuat-icon.mjs); đường dẫn kèm ?v= để Safari lấy lại (kích cỡ PNG đã kiểm ở test PWA 2.16.0) */
+test('2.41.6 icon: manifest kèm ?v=, có icon-1024 nguồn chung với Tauri', async () => {
+  const { MANIFEST } = await import('../pwa.js');
+  for (const i of JSON.parse(MANIFEST).icons) assert.match(i.src, /\.png\?v=\d+\.\d+\.\d+$/);
+  const b = fs.readFileSync(new URL('../src/icons/icon-1024.png', import.meta.url));
+  assert.equal(b.readUInt32BE(16), 1024); assert.equal(b.readUInt32BE(20), 1024);
 });
