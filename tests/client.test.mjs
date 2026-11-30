@@ -882,6 +882,67 @@ test('2.40.8 AV chặn đơn trùng: PUT đã tới hub nhưng mất phản hồ
   assert.ok(hub.puts.every(p => !p.force));
 });
 
+/* ===== 2.40.9 (việc AW): ETag / 304 cho GET /api/state ===== */
+function etagEnv(hubState, hubAt) {
+  const st = { at: hubAt, state: hubState, gets: [], puts: 0, parsed: 0 };
+  const fetch = async (u, o = {}) => {
+    if (String(u).startsWith('/api/unread')) return { status: 200, json: async () => ({ success: true, data: { BAN: [], NHAP: [] } }) };
+    if ((o.method || 'GET') === 'PUT') { st.puts++; return { status: 200, json: async () => ({ success: true, updatedAt: st.at + 1 }) }; }
+    const inm = (o.headers || {})['If-None-Match'] || '';
+    st.gets.push(inm);
+    if (inm === '"' + st.at + '"') return { status: 304, json: async () => { st.parsed++; throw new Error('304 không có thân'); } };
+    return { status: 200, json: async () => { st.parsed++; return { success: true, data: { ...st.state, updatedAt: st.at } }; } };
+  };
+  const c = loadClient({ fetch, setTimeout() { return 1; }, clearTimeout() {} });
+  c.setDb({ moneyUnit: 'dong', products: [{ id: 'A', name: 'Vị A', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: hubAt });
+  c.setBase(hubAt); c.setDirty(false);
+  return { c, st };
+}
+const etHub = n => ({ moneyUnit: 'dong', products: [{ id: 'A', name: 'Vị A' + n, stock: 1, costPrice: 1 }], transactions: [], prescriptions: [] });
+test('2.40.9 AW: autoRefresh gửi If-None-Match = base; 304 → không parse, không đổi db, VẪN cập nhật lastFresh/chấm; hub có ghi mới → 200 áp bản mới', async () => {
+  const { c, st } = etagEnv(etHub(''), 1796009813891);
+  const db0 = c.getDb();
+  c.setLastFresh(1); c.setLastSyncOk(1);
+  assert.equal(await c.autoRefresh(), false);
+  assert.deepEqual(st.gets, ['"1796009813891"']);
+  assert.equal(st.parsed, 0, '304: không parse');
+  assert.equal(c.getDb(), db0, '304: không thay db (không render)');
+  assert.ok(c.getLastFresh() > 1, '304 vẫn cập nhật lastFresh (2.39.10)');
+  st.at = 1796009813999; st.state = etHub('2');                      // máy khác ghi
+  assert.equal(await c.autoRefresh(), true);
+  assert.equal(st.parsed, 1); assert.equal(c.getDb().products[0].name, 'Vị A2'); assert.equal(c.getBase(), 1796009813999);
+  assert.equal(await c.autoRefresh(), false);
+  assert.equal(st.gets[st.gets.length - 1], '"1796009813999"', 'lần sau gửi ETag mới');
+});
+test('2.40.9 AW: freshThen cũng dùng 304 (lastFresh tăng, vẫn lưu); máy dirty không tải (không If-None-Match); tải đầy đủ (pullState, gộp) không gửi If-None-Match', async () => {
+  const { c, st } = etagEnv(etHub(''), 500);
+  c.setLastFresh(c.nowMs() - 20000);
+  let ran = false;
+  await c.freshThen(() => { ran = true; });
+  assert.ok(ran); assert.deepEqual(st.gets, ['"500"']); assert.equal(st.parsed, 0);
+  assert.ok(c.nowMs() - c.getLastFresh() < 5000, 'lastFresh mới sau 304');
+  await c.pullState(false);
+  assert.equal(st.gets[st.gets.length - 1], '', 'pullState tải đầy đủ');
+  assert.equal(st.parsed, 1);
+  c.setDirty(true);
+  assert.equal(await c.autoRefresh(), false);
+  assert.equal(st.gets.length, 2, 'dirty: autoRefresh không tải');
+  const d = etagEnv(etHub(''), 500);
+  d.c.setBase(0);
+  await d.c.autoRefresh();
+  assert.equal(d.st.gets[0], '', 'chưa có base: không If-None-Match');
+  assert.equal(d.c.getBase(), 500);
+});
+test('2.40.9 AW: 304 không đụng luồng 409/gộp: PUT không gửi If-None-Match; 409 vẫn gộp bình thường', async () => {
+  const hub = fakeHub();
+  const ip = auDevice(hub), ta = auDevice(hub);
+  auWith(ta.c, [auProd('T', 'Vị Tauri')]); await ta.c.pushState(false, false);
+  auWith(ip.c, [auProd('I', 'Vị iPhone')]);
+  assert.equal(await ip.c.pushState(false, false), true);
+  assert.deepEqual(hub.state.products.map(p => p.id).sort(), ['I', 'T']);
+  assert.ok(hub.puts.every(p => !p.force));
+});
+
 test('2.40.6 AU H3: quay lại app (visible/focus/online) còn thay đổi chưa gửi → gửi ngay, không chờ hẹn', async () => {
   const hub = fakeHub();
   const ip = auDevice(hub);
@@ -1450,7 +1511,7 @@ test('2.39.10 freshThen: quá 15s thì tải + áp bản hub TRƯỚC khi lưu; 
   const t0 = Date.now(); let ran3 = false;
   await e.client.freshThen(() => { ran3 = true; });
   assert.ok(ran3 && Date.now() - t0 >= 2900 && Date.now() - t0 < 6000, 'hub không trả lời: chờ ~3s rồi vẫn lưu');
-  assert.ok(/Promise\.race\(\[fetchServer\('freshThen'\), wait\]\)\n\s*\.then\(function\(server\)\{ takeServer\(server, true\); \}\)\n\s*\.catch\(function\(\)\{\}\)[^\n]*\n\s*\.then\(function\(\)\{ freshing = false; fn\(\); return true; \}\);/.test(PAGE), 'lỗi khi áp cũng không làm freshing kẹt');
+  assert.ok(/Promise\.race\(\[fetchServer\('freshThen', freshTag\(\)\), wait\]\)\n\s*\.then\(function\(server\)\{ takeServer\(server, true\); \}\)\n\s*\.catch\(function\(\)\{\}\)[^\n]*\n\s*\.then\(function\(\)\{ freshing = false; fn\(\); return true; \}\);/.test(PAGE), 'lỗi khi áp cũng không làm freshing kẹt');
 });
 test('2.39.10 nút lưu Bán lẻ/Thuốc chén/Nhập hàng đi qua freshThen; tải lại khi focus/visible/online; chấm vàng > 60s', () => {
   assert.ok(PAGE.includes("case 'save-retail': freshThen(saveRetail); break;") && PAGE.includes("case 'save-remedy': freshThen(saveRemedy); break;"));

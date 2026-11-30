@@ -656,9 +656,17 @@ app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send('User-agent: *\nDisallow: /\n');
 });
 
+/* 2.40.9: ETag = source_updated_at (mọi lần ghi đều đổi nó). If-None-Match khớp → 304, KHÔNG gọi readState(). Chỉ GET; PUT không dùng ETag (xung đột vẫn theo X-Base-Updated). */
+function etagMatches(header, tag) {
+  if (!header) return false;
+  return String(header).split(',').some(p => { p = p.trim(); return p === '*' || p === tag || p === 'W/' + tag; });
+}
 app.get('/api/state', (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
+    const tag = '"' + getSourceUpdatedAt() + '"';
+    res.set('ETag', tag);
+    if (etagMatches(req.get('If-None-Match'), tag)) return res.status(304).end();
     res.json({ success: true, data: readState() });
   } catch (err) {
     console.error('/api/state GET', err);

@@ -1482,3 +1482,28 @@ test('server.js: 2.40.8 AV — updatedAt do hub quyết (bỏ qua số client g�
   /* chữ số cuối do nhịp PUT quyết (không đảm bảo gặp 1/9): kiểm sanitize thẳng trên đủ 10 chữ số cuối */
   for (let d = 0; d < 10; d++) { const u = 1796009813880 + d; assert.equal(sanitize({ products: [], transactions: [], prescriptions: [], updatedAt: u }, []).updatedAt, u, String(u)); }
 });
+
+test('server.js: 2.40.9 ETag cho GET /api/state: If-None-Match khớp → 304 không thân và KHÔNG đọc dữ liệu; có ghi mới → 200 + ETag mới; PUT không dùng ETag', async () => {
+  const g = (h = {}) => fetch(`${BASE}/api/state`, { headers: { Cookie: deviceCookie, ...h } });
+  const w = await put(emptyState({ products: [{ id: 'ET1', name: 'Et 1', stock: 1, costPrice: 1 }] }), { 'X-Force': '1' });
+  const u = w.body.updatedAt, tag = '"' + u + '"';
+  const r1 = await g();
+  assert.equal(r1.status, 200); assert.equal(r1.headers.get('etag'), tag); assert.equal((await r1.json()).data.updatedAt, u);
+  const r2 = await g({ 'If-None-Match': tag });
+  assert.equal(r2.status, 304); assert.equal(r2.headers.get('etag'), tag); assert.equal(await r2.text(), '');
+  assert.equal((await g({ 'If-None-Match': 'W/' + tag + ', "1"' })).status, 304, 'nhiều giá trị / weak');
+  assert.equal((await g({ 'If-None-Match': '"' + (u - 1) + '"' })).status, 200, 'số khác → 200');
+  /* 304 không được đọc dữ liệu: phá bảng products thì GET thường lỗi 500 nhưng 304 vẫn trả */
+  const DB = (await import('better-sqlite3')).default;
+  const raw = new DB(path.join(dataDir, 'app.db'));
+  try {
+    raw.exec('ALTER TABLE products RENAME TO products_tam');
+    assert.equal((await g()).status, 500, 'đã phá bảng: đọc thật phải lỗi');
+    assert.equal((await g({ 'If-None-Match': tag })).status, 304, '304 không chạm readState');
+  } finally { raw.exec('ALTER TABLE products_tam RENAME TO products'); raw.close(); }
+  const w2 = await put(emptyState({ products: [{ id: 'ET2', name: 'Et 2', stock: 1, costPrice: 1 }] }), { 'X-Base-Updated': String(u), 'If-None-Match': tag });
+  assert.equal(w2.status, 200, 'PUT bỏ qua If-None-Match');
+  const r3 = await g({ 'If-None-Match': tag });
+  assert.equal(r3.status, 200); assert.equal(r3.headers.get('etag'), '"' + w2.body.updatedAt + '"');
+  assert.equal((await g({ 'If-None-Match': '"' + w2.body.updatedAt + '"' })).status, 304);
+});

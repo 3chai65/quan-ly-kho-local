@@ -5,6 +5,13 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.40.9] - 2026-11-30
+
+### Thêm (việc AW: ETag cho GET /api/state, giảm tải nhịp 15 giây)
+- Server: `GET /api/state` trả `ETag: "<source_updated_at>"`; `If-None-Match` khớp (nhiều giá trị, `W/`, `*` đều nhận) → 304 không thân và KHÔNG gọi `readState()`. PUT không dùng ETag (xung đột vẫn theo X-Base-Updated/ops/gộp). Không có `/api/meta`.
+- Client: `autoRefresh` và `freshThen` gửi `If-None-Match: "<base>"` khi máy KHÔNG có thay đổi chưa gửi (db = đúng bản hub tại base; không gửi khi dirty, đang xung đột, hub bị từ chối, chưa có base, đang chờ cứu 2.40.8). 304 → không parse, không render, không đổi db, nhưng VẪN cập nhật lastFresh/lastSyncOk/chấm đồng bộ (giữ hành vi 2.39.10). `pullState` (Tải lại, bỏ nháp, sau chốt) và tải để gộp/cứu luôn tải đầy đủ, không gửi If-None-Match.
+- Test: server (304 không thân, không đọc dữ liệu — phá bảng products vẫn 304 —, 200 + ETag mới sau ghi, PUT bỏ qua If-None-Match), client (304 giữ db và cập nhật lastFresh, hub đổi → 200 áp, freshThen, không ETag khi dirty/chưa có base/pullState). Phá thử 5 đột biến đều đỏ.
+
 ## [2.40.8] - 2026-11-30
 
 ### Sửa (việc AV, GẤP: 409 lặp mãi do lệch updatedAt 1 ms)

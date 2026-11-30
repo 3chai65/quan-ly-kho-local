@@ -4094,13 +4094,20 @@ function dialogOpen(){
   var d = doc.querySelectorAll ? doc.querySelectorAll('dialog[open]') : null;
   return !!(d && d.length) || !!txEditCur;
 }
-function fetchServer(where){
-  return apiFetch('/api/state?t=' + Date.now())
+/* 2.40.9: ETag của GET /api/state = updatedAt hub. Tự làm mới (autoRefresh/freshThen) gửi If-None-Match = base của bản đang giữ khi máy KHÔNG có thay đổi chưa gửi (db = đúng bản hub tại base): hub trả 304 → NOT_MODIFIED, không parse, không render; takeServer vẫn cập nhật lastFresh/chấm đồng bộ (2.39.10). Tải đầy đủ (pullState, gộp, cứu) không gửi If-None-Match. PUT không dùng ETag. */
+var NOT_MODIFIED = { notModified: true, updatedAt: 0 };
+function freshTag(){
+  return (!dirty && !conflictOpen && !serverRejected && !fixPending && num(cloudBase) > 0) ? '"' + num(cloudBase) + '"' : '';
+}
+function fetchServer(where, etag){
+  return apiFetch('/api/state?t=' + Date.now(), etag ? { headers: { 'If-None-Match': etag } } : undefined)
     .then(function(r){
       if (r && r.status === 401) { noteAuthLost(); return null; }
+      if (r && r.status === 304 && etag) return NOT_MODIFIED;
       return r ? r.json() : null;
     })
     .then(function(d){
+      if (d === NOT_MODIFIED) return d;
       var chk = d && d.success ? checkServerData(d.data, where) : null;
       return chk && chk.ok ? chk.state : null;
     });
@@ -4127,7 +4134,7 @@ function autoRefresh(){
   renderSyncLine(); /* chấm vàng tự hiện khi quá 60s, cả khi nhịp này bị bỏ */
   if (refreshing || authLost || dirty || conflictOpen || doc.hidden) return Promise.resolve(false);
   refreshing = true;
-  return fetchServer('autoRefresh')
+  return fetchServer('autoRefresh', freshTag())
     .then(function(server){
       refreshing = false;
       if (!server || dirty || conflictOpen) return false;
@@ -4144,7 +4151,7 @@ function freshThen(fn){
   if (dirty || conflictOpen || authLost || Date.now() - lastFresh <= FRESH_MS) { fn(); return Promise.resolve(true); }
   freshing = true;
   var wait = new Promise(function(r){ setTimeout(r, FRESH_WAIT_MS); }); /* hub chậm: chờ tối đa 3s rồi lưu luôn (đơn chỉ nằm trong bộ nhớ) */
-  return Promise.race([fetchServer('freshThen'), wait])
+  return Promise.race([fetchServer('freshThen', freshTag()), wait])
     .then(function(server){ takeServer(server, true); })
     .catch(function(){}) /* lỗi mạng hoặc lỗi khi áp: vẫn lưu, không để freshing kẹt */
     .then(function(){ freshing = false; fn(); return true; });
