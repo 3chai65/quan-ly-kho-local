@@ -43,6 +43,8 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Có chủ ý: hai máy cùng bán quá tồn (mỗi máy thấy đủ) → gộp kẹp tồn về 0 + cảnh báo "tồn âm sau gộp"; sim không tính là vi phạm I1.
 - Giới hạn guard 2.41.3 (khôi phục phiếu nhập bị xóa/giảm/đổi vị làm tồn âm): chỉ khi có B; tối đa 100 phiếu mỗi lần gộp; không đụng dòng open hay phiếu trước mốc chốt; hai bên cùng bán quá tồn thì vẫn kẹp 0.
 - ĐÃ SỬA 2.41.5 — THẬT (P1/P2, cùng gốc với dòng đầu nhưng liên quan TIỀN): đơn thuốc 2 vị lưu (PUT tới hub, mất phản hồi), tải lại trang, rồi xóa một vị của đơn → máy chỉ một người dùng vẫn hiện hộp "Dòng này bị sửa ở cả máy này và máy khác", dòng đã xóa hiện lại và Σ tiền các dòng lệch tiền đơn (sim: 21000 ≠ 14000). Kịch bản thu gọn: rx(PA,PB; thang 2; 7k) → nhập PB 2 → PUT đầu mất phản hồi → tải lại → xóa dòng thứ 3.
+- CHƯA SỬA (Auditor 2.41.5, P3, chưa có kịch bản sim): guard 2.41.4 chỉ kiểm mốc chốt theo `bt.date` (phiếu B), không theo `best.date`; nếu L đã dời ngày phiếu về trước mốc thì guard có thể đưa lại dòng trước mốc.
+- CHƯA SỬA (Auditor 2.41.5, P3): toast lọc theo `r.clamped` — vị vừa bị từ chối khôi phục vừa bị kẹp 0 chỉ còn câu "tồn âm", phiếu đã xóa hiện lại không có giải thích.
 - Sim GIẢ LẬP đã sửa thêm (việc BD): bản app cũ sau "tải lại" còn ghi đè localStorage/IDB bằng dữ liệu cũ (sim nay vô hiệu hóa bản cũ); khóa chốt sổ khi tồn lệch hoặc không có gì để chốt không tính là lỗi; nháp thuốc chén cũng được dọn trước khi lắng.
 - Sim đã phân loại GIẢ LẬP (đã sửa trong sim): hộp sửa giao dịch mở sau lỗi chặn đồng bộ (đúng UI thật, sim nay bấm Hủy); form thuốc chén dùng chung nên hai lần lưu chồng nhau lấy theo ô nhập cuối (tiền đơn tính theo bản đã lưu).
 
