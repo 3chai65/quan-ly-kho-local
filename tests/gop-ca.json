@@ -939,6 +939,116 @@
    }
   },
   {
+   "name": "Đơn của máy này đã tới hub (mất phản hồi) rồi máy khác ghi xen, máy này sửa thêm ⇒ đơn không nhân đôi (so theo id), tồn đúng (việc AV)",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 13,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 2,
+      "price": 1000,
+      "total": 2000,
+      "cost": null
+     },
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 5,
+      "price": 1000,
+      "total": 5000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 7,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 2,
+      "price": 1000,
+      "total": 2000,
+      "cost": null
+     },
+     {
+      "id": "s2",
+      "date": "2026-11-20",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 1,
+      "price": 1000,
+      "total": 1000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 12,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "n1",
+     "s1",
+     "s2"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": []
+    }
+   }
+  },
+  {
    "name": "Hai máy đổi tên hai vị thành cùng một tên ⇒ vị của máy này thêm \" (2)\"",
    "B": {
     "products": [

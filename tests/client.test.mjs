@@ -67,7 +67,7 @@ globalThis.__test = {
   getDb: function(){ return db; },
   setDirty: function(v){ dirty = !!v; }, isPushing: function(){ return pushing; }, apiFetch: (typeof apiFetch === 'function' ? apiFetch : null),
   isDirty: function(){ return dirty; }, tsFromId: tsFromId, txStamp: txStamp, lastImport: lastImport, uid: uid,
-  setBase: function(v){ cloudBase = dec(v); },
+  setBase: function(v){ cloudBase = num(v); },
   getBase: function(){ return cloudBase; },
   setBootLocalAt: function(v){ bootLocalAt = v; }, pushPendingNow: (typeof pushPendingNow === 'function' ? pushPendingNow : null),
   saveLocal: (typeof saveLocal === 'function' ? saveLocal : null), readDirty: (typeof readDirty === 'function' ? readDirty : null), readBase: (typeof readBase === 'function' ? readBase : null),
@@ -784,6 +784,102 @@ test('2.40.7 Auditor: mở hộp sửa trong lúc đang tải bản hub để g�
   release(); await p;
   assert.deepEqual(Array.from(c.getDb().products, x => x.id), ['l']);
   assert.equal(c.getBase(), 10); assert.equal(c.isDirty(), true); assert.equal(c.hasSyncRetry(), true); assert.equal(puts, 1);
+});
+
+/* ===== 2.40.8 (việc AV): updatedAt là mili-giây 13 chữ số, KHÔNG đi qua dec() (làm tròn 12 chữ số: …891 → …890) ===== */
+test('2.40.8 AV: updatedAt tận cùng 1/9 qua sanitize/pullState giữ nguyên; PUT kế tiếp base đúng → 200, không 409', async () => {
+  const base = 1796009813891;                                   // số thật trong log hub 30/11: iPhone đọc ra …890 → 409 chín lần
+  for (const u of [base, base - 2, base + 8, base + 1, base - 1, 1796009813899]) {
+    const c = loadClient({});
+    assert.equal(c.sanitize({ products: [], transactions: [], prescriptions: [], updatedAt: u }, []).updatedAt, u, String(u));
+  }
+  const c0 = loadClient({});
+  const rx = c0.sanitize({ products: [{ id: 'A', name: 'A', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [{ id: 'R', name: 'R', items: [{ productId: 'A', grams: 1 }], total: 1, thang: 1, updatedAt: base }] }, []);
+  assert.equal(rx.prescriptions[0].updatedAt, base, 'updatedAt của đơn thuốc cũng giữ nguyên');
+  const hub = fakeHub(); hub.updatedAt = base; hub.log = [{ at: base, op: null }];
+  const ip = auDevice(hub);
+  await ip.c.pullState(false);
+  assert.equal(ip.c.getBase(), base, 'base = đúng số hub trả');
+  auWith(ip.c, [auProd('A', 'Vị A')]);
+  assert.equal(await ip.c.pushState(false, false), true);
+  assert.equal(hub.puts.length, 1, 'không 409 lặp');
+  assert.equal(ip.c.getBase(), hub.updatedAt);
+  await ip.c.pullState(false);
+  assert.equal(ip.c.getBase(), hub.updatedAt, 'GET sau đó cũng đúng số hub (hub chọn)');
+});
+
+/* Lần mở đầu tiên sau 2.40.8: bản máy còn "chưa gửi" do lỗi lệch 1 ms (người dùng thường đã nhập lại trên máy khác) → không gửi lại, không gộp. */
+function bootEnv(ls, extra = {}) {
+  const store = new Map(Object.entries(ls)), calls = [], toasts = [], blobs = [];
+  const { doc } = toastDoc(false);
+  doc.readyState = 'complete'; /* init chạy ngay khi nạp */
+  Object.defineProperty(doc.querySelector('#toastMsg'), 'textContent', { get() { return toasts[toasts.length - 1] || ''; }, set(v) { toasts.push(v); } });
+  const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  const c = loadClient({ document: doc, localStorage, Blob: class { constructor(p) { blobs.push(String(p[0])); } }, setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
+    fetch: async (u, o = {}) => { calls.push(o.method || 'GET'); return { status: 200, json: async () => ({ success: true, updatedAt: 99999999999999, data: {} }) }; }, ...extra });
+  return { c, store, calls, toasts, blobs };
+}
+const avTx = (id, oid) => ({ id, date: '2026-11-30', type: 'BAN', productId: 'A', qty: 1, price: 1000, total: 1000, cost: null, oid, oname: 'Tán Dd' });
+const avProd = [{ id: 'A', name: 'Vị A', stock: 5, costPrice: 1000 }];
+const tick = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
+test('2.40.8 AV: lần mở đầu sau nâng bản — bản máy dirty + base lệch hub → KHÔNG gửi lại/gộp, lấy bản hub, lưu file nháp, báo số đơn; lần sau bình thường', async () => {
+  const local = { moneyUnit: 'dong', products: avProd, transactions: [avTx('x1', 'D1'), avTx('x2', 'D1')], prescriptions: [], updatedAt: 1796009813890 };
+  const hub = { moneyUnit: 'dong', products: avProd, transactions: [], prescriptions: [], updatedAt: 1796009813891 };
+  const ls = { kho_db_local_v1: JSON.stringify(local), kho_db_dirty_v1: '1', kho_cloud_base_v1: '1796009813890' };
+  const a = bootEnv(ls, { __DB__: hub });
+  assert.equal(a.calls.filter(m => m === 'PUT').length, 0, 'không phát lại');
+  assert.deepEqual(Array.from(a.c.getDb().transactions), [], 'đơn kẹt không bị gộp vào bản hub');
+  assert.equal(a.c.isDirty(), false);
+  assert.equal(a.c.getBase(), 1796009813891);
+  assert.equal(a.store.get('kho_fix_upd_2408'), '1');
+  assert.equal(a.blobs.length, 1); assert.ok(a.blobs[0].includes('"x1"'), 'file nháp chứa đơn chưa gửi');
+  assert.ok(a.toasts.some(t => /1 đơn chưa gửi.*KHÔNG gửi lại/.test(t)), a.toasts.join('|'));
+  /* lần mở sau: cờ đã có → bản dirty hợp lệ đi đường cũ (gửi lên) */
+  const ls2 = { kho_db_local_v1: JSON.stringify(local), kho_db_dirty_v1: '1', kho_cloud_base_v1: '1796009813891', kho_fix_upd_2408: '1' };
+  const b = bootEnv(ls2, { __DB__: hub });
+  assert.equal(b.calls.filter(m => m === 'PUT').length, 1); assert.equal(b.blobs.length, 0);
+  /* ngoại tuyến (chưa có bản hub): giữ dữ liệu, chưa đặt cờ, chờ lần mở có mạng */
+  const off = async () => { throw new TypeError('Load failed'); };
+  const c = bootEnv({ kho_db_local_v1: JSON.stringify(local), kho_db_dirty_v1: '1', kho_cloud_base_v1: '1796009813890' }, { fetch: off });
+  await tick();
+  assert.equal(c.store.has('kho_fix_upd_2408'), false); assert.equal(c.c.isDirty(), true); assert.equal(c.blobs.length, 0);
+  assert.equal(c.c.getDb().transactions.length, 2, 'ngoại tuyến: giữ dữ liệu trên máy');
+  /* base khớp hub (đóng app trước khi PUT xong, không phải ca kẹt): gửi bình thường, không bỏ gì */
+  const m = bootEnv({ kho_db_local_v1: JSON.stringify(local), kho_db_dirty_v1: '1', kho_cloud_base_v1: '1796009813891' }, { __DB__: hub });
+  assert.equal(m.calls.filter(x => x === 'PUT').length, 1); assert.equal(m.blobs.length, 0); assert.equal(m.c.getDb().transactions.length, 2); assert.equal(m.store.get('kho_fix_upd_2408'), '1');
+  /* bản hub lớn (__NEED_FETCH__, không nhúng __DB__): tải hub rồi mới quyết; trong lúc chờ không PUT */
+  const getHub = calls => async (u, o = {}) => { calls.push(o.method || 'GET'); return { status: 200, json: async () => ({ success: true, updatedAt: 1796009813892, data: hub }) }; };
+  const big = []; const bg = bootEnv({ kho_db_local_v1: JSON.stringify(local), kho_db_dirty_v1: '1', kho_cloud_base_v1: '1796009813890' }, { __NEED_FETCH__: true, fetch: getHub(big) });
+  assert.equal(await bg.c.pushState(false, false), false, 'đang chờ quyết: chặn pushState');
+  await tick();
+  assert.equal(big.filter(x => x === 'PUT').length, 0, 'không phát lại bản kẹt');
+  assert.equal(bg.c.getDb().transactions.length, 0); assert.equal(bg.c.isDirty(), false); assert.equal(bg.blobs.length, 1); assert.equal(bg.store.get('kho_fix_upd_2408'), '1');
+  assert.ok(bg.toasts.some(t => /2? ?đơn|1 đơn/.test(t)), bg.toasts.join('|'));
+  const big2 = []; const bm = bootEnv({ kho_db_local_v1: JSON.stringify(local), kho_db_dirty_v1: '1', kho_cloud_base_v1: '1796009813891' }, { __NEED_FETCH__: true, fetch: getHub(big2) });
+  await tick();
+  assert.equal(big2.filter(x => x === 'PUT').length, 1, 'base khớp: gửi bình thường'); assert.equal(bm.blobs.length, 0);
+  /* máy sạch (không dirty): chỉ đặt cờ, không báo */
+  const d = bootEnv({ kho_db_local_v1: JSON.stringify(hub), kho_db_dirty_v1: '0', kho_cloud_base_v1: '1796009813891' }, { __DB__: hub });
+  assert.equal(d.store.get('kho_fix_upd_2408'), '1'); assert.equal(d.toasts.length, 0); assert.equal(d.blobs.length, 0);
+});
+
+test('2.40.8 AV chặn đơn trùng: PUT đã tới hub nhưng mất phản hồi, máy khác ghi xen, máy này còn sửa thêm → gộp theo id: đơn của mình không nhân đôi, tồn đúng', async () => {
+  const hub = fakeHub();
+  hub.state.products = [{ id: 'A', name: 'Vị A', stock: 10, costPrice: 1000 }];
+  const t = (id, type, q) => ({ id, date: '2026-11-30', type, productId: 'A', qty: q, price: 1000, total: q * 1000, cost: null, oid: 'D' + id, oname: 'Tán Dd' });
+  const ip = auDevice(hub), ta = auDevice(hub);
+  await ip.c.pullState(false); await ta.c.pullState(false);
+  ip.setLose(true);
+  const d = ip.c.getDb(); ip.c.setDb({ ...d, products: [{ ...d.products[0], stock: 8 }], transactions: [t('s1', 'BAN', 2)] });
+  await ip.c.pushState(false, false);                                     // tới hub (11), iPhone không biết
+  const e = ta.c.getDb(); ta.c.setDb({ ...e, products: [{ ...e.products[0], stock: 15 }], transactions: [t('n1', 'NHAP', 5)] });
+  assert.equal(await ta.c.pushState(false, false), true);                 // Tauri ghi xen (12): nhập 5 trên bản CŨ → 409 rồi gộp (có cả s1)
+  ip.setLose(false);
+  const d2 = ip.c.getDb(); ip.c.setDb({ ...d2, products: [{ ...d2.products[0], stock: 7 }], transactions: [...d2.transactions, t('s2', 'BAN', 1)] }); // iPhone bán thêm
+  assert.equal(await ip.c.pushState(false, false), true);
+  assert.deepEqual(hub.state.transactions.map(x => x.id).sort(), ['n1', 's1', 's2'], 'mỗi đơn đúng một lần');
+  assert.equal(hub.state.products[0].stock, 12, '10 − 2 + 5 − 1');
+  assert.ok(hub.puts.every(p => !p.force));
 });
 
 test('2.40.6 AU H3: quay lại app (visible/focus/online) còn thay đổi chưa gửi → gửi ngay, không chờ hẹn', async () => {

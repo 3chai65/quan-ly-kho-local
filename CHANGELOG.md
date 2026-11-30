@@ -5,6 +5,14 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.40.8] - 2026-11-30
+
+### Sửa (việc AV, GẤP: 409 lặp mãi do lệch updatedAt 1 ms)
+- Nguyên nhân gốc (KHÔNG phải hub có 2 nguồn updatedAt: hub chỉ có `source_updated_at`, GET/PUT/write_log trả cùng một số, đã có test): `sanitize()` ở client đọc `updatedAt` bằng `dec()`, hàm dọn nhiễu số kg làm tròn về 12 chữ số có nghĩa, nên số mili-giây 13 chữ số tận cùng 1 hoặc 9 bị làm tròn (…891 → …890). Máy tải bản hub (pullState/khởi động) lấy base lệch 1 ms → PUT nào cũng 409, bấm "tải lại" vẫn nhận lại số sai. Ca 30/11: hub …891, iPhone gửi base …890 chín lần. Mac không dính (ghi 200 với base …891). Đã có từ khi base lấy qua sanitize (ảnh hưởng ~20% lần ghi).
+- Sửa: `updatedAt` của db và của đơn thuốc đọc bằng `num()`, không qua `dec()`. Test đỏ trên 2.40.7: client (updatedAt tận cùng 1/9 qua sanitize/pullState rồi PUT → 200) và server (24 lần ghi liên tiếp phủ mọi chữ số cuối, số client gửi bị bỏ, GET = số hub chọn, client đọc đúng).
+- Lần mở ĐẦU TIÊN sau khi nâng bản (cờ `kho_fix_upd_2408`): máy còn thay đổi chưa gửi mà base lệch bản hub (ca kẹt do lỗi trên; base khớp hub thì gửi bình thường) → KHÔNG gửi lại, KHÔNG gộp (tránh đơn trùng vì người dùng thường đã nhập lại ở máy khác): lấy bản hub, tải file `kho-chua-gui-truoc-2.40.8-….json` + lưu IndexedDB khóa `unsent2408`, báo số đơn chưa có trên hub. Hub lớn (> 200 KB, không nhúng `__DB__`) hoặc chưa tải được: tải bản hub rồi mới quyết, trong lúc chờ chặn mọi PUT (dữ liệu vẫn lưu trên máy, thử lại mỗi 5 giây). Auditor Opus 1 vòng (3 mục nên sửa: hub lớn, base khớp, test server chập chờn → đã sửa).
+- Kiểm gộp AT không tạo đơn trùng khi đơn của máy này đã tới hub rồi máy khác ghi xen: gộp so theo id nên không nhân đôi, tồn đúng (thêm ca vào `tests/gop-ca.json`, 21 ca, và test hai máy).
+
 ## [2.40.7] - 2026-11-27
 
 ### Đổi (việc AT: tự gộp khi 409 thật, `docs/gop-xung-dot.md`)

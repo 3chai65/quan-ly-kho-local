@@ -1464,3 +1464,21 @@ test('2.40.4 P3-5: middleware lỗi: 5xx trả "Lỗi máy chủ" (không lộ e
   assert.match(src, /error: st >= 500 \? 'Lỗi máy chủ' : \(err\.message \|\| 'Yêu cầu không hợp lệ'\)/);
   assert.doesNotMatch(src, /error: err\.message \|\| 'Lỗi server'/);
 });
+
+test('server.js: 2.40.8 AV — updatedAt do hub quyết (bỏ qua số client gửi); PUT/GET/ghi trả CÙNG một số; qua sanitize của client vẫn nguyên; PUT kế tiếp với base đó → 200 (mọi chữ số cuối)', async () => {
+  const { sanitize } = loadClientStateFns();
+  let base = (await put(emptyState(), { 'X-Force': '1' })).body.updatedAt;
+  for (let i = 0; i < 24; i++) { // hub ghi liên tiếp: updatedAt tăng 1 ms/lần → đủ mọi chữ số cuối (…1, …9 từng bị dec() làm tròn)
+    const state = emptyState({ products: [{ id: 'AV' + i, name: 'Av ' + i, stock: 1, costPrice: 1 }], updatedAt: 5 }); // client gửi số khác hẳn
+    const r = await put(state, { 'X-Base-Updated': String(base) });
+    assert.equal(r.status, 200, 'lần ' + i + ' base ' + base + ': ' + JSON.stringify(r.body));
+    const u = r.body.updatedAt;
+    assert.notEqual(u, 5);
+    const g = await getState();
+    assert.equal(g.updatedAt, u, 'GET trả đúng số hub đã chọn');
+    assert.equal(sanitize(g, []).updatedAt, u, 'client đọc ra đúng số đó (không làm tròn)');
+    base = sanitize(g, []).updatedAt;
+  }
+  /* chữ số cuối do nhịp PUT quyết (không đảm bảo gặp 1/9): kiểm sanitize thẳng trên đủ 10 chữ số cuối */
+  for (let d = 0; d < 10; d++) { const u = 1796009813880 + d; assert.equal(sanitize({ products: [], transactions: [], prescriptions: [], updatedAt: u }, []).updatedAt, u, String(u)); }
+});

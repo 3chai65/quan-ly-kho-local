@@ -472,7 +472,7 @@ function isLegacyMoney(d){
 function sanitize(d, drops){
   var o = { products: [], transactions: [], prescriptions: [], updatedAt: 0, moneyUnit: 'dong' };
   if (!d || typeof d !== 'object') return o;
-  o.updatedAt = dec(d.updatedAt);
+  o.updatedAt = num(d.updatedAt); /* 2.40.8: mili-giây 13 chữ số, KHÔNG qua dec() (làm tròn 12 chữ số: …891 → …890 → 409 lặp mãi) */
   if (Array.isArray(d.products)) {
     var seenPid = Object.create(null), seenPname = Object.create(null);
     d.products.forEach(function(p){
@@ -598,7 +598,7 @@ function sanitize(d, drops){
         items: items,
         total: money(rtotal),
         thang: Math.max(1, Math.round(rthang)),
-        updatedAt: dec(r.updatedAt)
+        updatedAt: num(r.updatedAt) /* 2.40.8: như updatedAt của db, không qua dec() */
       });
     });
   }
@@ -3923,7 +3923,7 @@ function sendStateBody(headers, body){
   });
 }
 function pushState(manual, force, selfTry){
-  if (pushing || conflictOpen) return Promise.resolve(false);
+  if (pushing || conflictOpen || fixPending) return Promise.resolve(false);
   if (serverRejected && !force) {
     noteSyncFailure('Bản trên máy chủ có dòng không hợp lệ nên chưa gửi thay đổi lên (tránh xóa dữ liệu trên máy chủ). Thay đổi vẫn giữ trên máy; hãy xuất sao lưu, báo người quản trị và tải lại trang sau khi đã sửa.', false, false);
     return Promise.resolve(false);
@@ -5095,6 +5095,37 @@ function initTabs(){
   if (sb) { sb.open = true; activate('retailBox'); }
 }
 
+/* 2.40.8 (việc AV): trước bản này sanitize làm tròn updatedAt (…891 → …890) nên máy dính 409 lặp mãi và giữ thay đổi "chưa gửi" mà người dùng thường đã nhập lại bằng tay trên máy khác. Lần mở ĐẦU TIÊN sau khi nâng bản (cờ FIX_UPD_KEY chưa có) mà bản máy còn dirty và đã có bản hub: KHÔNG gộp, KHÔNG gửi lại (tránh đơn trùng); lấy bản hub, lưu bản chưa gửi thành file nháp + IndexedDB khóa 'unsent2408', báo số đơn chưa có trên hub. */
+var FIX_UPD_KEY = 'kho_fix_upd_2408';
+function rescueStuck(stuck, hub){
+  var have = Object.create(null), ord = Object.create(null), n = 0;
+  hub.transactions.forEach(function(t){ have[t.id] = 1; });
+  stuck.transactions.forEach(function(t){ var k = t.oid || t.id; if (!have[t.id] && !ord[k]) { ord[k] = 1; n++; } });
+  var keep = db, ok = false;
+  db = stuck;
+  try { ok = downloadBackup(false, 'kho-chua-gui-truoc-2.40.8-' + backupStamp() + '.json', true); } catch (e) {}
+  db = keep;
+  try { if (idbMode && idbHandle) idbTx('readwrite', function(st){ st.put(JSON.stringify(stuck), 'unsent2408'); }).catch(function(){}); } catch (e) {}
+  toast('Bản cũ bị lỗi đồng bộ (lệch 1 ms) còn ' + (n ? n + ' đơn' : 'thay đổi') + ' chưa gửi: KHÔNG gửi lại để tránh trùng đơn, đã lấy bản máy chủ' + (ok ? ' (file kho-chua-gui-truoc-2.40.8-… nếu trình duyệt cho tải)' : '') + '. Kiểm tra rồi nhập lại nếu thiếu.', 'error');
+}
+/* Bản hub lớn (> MAX_INLINE) không nhúng __DB__: máy còn dirty phải tải bản hub rồi mới quyết (chặn pushState tới lúc đó). */
+var fixPending = false;
+function resolveStuckFix(){
+  if (!fixPending) return Promise.resolve(false);
+  var retry = function(){ if (!authLost) setTimeout(resolveStuckFix, 5000); return false; };
+  return fetchServer('fix').then(function(H){
+    if (!H) return retry();
+    fixPending = false;
+    try { localStorage.setItem(FIX_UPD_KEY, '1'); } catch (e) {}
+    if (!dirty || num(H.updatedAt) === num(cloudBase)) return pushState(false); /* base khớp hub: không phải ca kẹt */
+    var stuck = db;
+    db = H; cloudBase = num(H.updatedAt); setBaseSnap(JSON.stringify(H), cloudBase);
+    dirty = false; dirtySince = 0; lastFresh = Date.now();
+    saveLocal(); renderAll();
+    rescueStuck(stuck, H);
+    return true;
+  }, retry);
+}
 function init(boot){
   var rchk = window.__DB__ ? checkServerData(window.__DB__, 'init') : null; /* Z.2: dữ liệu nhúng sẵn cũng không được áp nếu sanitize phải bỏ dòng */
   var remote = rchk && rchk.ok ? rchk.state : null;
@@ -5103,6 +5134,14 @@ function init(boot){
   var local = boot.local;
   var wasDirty = boot.wasDirty;
   var savedBase = boot.savedBase;
+  var fixDone = false, stuck = null, fixWait = false;
+  try { fixDone = localStorage.getItem(FIX_UPD_KEY) === '1'; } catch (e) { fixDone = true; }
+  if (!fixDone && local && wasDirty) {
+    if (!remote) fixWait = true; /* chưa có bản hub nhúng: tải rồi mới quyết */
+    else if (savedBase !== num(remote.updatedAt)) { stuck = local; local = null; wasDirty = false; } /* base khớp hub thì không phải ca kẹt: gửi bình thường */
+  }
+  if (!fixDone && !fixWait) { try { localStorage.setItem(FIX_UPD_KEY, '1'); } catch (e) {} }
+  fixPending = fixWait;
 
   if (local && wasDirty) {
     /* Có thay đổi chưa gửi: giữ bản local và đẩy lên máy chủ. */
@@ -5145,8 +5184,11 @@ function init(boot){
   renderSyncBadge();
   renderReloadBtn();
   if (legacyRejected) { legacyRejected = false; toast(LEGACY_MONEY_MSG, 'error'); }
+  if (stuck) rescueStuck(stuck, db);
 
-  if (dirty) {
+  if (fixWait) {
+    resolveStuckFix();
+  } else if (dirty) {
     /* Đẩy bản local chưa gửi lên trước; server trả 409 nếu máy khác đã sửa. */
     pushState(false);
   } else if (window.__NEED_FETCH__ || !remote) {
