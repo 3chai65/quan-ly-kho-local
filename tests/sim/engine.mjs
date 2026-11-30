@@ -62,9 +62,10 @@ export async function startHub({ srcDir = ROOT, today = '2027-02-10' } = {}) {
 /* ---------- Mã client (có thể đột biến) ---------- */
 const EXPORTS = `
 globalThis.__sim = {
+  getToasts: function(){ return globalThis.__toasts || []; },
   getDb: function(){ return db; }, setDb: function(v){ db = v; }, getBase: function(){ return cloudBase; }, isDirty: function(){ return dirty; },
   pushState: pushState, pullState: pullState, autoRefresh: autoRefresh, freshThen: freshThen, pushPendingNow: pushPendingNow,
-  saveRetail: saveRetail, saveNhap: saveNhap, saveRemedy: saveRemedy, delTx: delTx,
+  saveRetail: saveRetail, saveNhap: saveNhap, saveRemedy: saveRemedy, delTx: delTx, openTxEdit: openTxEdit, saveTxEdit: saveTxEdit, saveEdit: saveEdit, delProduct: delProduct,
   setRetailItems: function(v){ retailItems = v; }, getRetailItems: function(){ return retailItems; },
   setNhapList: function(v){ nhapList = v; }, getNhapList: function(){ return nhapList; },
   setRemedyItems: function(v){ remedyItems = v; }, getRemedyItems: function(){ return remedyItems; },
@@ -82,6 +83,8 @@ async function appSource() {
 async function buildCode(mutate) {
   let js = (await appSource()).replace(/%%BOOT%%/g, 'null').replace(/%%NEEDFETCH%%/g, 'false');
   if (mutate) js = mutate(js);
+  if (!js.includes('function toast(msg, kind){')) throw new Error('không thấy toast()');
+  js = js.replace('function toast(msg, kind){', () => 'function toast(msg, kind){ (globalThis.__toasts = globalThis.__toasts || []).push(String(msg));');
   const end = js.lastIndexOf('})();');
   if (end === -1) throw new Error('không tìm thấy điểm kết thúc IIFE');
   return js.slice(0, end) + EXPORTS;
@@ -103,16 +106,16 @@ export class Sim {
   constructor(hub, { seed = 1, mutate = null, machines = 2 } = {}) {
     this.hub = hub; this.rand = rng(seed); this.mutate = mutate; this.nMachines = machines;
     this.t0 = Date.parse('2027-02-01T05:00:00Z'); this.t = this.t0; this.queue = []; this.seq = 0; this.violations = []; this.log = [];
-    this.hubMax = 0; this.writeSeen = new Set(); this.conflicts409 = 0; this.expect = new Map(); this.removed = new Set(); this.forceSeen = 0; this.machines = [];
+    this.hubMax = 0; this.writeSeen = new Set(); this.rxGrand = new Map(); this.edited = new Set(); this.conflicts409 = 0; this.expect = new Map(); this.removed = new Set(); this.forceSeen = 0; this.machines = [];
   }
   note(msg) { this.log.push(msg); }
   bad(code, msg) { this.violations.push({ code, msg }); }
 
   /* kịch bản mới: đặt lại hub (2 vị, tồn đầu 10 kg mỗi vị bằng dòng nhập) và dựng máy ảo */
   async init() {
-    const mkP = (id, name) => ({ id, name, stock: 10, costPrice: 1000 });
+    const mkP = (id, name, stock = 10) => ({ id, name, stock, costPrice: 1000 });
     const mkT = (id, pid) => ({ id, date: '2026-11-01', type: 'NHAP', productId: pid, qty: 10, price: 1000, total: 10000, cost: null, ts: 1793000000000 });
-    await this.hub.reset({ products: [mkP('PA', 'Vị A'), mkP('PB', 'Vị B')], transactions: [mkT('T0A', 'PA'), mkT('T0B', 'PB')], prescriptions: [] });
+    await this.hub.reset({ products: [mkP('PA', 'Vị A'), mkP('PB', 'Vị B'), mkP('PC', 'Vị C', 0)], transactions: [mkT('T0A', 'PA'), mkT('T0B', 'PB')], prescriptions: [] });
     this.hubMax = (await this.hub.state()).updatedAt;
     for (let i = 0; i < this.nMachines; i++) this.machines.push(new Machine(this, 'M' + (i + 1)));
     for (const m of this.machines) await m.boot();
@@ -187,7 +190,7 @@ export class Machine {
   fire(ev) { for (const h of [...(this.handlers[ev] || []), ...(this.handlers['w:' + ev] || [])]) { try { h({}); } catch (e) { /* bỏ qua */ } } }
   async boot() {
     const sim = this.sim, self = this;
-    this.timers = []; this.handlers = {}; this.bootN++; this.els = { '#closeOut': makeEl(), '#closeConfirm': makeEl() }; this.promptAnswer = null;
+    this.timers = []; this.handlers = {}; this.bootN++; this.els = {}; for (const k of ['#closeOut', '#closeConfirm', '#remedyThang', '#remedyUnitPrice', '#remedyName', '#editId', '#editName', '#editPrice', '#txEditName', '#txEditQty', '#txEditPrice']) this.els[k] = makeEl(); this.promptAnswer = null;
     const hs = await sim.hub.state();
     const code = await buildCode(sim.mutate);
     const store = this.ls, idb = this.idb;
@@ -276,7 +279,9 @@ export async function checkInvariants(sim, { settled = true, solo = false } = {}
   for (const [id, n] of Object.entries(cnt)) if (n > 1) v.push({ code: 'I2', msg: 'giao dịch ' + id + ' xuất hiện ' + n + ' lần trên hub' });
   if (settled) {
     for (const [id, who] of sim.expect) if (!sim.removed.has(id) && !cnt[id]) v.push({ code: 'I2', msg: 'giao dịch ' + id + ' (' + who + ') mất trên hub' });
-    for (const id of sim.removed) if (cnt[id]) v.push({ code: 'I2', msg: 'giao dịch đã xóa ' + id + ' hiện lại trên hub' });
+    /* 2.41.3: lệnh xóa/giảm phiếu nhập bị gộp từ chối (toast "không xóa/sửa được vì máy khác đã bán") thì phiếu được phép hiện lại */
+    const refused = sim.machines.some(m => m.api.getToasts().some(x => /không xóa[/]sửa được vì máy khác đã bán/.test(x)));
+    for (const id of sim.removed) if (cnt[id] && !refused && !sim.edited.has(id)) /* xóa ↔ sửa: giữ dòng đã sửa (thiết kế) */ v.push({ code: 'I2', msg: 'giao dịch đã xóa ' + id + ' hiện lại trên hub' });
     for (const m of sim.machines) {
       const a = m.api, d = a.getDb();
       if (a.isDirty()) v.push({ code: 'I3', msg: m.name + ' vẫn còn thay đổi chưa gửi sau khi lắng' });
@@ -287,11 +292,16 @@ export async function checkInvariants(sim, { settled = true, solo = false } = {}
       if (st(d) !== st(hs)) v.push({ code: 'I3', msg: m.name + ' không hội tụ: tồn khác hub' });
     }
   }
+  { /* I7: Σ tiền dòng = tiền khách trả của đơn thuốc; I10: giao dịch không trỏ vào vị đã xóa */
+    const sumO = {}; for (const t of hs.transactions) if (t.oid) sumO[t.oid] = (sumO[t.oid] || 0) + Number(t.total);
+    for (const [oid, g] of sim.rxGrand) if (sumO[oid] != null && sumO[oid] !== g) v.push({ code: 'I7', msg: 'đơn thuốc ' + oid + ': Σ tiền dòng ' + sumO[oid] + ' ≠ tiền đơn ' + g });
+    const pid = new Set(hs.products.map(p => p.id)); for (const t of hs.transactions) if (!pid.has(t.productId)) v.push({ code: 'I10', msg: 'giao dịch ' + t.id + ' trỏ vào vị đã xóa ' + t.productId });
+  }
   for (const t of hs.transactions) for (const k of ['price', 'total', 'cost']) if (t[k] != null && !isInt(Number(t[k]))) v.push({ code: 'I7', msg: 'tiền không nguyên đồng: ' + t.id + '.' + k + '=' + t[k] });
   for (const m of sim.machines) {
     const want = m.draftExpect;
     if (want != null && m.api.getRetailItems().length !== want) v.push({ code: 'I5', msg: m.name + ' mất đơn đang soạn (' + m.api.getRetailItems().length + '/' + want + ')' });
-    if (solo) for (const c of m.confirms) if (!/^Xóa /.test(c)) v.push({ code: 'I9', msg: m.name + ' hỏi hộp xác nhận khi chỉ một máy thao tác: ' + c.slice(0, 60) });
+    if (solo) for (const c of m.confirms) if (!/^(Xóa |Chốt sổ)/.test(c)) v.push({ code: 'I9', msg: m.name + ' hỏi hộp xác nhận khi chỉ một máy thao tác: ' + c.slice(0, 60) });
   }
   return [...sim.violations, ...v];
 }

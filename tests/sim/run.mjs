@@ -7,7 +7,7 @@ import { runScenario, randomSteps, exhaustive, shrink } from './ops.mjs';
  * Trả { count, ms, failures: [{ phase, seed, steps, violations }] } (steps đã thu gọn).
  */
 export async function runAll(opts = {}) {
-  const { n = 200, seed0 = 1, exhaustiveOps = 3, closeEvery = 10, mutate = null, srcDir, stopAtFirst = false, maxFailures = 5, len = 10, del = true, onProgress } = opts;
+  const { n = 200, seed0 = 1, exhaustiveOps = 3, closeEvery = 10, mutate = null, srcDir, stopAtFirst = false, maxFailures = 5, len = 10, del = true, ext = false, onProgress } = opts;
   const hub = await startHub({ srcDir });
   const t0 = Date.now(), failures = [];
   let count = 0;
@@ -28,10 +28,11 @@ export async function runAll(opts = {}) {
     }
     for (let i = 0; i < n; i++) {
       const seed = seed0 + i;
-      const steps = randomSteps(seed, { n: len, del });
       const withClose = closeEvery > 0 && i % closeEvery === 0;
+      const machines = withClose ? 3 : 2; /* ca chốt sổ: 3 máy */
+      const steps = randomSteps(seed, { n: len, del, machines, ext });
       count++;
-      const o = { ...base, seed, closeAtEnd: withClose };
+      const o = { ...base, seed, machines, closeAtEnd: withClose };
       const r = await runScenario(hub, steps, o);
       if (!r.ok) { await fail('random', seed, steps, r, o); if (stopAtFirst || failures.length >= maxFailures) break; }
       if (onProgress && i % 500 === 499) onProgress(i + 1, failures.length);

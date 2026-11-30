@@ -5,6 +5,12 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.3] - 2026-11-30
+
+### Sửa (việc BC)
+- Gộp 409 (B/H/L): xóa hoặc giảm SL phiếu nhập mà bên kia đã bán làm tồn âm thì KHÔNG áp lệnh đó, giữ phiếu nhập (cùng vị, hòa SL ưu tiên bản hub), toast báo. Chỉ khi có bản gốc B. Phản ví dụ I1 của bộ giả lập (việc BA).
+- Bộ giả lập mở rộng (thuốc chén, sửa giao dịch, sửa/xóa vị, 3 máy khi chốt sổ, I7 Σ tiền dòng, I10 vị mồ côi): chạy bằng --ext, còn phản ví dụ chưa sửa.
+
 ## [2.41.2] - 2026-11-30
 
 ### Sửa (việc BB: Safari/WebKit, không đổi Tauri)

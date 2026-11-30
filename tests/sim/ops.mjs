@@ -42,6 +42,33 @@ export async function doOp(sim, op) {
       track(sim, m, 'del', () => a.delTx(t.id));
       break;
     }
+    case 'rx': { /* thuốc chén: lưu/bán một đơn (mỗi vị 50 g/thang) */
+      const pids = op.pids || ['PA'], thang = op.thang || 1, unit = op.unit || 5;
+      for (const pid of pids) { const p = a.findProduct(pid); if (!p || Math.floor(p.stock * 1000) < 50 * thang) return false; }
+      a.setRemedyItems(pids.map(pid => ({ productId: pid, grams: 50 })));
+      m.els['#remedyThang'].value = String(thang); m.els['#remedyUnitPrice'].value = String(unit); m.els['#remedyName'].value = 'Đơn thử';
+      a.freshThen(() => {
+        const seen = new Set(a.getDb().transactions.map(t => t.id));
+        track(sim, m, 'rx', () => { a.saveRemedy(); a.setRemedyItems([]); });
+        for (const t of a.getDb().transactions) if (!seen.has(t.id) && t.oid) sim.rxGrand.set(t.oid, thang * unit * 1000);
+      });
+      break;
+    }
+    case 'edit': { /* sửa giao dịch (SL) bằng hộp sửa thật: openTxEdit → saveTxEdit */
+      const txs = a.getDb().transactions.filter(t => !t.open);
+      if (!txs.length) return false;
+      const t = txs[(op.i || 0) % txs.length];
+      a.openTxEdit(t.id); sim.edited.add(t.id);
+      m.els['#txEditQty'].value = String(t.rx ? 60 : (op.q || 1));
+      track(sim, m, 'edit', () => a.saveTxEdit());
+      break;
+    }
+    case 'pedit': { /* sửa tên + giá nhập một vị */
+      m.els['#editId'].value = op.pid || 'PA'; m.els['#editName'].value = op.name || ('Vị ' + (op.pid || 'PA') + ' ' + (op.n || 1)); m.els['#editPrice'].value = String(op.price || 1.2);
+      a.saveEdit();
+      break;
+    }
+    case 'pdel': a.delProduct(op.pid || 'PC'); break; /* PA/PB đã dùng → bị chặn; PC trống → xóa được */
     case 'draft': {
       if (a.getRetailItems().length) return false;
       a.setRetailItems([{ pid: 'PB', kg: 1, amount: 1500 }]);
@@ -51,7 +78,7 @@ export async function doOp(sim, op) {
     case 'focus': m.fire('focus'); break;
     case 'hide': m.fire('visibilitychange'); break;
     case 'reload': m.draftExpect = null; /* app hỏi xác nhận trước khi mất đơn nháp (draftOk) */ await m.reload(); break;
-    case 'wait': await sim.advance(op.ms || 20000); break;
+    case 'wait': await sim.advance(op.ms == null ? 20000 : op.ms); break;
     default: throw new Error('op lạ ' + op.k);
   }
   await tick(4);
@@ -111,7 +138,7 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
       if (s.a === 'op') await doOp(sim, s);
       else if (s.a === 'deliver') { const p = sim.pending(); if (p.length) await sim.deliver(p[s.idx % p.length], s.mode || 'ok'); }
       else if (s.a === 'deliverAll') await sim.deliverAll(s.mode || 'ok');
-      else if (s.a === 'wait') await sim.advance(s.ms || 20000);
+      else if (s.a === 'wait') await sim.advance(s.ms == null ? 20000 : s.ms);
       else if (s.a === 'settle') await sim.settle();
       await tick(2);
     }
@@ -132,7 +159,7 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
 }
 
 /* ---------- ngẫu nhiên ---------- */
-export function randomSteps(seed, { n = 10, machines = 2, del = true } = {}) {
+export function randomSteps(seed, { n = 10, machines = 2, del = true, ext = false } = {}) {
   const sim = { rand: null };
   // dùng PRNG riêng, độc lập engine
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -141,25 +168,30 @@ export function randomSteps(seed, { n = 10, machines = 2, del = true } = {}) {
   const steps = [];
   for (let i = 0; i < n; i++) {
     const r = rnd(), m = Math.floor(rnd() * machines);
-    if (r < 0.28) steps.push({ a: 'op', m, k: 'nhap', pid: pick(PIDS), qty: 1 + Math.floor(rnd() * 3) });
-    else if (r < 0.50) steps.push({ a: 'op', m, k: 'ban', pid: pick(PIDS), qty: 1 + Math.floor(rnd() * 2) });
-    else if (r < 0.56) { const i = Math.floor(rnd() * 5); if (del) steps.push({ a: 'op', m, k: 'del', i }); }
-    else if (r < 0.62) steps.push({ a: 'op', m, k: 'draft' });
+    if (r < 0.20) steps.push({ a: 'op', m, k: 'nhap', pid: pick(PIDS), qty: 1 + Math.floor(rnd() * 3) });
+    else if (r < 0.37) steps.push({ a: 'op', m, k: 'ban', pid: pick(PIDS), qty: 1 + Math.floor(rnd() * 2) });
+    else if (r < 0.45) steps.push({ a: 'op', m, k: 'rx', pids: rnd() < 0.5 ? ['PA'] : ['PA', 'PB'], thang: 1 + Math.floor(rnd() * 2), unit: pick([4, 5, 7]) });
+    else if (r < 0.50) { const i = Math.floor(rnd() * 5); if (del) steps.push({ a: 'op', m, k: 'del', i }); }
+    else if (r < 0.55) steps.push({ a: 'op', m, k: 'edit', i: Math.floor(rnd() * 5), q: 1 + Math.floor(rnd() * 3) });
+    else if (r < 0.58) steps.push({ a: 'op', m, k: 'pedit', pid: pick(['PA', 'PB', 'PC']), n: 1 + Math.floor(rnd() * 3), price: pick([1.1, 1.2, 1.5]) });
+    else if (r < 0.60) steps.push({ a: 'op', m, k: 'pdel', pid: pick(['PA', 'PC', 'PC']) });
+    else if (r < 0.64) steps.push({ a: 'op', m, k: 'draft' });
     else if (r < 0.68) steps.push({ a: 'op', m, k: 'focus' });
     else if (r < 0.72) steps.push({ a: 'op', m, k: 'reload' });
-    else if (r < 0.78) steps.push({ a: 'wait', ms: pick([0, 500, 4000, 16000, 70000]) });
+    else if (r < 0.78) steps.push({ a: 'wait', ms: pick([0, 0, 500, 4000, 16000, 70000]) });
     else steps.push({ a: 'deliver', idx: Math.floor(rnd() * 4), mode: pick(['ok', 'ok', 'ok', 'ok', 'drop', 'lose']) });
   }
-  return steps;
+  /* ext=false: bộ cơ bản (nhập/bán/xóa/gõ dở/mạng); ext=true thêm thuốc chén, sửa giao dịch, sửa/xóa vị (còn nhiều phản ví dụ chưa phân loại, xem báo cáo BC) */
+  return ext ? steps : steps.map(x => (x.a === 'op' && ['rx', 'edit', 'pedit', 'pdel'].includes(x.k) ? { a: 'op', m: x.m, k: 'ban', pid: 'PB', qty: 1 } : x));
 }
 void Sim;
 
 /* ---------- vét cạn: 2 máy × ≤ L thao tác, mỗi thao tác một chế độ mạng ---------- */
-const KINDS = [{ k: 'nhap', pid: 'PA', qty: 2 }, { k: 'ban', pid: 'PA', qty: 1 }];
+const KINDS = [{ k: 'nhap', pid: 'PA', qty: 2 }, { k: 'ban', pid: 'PA', qty: 1 }, { k: 'del', i: 0 }];
 const MODES = ['ok', 'drop', 'later']; /* later: giao sau thao tác kế tiếp (đảo thứ tự/trễ) */
-export function* exhaustive(maxOps = 3) {
+export function* exhaustive(maxOps = 3, kinds = KINDS) {
   const cells = [];
-  for (let m = 0; m < 2; m++) for (const k of KINDS) cells.push({ m, ...k });
+  for (let m = 0; m < 2; m++) for (const k of kinds) cells.push({ m, ...k });
   const seqs = [[]];
   for (let L = 1; L <= maxOps; L++) {
     const next = [];

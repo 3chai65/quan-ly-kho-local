@@ -2006,6 +2006,423 @@
      "clamped": []
     }
    }
+  },
+  {
+   "name": "2.41.3 I1: máy này XÓA phiếu nhập, máy khác đã bán 1 ⇒ không áp lệnh xóa: giữ phiếu nhập, tồn 9 (không âm)",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 9,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-21",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 1,
+      "price": 1500,
+      "total": 1500,
+      "cost": 1000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 9,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: máy khác XÓA phiếu nhập, máy này bán 1 ⇒ phiếu nhập được giữ lại, tồn 9",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 9,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-21",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 1,
+      "price": 1500,
+      "total": 1500,
+      "cost": 1000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 9,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: sửa GIẢM SL phiếu nhập 10→5 ở máy này, máy khác đã bán 7 ⇒ giữ SL 10, tồn 3",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 3,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     },
+     {
+      "id": "b1",
+      "date": "2026-11-21",
+      "type": "BAN",
+      "productId": "A",
+      "qty": 7,
+      "price": 1500,
+      "total": 10500,
+      "cost": 7000
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 5,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 5,
+      "price": 1000,
+      "total": 5000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 3,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [
+     "b1",
+     "n1"
+    ],
+    "tx": {
+     "n1": {
+      "qty": 10
+     }
+    },
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": [],
+     "refused": [
+      {
+       "name": "Vị A",
+       "date": "2026-11-20"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "2.41.3 I1: xóa phiếu nhập khi máy khác chưa bán gì (hoặc bán vẫn đủ tồn) ⇒ áp lệnh xóa như thường",
+   "B": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "H": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 10,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [
+     {
+      "id": "n1",
+      "date": "2026-11-20",
+      "type": "NHAP",
+      "productId": "A",
+      "qty": 10,
+      "price": 1000,
+      "total": 10000,
+      "cost": null
+     }
+    ],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "L": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "transactions": [],
+    "prescriptions": [],
+    "updatedAt": 1,
+    "moneyUnit": "dong"
+   },
+   "expect": {
+    "products": [
+     {
+      "id": "A",
+      "name": "Vị A",
+      "stock": 0,
+      "costPrice": 1000
+     }
+    ],
+    "txIds": [],
+    "report": {
+     "conflicts": 0,
+     "kept": 0,
+     "dropped": 0,
+     "closedDropped": 0,
+     "renamed": 0,
+     "clamped": []
+    }
+   }
   }
  ]
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ROOT } from '../tests/sim/engine.mjs';
 
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : (a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[i + 1]); };
-const opts = { n: Number(arg('n', 500)), seed0: Number(arg('seed', 1)), exhaustiveOps: Number(arg('exhaustive', 2)), closeEvery: Number(arg('close', 10)), len: Number(arg('len', 10)), del: !arg('nodel', false), maxFailures: Number(arg('max', 5)) };
+const opts = { n: Number(arg('n', 500)), seed0: Number(arg('seed', 1)), exhaustiveOps: Number(arg('exhaustive', 2)), closeEvery: Number(arg('close', 10)), len: Number(arg('len', 10)), del: !arg('nodel', false), ext: !!arg('ext', false), maxFailures: Number(arg('max', 5)) };
 const which = arg('mutant', null);
 
 async function one(m) {

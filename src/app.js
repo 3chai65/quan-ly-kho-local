@@ -3744,21 +3744,45 @@ function mergeState(B, H, L, ask){
   txs.forEach(function(t){ need(t.productId); });
   rxs.forEach(function(x){ x.items.forEach(function(it){ need(it.productId); }); });
   /* Tồn */
-  var corr = Object.create(null), add = function(pid, v){ corr[pid] = (corr[pid] || 0) + v; };
-  var mT = idx(txs);
-  if (B) {
-    ids(H.transactions, L.transactions, B.transactions).forEach(function(id){
-      [[mT[id], 1], [hT[id], -1], [lT[id], -1], [bT[id], 1]].forEach(function(p){ if (p[0]) add(p[0].productId, p[1] * txEff(p[0])); });
-    });
-  } else {
-    L.transactions.forEach(function(t){ if (!hT[t.id] && mT[t.id] && hP[t.productId]) add(t.productId, txEff(t)); });
-  }
-  var st = function(p){ return p ? num(p.stock) : 0; };
-  prods = prods.map(function(p0){
-    var id = p0.id, p = { id: id, name: p0.name, stock: 0, costPrice: num(p0.costPrice) }, s;
+  var corr, mT, st = function(p){ return p ? num(p.stock) : 0; };
+  var calc = function(){
+    corr = Object.create(null); mT = idx(txs);
+    var add = function(pid, v){ corr[pid] = (corr[pid] || 0) + v; };
+    if (B) {
+      ids(H.transactions, L.transactions, B.transactions).forEach(function(id){
+        [[mT[id], 1], [hT[id], -1], [lT[id], -1], [bT[id], 1]].forEach(function(p){ if (p[0]) add(p[0].productId, p[1] * txEff(p[0])); });
+      });
+    } else {
+      L.transactions.forEach(function(t){ if (!hT[t.id] && mT[t.id] && hP[t.productId]) add(t.productId, txEff(t)); });
+    }
+  };
+  var stockOf = function(id){
+    var s;
     if (B) s = st(hP[id]) + st(lP[id]) - st(bP[id]) + (corr[id] || 0); /* bên đã xóa vị: tồn 0 (delProduct chỉ cho xóa khi tồn = 0, dòng đã xóa trước đó nằm trong corr) */
     else s = (hP[id] ? st(hP[id]) : st(lP[id])) + (corr[id] || 0);
-    s = dec(s);
+    return dec(s);
+  };
+  calc();
+  /* 2.41.3: xóa / sửa giảm phiếu nhập (ở bên nào) mà bên kia đã bán làm tồn âm → KHÔNG áp lệnh đó: giữ phiếu nhập như trước lệnh (bản lớn nhất trong B/H/L). Chỉ phiếu có trong B, không trước mốc sổ đã chốt. */
+  if (B) for (var guardN = 0; guardN < 100; guardN++) {
+    var neg = prods.filter(function(p0){ return stockOf(p0.id) < 0; });
+    var fixed = false;
+    for (var gi = 0; gi < neg.length && !fixed; gi++) {
+      for (var gj = 0; gj < B.transactions.length && !fixed; gj++) {
+        var bt = B.transactions[gj], mt = mT[bt.id];
+        if (bt.type !== 'NHAP' || bt.productId !== neg[gi].id || bt.open || (cut && String(bt.date) < cut)) continue;
+        if (mt && num(mt.qty) >= num(bt.qty)) continue;
+        var best = [hT[bt.id], lT[bt.id], bt].reduce(function(a, x){ return x && x.productId === bt.productId && (!a || num(x.qty) > num(a.qty)) ? x : a; }, null); /* cùng vị; hòa SL thì ưu tiên bản hub (giữ sửa giá), rồi máy này, rồi B */
+        if (!best || (mt && num(best.qty) <= num(mt.qty))) continue;
+        txs = txs.filter(function(t){ return t.id !== bt.id; }); txs.push(best);
+        (r.refused = r.refused || []).push({ name: neg[gi].name, date: bt.date });
+        calc(); fixed = true;
+      }
+    }
+    if (!fixed) break;
+  }
+  prods = prods.map(function(p0){
+    var id = p0.id, p = { id: id, name: p0.name, stock: 0, costPrice: num(p0.costPrice) }, s = stockOf(id);
     if (s < 0) { r.clamped.push(p.name); s = 0; }
     p.stock = s;
     if (p0.costFix) {
@@ -3845,6 +3869,7 @@ function mergeConflict(manual){
     if (r.closedDropped) notes.push(r.closedDropped + ' dòng trước mốc sổ đã chốt: theo bản máy chủ (file nháp đã tải)');
     if (r.dropped) notes.push(r.dropped + ' thay đổi của máy này không gộp được (thiếu bản gốc): đã bỏ');
     if (r.renamed) notes.push(r.renamed + ' tên trùng: đã thêm (2)');
+    if (r.refused) r.refused.slice(0, 3).forEach(function(x){ notes.push('Phiếu nhập ' + x.name + ' ' + dateVN(x.date) + ' không xóa/sửa được vì máy khác đã bán, kiểm lại'); });
     if (r.clamped.length) notes.push('tồn âm sau gộp đặt về 0: ' + r.clamped.slice(0, 3).join(', ') + ' — hãy đối soát');
     toast('Đã gộp với thay đổi từ máy khác' + (notes.length ? ': ' + notes.join('; ') : ''), notes.length ? 'error' : undefined);
     conflictOpen = false;
