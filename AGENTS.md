@@ -5,5 +5,5 @@
 - Mỗi lần được yêu cầu phải soi lại từ đầu trên HEAD hiện tại, không trả lại báo cáo cũ; ghi rõ hash đã soi (`git rev-parse --short HEAD`).
 
 ## File phát sinh (luật chung)
-- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp, số đo, script dùng một lần, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:quan-ly-kho-tamYYYY-MM ; Mac ~/kho-tam/YYYY-MM/ . Tên file kèm ngày. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
-- Không xóa/sửa thư mục tạm của tháng khác (dọn do Người dùng quyết). Báo cáo: dán vào chat hoặc ghi vào thư mục tạm tháng hiện tại và nêu đường dẫn.
+- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp, số đo, script dùng một lần, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (phẳng, không chia tháng). Tên file kèm ngày YYYY-MM-DD. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
+- Không xóa/sửa file tạm không phải của mình (dọn do Người dùng quyết). Báo cáo: dán vào chat hoặc ghi vào thư mục tạm và nêu đường dẫn.
