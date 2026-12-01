@@ -1307,6 +1307,7 @@ test('2.40.0 chốt sổ: quyền, xem trước, 409 base, gài lỗi từng bư
     assert.equal((await s.call('GET', '/api/state', null, {}, memberCk)).status, 200, 'cookie thành viên hợp lệ');
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29', dryRun: true }, {}, memberCk)).status, 403);
     assert.equal((await s.call('GET', '/api/close-archive', null, {}, memberCk)).status, 403);
+    assert.equal((await s.call('GET', '/api/close-archive/luu-tru-truoc-2025-01-29.json', null, {}, memberCk)).status, 403, '2.41.12 S8-1: thành viên không tải được file lưu trữ');
     assert.equal((await s.call('GET', '/api/backups', null, {}, memberCk)).status, 403, '2.41.11: /api/backups chỉ chủ');
     assert.equal((await s.call('GET', '/api/backups')).status, 200, 'chủ vẫn xem được');
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29', dryRun: true }, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
@@ -1330,6 +1331,13 @@ test('2.40.0 chốt sổ: quyền, xem trước, 409 base, gài lỗi từng bư
     /* 409 khi base cũ hoặc thiếu. */
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29' }, { 'X-Base-Updated': '1' })).status, 409);
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29' })).status, 409);
+    assert.equal((await s.get()).updatedAt, before.updatedAt);
+    /* 2.41.12 S8-2: chốt THẬT (base đúng) mà plan.blocks còn mục → 422, không ghi. S8-3: thân sai → 400. */
+    const blk = await s.call('POST', '/api/close-year', { cutoff: '2026-11-01' }, { 'X-Base-Updated': String(before.updatedAt) });
+    assert.equal(blk.status, 422, blk.text); assert.ok(blk.body.blocks.length > 0);
+    assert.equal((await s.get()).updatedAt, before.updatedAt, '422 không ghi');
+    assert.equal((await s.call('POST', '/api/close-year', {})).status, 400, 'thiếu cutoff');
+    assert.equal((await s.call('POST', '/api/close-year', { cutoff: 20250129 })).status, 400, 'cutoff không phải chuỗi');
     assert.equal((await s.get()).updatedAt, before.updatedAt);
   } finally { await s.stop(); }
 
@@ -1437,27 +1445,29 @@ test('2.40.4 backup: file ngày hỏng/rỗng có sẵn được tạo lại, .t
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlk-bak-'));
   const bd = path.join(dir, 'backups');
   fs.mkdirSync(bd);
-  const d = new Date(), p = n => (n < 10 ? '0' : '') + n;
-  const daily = path.join(bd, 'backup-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.db');
-  fs.writeFileSync(daily, 'không phải sqlite, file hỏng');
-  fs.writeFileSync(daily + '.tmp', 'rác lần trước');
+  /* 2.41.12 S8-4: không đoán "hôm nay" bằng một new Date() của test (đỏ nếu chạy qua nửa đêm): gài file hỏng cho hôm qua/nay/mai, rồi tìm bản ngày theo regex. */
+  const p = n => (n < 10 ? '0' : '') + n, stamp = d => 'backup-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.db';
+  const DAILY_RE = /^backup-\d{4}-\d{2}-\d{2}\.db$/;
+  for (const k of [-1, 0, 1]) { const f = path.join(bd, stamp(new Date(Date.now() + k * 864e5))); fs.writeFileSync(f, 'không phải sqlite, file hỏng'); fs.writeFileSync(f + '.tmp', 'rác lần trước'); }
+  const dailyGood = () => fs.readdirSync(bd).filter(n => DAILY_RE.test(n)).map(n => path.join(bd, n)).filter(f => { try { return good(f); } catch (e) { return false; } });
   const oldForceTmp = path.join(bd, 'backup-2026-01-01-truoc-ghi-de-101010101.db.tmp');
   fs.writeFileSync(oldForceTmp, 'rác bản trước-ghi-đè dở');
   const good = f => { if (!fs.existsSync(f) || fs.statSync(f).size === 0) return false; const c = new Database(f, { readonly: true }); try { return c.pragma('integrity_check', { simple: true }) === 'ok'; } finally { c.close(); } };
   const s = await closeServer({}, dir);
   try {
-    assert.ok(good(daily), 'lúc khởi động: .tmp sót bị xóa trước, file hỏng được tạo lại');
+    assert.equal(dailyGood().length, 1, 'lúc khởi động: .tmp sót bị xóa trước, file hỏng của hôm nay được tạo lại');
+    const daily = dailyGood()[0];
     assert.ok(!fs.existsSync(oldForceTmp), '.tmp sót của bản trước-ghi-đè cũng bị dọn');
     const src = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
     assert.deepEqual(src.match(/VACUUM INTO \?'\)\.run\([^)]*\)/g), ["VACUUM INTO ?').run(tmp)"], 'mọi VACUUM INTO đi qua vacuumTo (.tmp rồi rename)');
     let r = await putState(s, emptyState({ products: [{ id: 'BK1', name: 'Sao lưu', stock: 0, costPrice: 1 }] }), 'force');
     assert.equal(r.status, 200);
-    assert.ok(good(daily), 'file hỏng được tạo lại thành backup tốt');
+    assert.ok(good(daily) || dailyGood().length > 1, 'file hỏng được tạo lại thành backup tốt');
     assert.ok(!fs.readdirSync(bd).some(n => n.endsWith('.tmp')), 'không còn .tmp');
     fs.writeFileSync(daily, ''); /* rỗng sau khi đã kiểm trong lần chạy này */
     r = await putState(s, emptyState({ products: [{ id: 'BK2', name: 'Sao lưu 2', stock: 0, costPrice: 1 }] }), r.body.updatedAt);
     assert.equal(r.status, 200);
-    assert.ok(good(daily), 'file rỗng được tạo lại');
+    assert.ok(dailyGood().length >= 1, 'file rỗng được tạo lại (hoặc bản ngày mới nếu vừa qua nửa đêm)');
     const forced = fs.readdirSync(bd).filter(n => /-truoc-ghi-de-\d{9}\.db$/.test(n));
     assert.ok(forced.length >= 1 && forced.every(n => good(path.join(bd, n))), 'bản trước-ghi-đè tốt');
     assert.ok(!fs.readdirSync(bd).some(n => n.endsWith('.tmp')));

@@ -2,7 +2,7 @@ services:
   quan-ly-kho:
     build: .
     container_name: quan-ly-kho
-    restart: unless-stopped
+    restart: "no"  # 2.41.12: bản lùi đóng băng, không tự bật lại cùng hub Mac; Dockerfile vẫn dùng cho CI
     ports:
       - "127.0.0.1:8787:8787"
     volumes:
@@ -27,7 +27,7 @@ services:
   caddy:
     image: caddy:2-alpine
     container_name: quan-ly-kho-caddy
-    restart: unless-stopped
+    restart: "no"  # 2.41.12: bản lùi đóng băng, không tự bật lại cùng hub Mac; Dockerfile vẫn dùng cho CI
     ports:
       - "443:443"
     volumes:

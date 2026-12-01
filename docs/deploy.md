@@ -22,7 +22,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 
 ## Đường lui
 - Mã: `git checkout --detach $(cat ~/kho/truoc-khi-bat.txt)`, `npm ci --omit=dev`, `kickstart`.
-- `app.db` hỏng: `sudo launchctl bootout system/vn.kho.server`; chép bản mới nhất trong `~/kho/data/backups/` thành `app.db` (xóa `-wal`/`-shm`); `sudo launchctl bootstrap system /Library/LaunchDaemons/vn.kho.server.plist`.
+- `app.db` hỏng: `sudo launchctl bootout system/vn.kho.server`; cất `app.db` CÙNG `app.db-wal`, `app.db-shm` sang tên `.hong-<giờ>` (xem README-LOCAL), rồi chép bản mới nhất trong `~/kho/data/backups/` thành `app.db` (xóa `-wal`/`-shm`); `sudo launchctl bootstrap system /Library/LaunchDaemons/vn.kho.server.plist`.
 - Khôi phục đầy đủ: xem `README-LOCAL.md` mục "Khôi phục từ bản sao lưu"; nên diễn tập trên thư mục thử, dùng cổng khác cổng thật.
 
 ## Tauri (Windows) và đường lui giao diện

@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.12 | 2026-12-01 | CI chạy đủ bài hồi quy sim; thêm test quyền/chốt sổ; test bớt dễ đỏ; sửa chữ, docs khôi phục |
 | 2.41.11 | 2026-12-01 | Giá vốn cập nhật khi sửa phiếu nhập giá 0 thành >0 (mới nhất); /api/backups chỉ Chủ |
 | 2.41.10 | 2026-12-01 | Nút HD/FHD Tauri không khóa lại cửa sổ; favicon.ico từ icon-1024 |
 | 2.41.9 | 2026-12-01 | Nhập hàng: dòng đang gõ cân với dòng thường; test chống phình bộ nhớ khi chuyển tab |
@@ -20,6 +21,20 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.12] - 2026-12-01
+
+### Test/CI (việc BV, từ báo cáo soi repo 01/12)
+- `npm run test:sim` chạy `tests/sim/*.test.mjs`; CI dùng script này nên `regress.test.mjs`, `multitab.test.mjs` nay được chạy.
+- Test server: thành viên tải `/api/close-archive/:name` → 403; chốt thật khi còn mục chặn → 422, không ghi; thân close-year sai → 400. Phá thử bỏ hai chốt chặn này nay bị bắt.
+- Test bớt dễ đỏ: backup ngày tìm theo regex (qua nửa đêm), Thống kê dùng `todayISO()` của client, nới cận trên đồng hồ freshThen, 3 test in golden skip khi không có `KHO_AB_PRINT`.
+- Bản đột biến của `scripts/sim.mjs --mutant` chép vào `os.tmpdir()` (node_modules nối junction), không để lại `tests/sim/.mut-*`.
+
+### Sửa nhỏ
+- Hộp khôi phục: "Đã bỏ N dòng (trùng hoặc không hợp lệ)".
+- `auth.js`: lời nhắc trong log trỏ `https://192.168.2.46/auth/setup` (chỉ đổi chuỗi). `scripts/auth-reset.mjs`: hướng dẫn launchd thay cho docker compose.
+- `docker-compose.yml`: `restart: "no"` (bản lùi đóng băng; Dockerfile vẫn dùng cho CI nên giữ).
+- Docs: bản `truoc-ghi-de` chụp trước mỗi lần X-Force; cất bản hỏng gồm cả `app.db-wal`/`-shm`.
 
 ## [2.41.11] - 2026-12-01
 

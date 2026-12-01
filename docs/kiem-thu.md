@@ -2,7 +2,7 @@
 ## 1. Bộ giả lập đồng bộ (tests/sim, scripts/sim.mjs)
 Chạy MÃ THẬT: `server.js` (tiến trình con, DB tạm) + `src/app.js` (mỗi máy ảo một ngữ cảnh vm riêng, mạng giả giữa hai bên; giao ok / rớt phản hồi / mất / đảo thứ tự). Seed cố định → tái hiện được; ca hỏng tự thu gọn. Chỉ chạy trên Windows/CI.
 - `npm run sim -- --n 5000 --seed 1`: ngẫu nhiên (seed0+i; i%10==0 thêm máy thứ 3 + chốt sổ). `--ext`: thêm thuốc chén, sửa giao dịch, sửa/xóa vị, chốt sổ, I7/I10. `--exhaustive 3`: vét cạn mọi dãy ≤3 thao tác (`0` = bỏ). `--mutant all|<id>`: gắn lỗi cũ vào mã, sim phải bắt được. `--max N`: số phản ví dụ tối đa trước khi dừng. Dải seed mới mỗi đợt dài; log vào thư mục tạm.
-- CI chạy bản cố định: `tests/sim/sim.test.mjs` (vét cạn nhỏ + hồi quy `regress.test.mjs`, `multitab.test.mjs`).
+- CI chạy `npm run test:sim` = `tests/sim/*.test.mjs` (vét cạn nhỏ `sim.test.mjs` + hồi quy `regress.test.mjs`, `multitab.test.mjs`; trước 2.41.12 CI chỉ chạy `sim.test.mjs`). Bản đột biến (`--mutant`) chép mã vào `os.tmpdir()`, không ghi vào repo.
 | Mã | Bất biến |
 |---|---|
 | I1 | tồn không âm (trừ bán quá tồn từ hai máy: gộp kẹp 0, có chủ ý) |

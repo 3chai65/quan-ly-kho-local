@@ -55,8 +55,8 @@ sudo launchctl bootout system/vn.kho.server
 cd ~/kho/data
 # Chọn backup mới nhất còn hợp lệ (mới nhất ở cuối):
 ls -l backups/*.db
-# Cất app.db hiện tại sang tên khác (đừng bỏ bước này):
-cp app.db "app.db.hong-$(date +%Y%m%d-%H%M)" 2>/dev/null
+# Cất app.db hiện tại CÙNG -wal/-shm sang tên khác (đừng bỏ bước này; tiến trình chết đột ngột thì dữ liệu mới nằm trong -wal):
+T=$(date +%Y%m%d-%H%M); for f in app.db app.db-wal app.db-shm; do cp "$f" "$f.hong-$T" 2>/dev/null; done
 # Chép backup đã chọn thành app.db (đổi tên cho đúng), xóa WAL/SHM cũ:
 cp backups/backup-2026-11-12.db app.db
 rm -f app.db-wal app.db-shm
@@ -65,7 +65,7 @@ sleep 3; curl -s http://127.0.0.1:8787/healthz       # -> ok
 sqlite3 app.db "pragma integrity_check;"              # -> ok
 ```
 - Nếu `bootstrap` báo `Input/output error`, chờ vài giây (dịch vụ cũ chưa gỡ xong) rồi thử lại.
-- **Dữ liệu mới hơn bản backup sẽ mất.** Bản `truoc-ghi-de` phản ánh trạng thái TRƯỚC lần ghi đầu trong ngày. Nếu backup trong `backups/` cũng hỏng thì lấy từ Google Drive `Kho-sao-luu/backups` (cùng cách chép).
+- **Dữ liệu mới hơn bản backup sẽ mất.** Bản `truoc-ghi-de` được chụp trước MỖI lần ghi đè (`X-Force`), phản ánh trạng thái ngay trước lần ghi đè đó; trạng thái đầu ngày là bản hằng ngày `backup-YYYY-MM-DD.db`. Nếu backup trong `backups/` cũng hỏng thì lấy từ Google Drive `Kho-sao-luu/backups` (cùng cách chép).
 
 ### Mất `auth.db`
 Dữ liệu kho không mất (nằm ở `app.db`). `auth.db` được sao lưu sang Drive; có thể chép lại từ đó. Nếu không còn, khi chạy server tự tạo `auth.db` mới rỗng và in mã thiết lập vào `~/kho/logs/server.out.log`. Thiết lập lại thiết bị chủ rồi duyệt lại iPhone/PC theo mục "Xác thực thiết bị". Nếu `auth.db` còn nhưng mất quyền vào, đặt lại bằng `scripts/auth-reset.mjs` (xem mục "Mất thiết bị chủ / đổi máy").

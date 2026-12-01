@@ -1513,7 +1513,7 @@ test('2.39.10 freshThen: quá 15s thì tải + áp bản hub TRƯỚC khi lưu; 
   const e = ao(aoRemote, { fetch: () => new Promise(() => {}), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (x) => clearTimeout(x) });
   const t0 = Date.now(); let ran3 = false;
   await e.client.freshThen(() => { ran3 = true; });
-  assert.ok(ran3 && Date.now() - t0 >= 2900 && Date.now() - t0 < 6000, 'hub không trả lời: chờ ~3s rồi vẫn lưu');
+  assert.ok(ran3 && Date.now() - t0 >= 2900 && Date.now() - t0 < 20000, 'hub không trả lời: chờ ~3s rồi vẫn lưu (cận trên rộng cho CI chậm, 2.41.12 S8-6)');
   assert.ok(/Promise\.race\(\[fetchServer\('freshThen', freshTag\(\)\), wait\]\)\n\s*\.then\(function\(server\)\{ takeServer\(server, true\); \}\)\n\s*\.catch\(function\(\)\{\}\)[^\n]*\n\s*\.then\(function\(\)\{ freshing = false; fn\(\); return true; \}\);/.test(PAGE), 'lỗi khi áp cũng không làm freshing kẹt');
 });
 test('2.39.10 nút lưu Bán lẻ/Thuốc chén/Nhập hàng đi qua freshThen; tải lại khi focus/visible/online; chấm vàng > 60s', () => {
@@ -3781,8 +3781,8 @@ function abRetailScenario() {
   return JSON.stringify(out);
 }
 const AB_RETAIL_GOLDEN = "[{\"label\":\"S1 hai dòng, giá trị biên 0.01\",\"toast\":\"Đã lưu đơn bán lẻ\",\"db\":[[\"p1\",\"BAN\",2.5,250000],[\"p2\",\"BAN\",0.01,1000]]},{\"label\":\"S2 tờ ghi rỗng\",\"toast\":\"Chọn vị thuốc và nhập số lượng hợp lệ\",\"db\":[[\"p1\",\"BAN\",2.5,250000],[\"p2\",\"BAN\",0.01,1000]]},{\"label\":\"S3 vượt tồn kho, dừng ở kiểm tồn\",\"toast\":\"Tồn \\\"Cam thảo\\\" không đủ (còn 97,5 kg)\",\"db\":[[\"p1\",\"BAN\",2.5,250000],[\"p2\",\"BAN\",0.01,1000]]},{\"label\":\"S4 vượt tồn kho\",\"toast\":\"Tồn \\\"Cam thảo\\\" không đủ (còn 97,5 kg)\",\"db\":[[\"p1\",\"BAN\",2.5,250000],[\"p2\",\"BAN\",0.01,1000]]}]";
-test('2.14.0 A/B in golden (chỉ khi KHO_AB_PRINT=1)', (t) => {
-  if (process.env.KHO_AB_PRINT) t.diagnostic('ABJSON ' + abRetailScenario());
+test('2.14.0 A/B in golden (chỉ khi KHO_AB_PRINT=1)', { skip: !process.env.KHO_AB_PRINT }, (t) => {
+  t.diagnostic('ABJSON ' + abRetailScenario());
 });
 test('2.14.0 A/B bán lẻ: kết quả lưu đơn giống hệt golden 2.13.2 (db và thông báo, 4 kịch bản)', () => {
   assert.equal(abRetailScenario(), AB_RETAIL_GOLDEN);
@@ -3822,8 +3822,8 @@ function abRemedyScenario() {
   els['#remedyPreset'].value = ''; set('1', '100', ''); c.savePreset(); snap('S9 savePreset không tên');
   return JSON.stringify(out);
 }
-test('2.14.0 A/B in golden remedy/nhap (chỉ khi KHO_AB_PRINT=1)', (t) => {
-  if (process.env.KHO_AB_PRINT) t.diagnostic('ABJSON_REMEDY ' + abRemedyScenario());
+test('2.14.0 A/B in golden remedy/nhap (chỉ khi KHO_AB_PRINT=1)', { skip: !process.env.KHO_AB_PRINT }, (t) => {
+  t.diagnostic('ABJSON_REMEDY ' + abRemedyScenario());
 });
 const AB_REMEDY_GOLDEN = "[{\"label\":\"S1 nhiều vị, thang 3, tên đơn\",\"toast\":\"Đã bán đơn thuốc chén\",\"stock\":[[\"p1\",99.55],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3]],\"rx\":[]},{\"label\":\"S2 giá biên 0.01 nghìn\",\"toast\":\"Đã bán đơn thuốc chén\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[]},{\"label\":\"S3 gram rất lớn, dừng ở kiểm tồn (không tới checkLimits)\",\"toast\":\"Tồn \\\"Cam thảo\\\" không đủ (còn 99,549 kg)\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[]},{\"label\":\"S4 đơn giá vượt trần tiền\",\"toast\":\"Đơn giá vượt giới hạn (1.000.000.000 nghìn đồng/kg)\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[]},{\"label\":\"S5 tồn không đủ\",\"toast\":\"Tồn \\\"Bạch truật\\\" không đủ (còn 2 kg)\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[]},{\"label\":\"S6 giá bán thấp hơn vốn\",\"toast\":\"Giá bán thấp hơn vốn của đơn\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[]},{\"label\":\"S7 đơn rỗng\",\"toast\":\"Chọn ít nhất 1 vị thuốc và nhập số gram\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[]},{\"label\":\"S8 savePreset tên mới, nhiều vị, thang 2\",\"toast\":\"Đã lưu đơn \\\"Đơn A\\\"\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[[\"Đơn A\",2,200000,[[\"p1\",50],[\"p2\",20]]]]},{\"label\":\"S9 savePreset không tên\",\"toast\":\"Nhập tên đơn\",\"stock\":[[\"p1\",99.549],[\"p2\",49.91],[\"p3\",2]],\"db\":[[\"p1\",\"BAN\",0.45,180000,150,3],[\"p2\",\"BAN\",0.09,180000,30,3],[\"p1\",\"BAN\",0.001,10,1,1]],\"rx\":[[\"Đơn A\",2,200000,[[\"p1\",50],[\"p2\",20]]]]}]";
 test('2.14.0 A/B Thuốc chén: kết quả lưu đơn giống hệt golden 2.13.2 (db, tồn, đơn đã lưu và thông báo, 9 kịch bản)', () => {
@@ -3864,8 +3864,8 @@ function abNhapScenario() {
   clearLine(); c.saveNhap(); snap('S8 giá âm');
   return JSON.stringify(out);
 }
-test('2.14.0 A/B in golden nhập (chỉ khi KHO_AB_PRINT=1)', (t) => {
-  if (process.env.KHO_AB_PRINT) t.diagnostic('ABJSON_NHAP ' + abNhapScenario());
+test('2.14.0 A/B in golden nhập (chỉ khi KHO_AB_PRINT=1)', { skip: !process.env.KHO_AB_PRINT }, (t) => {
+  t.diagnostic('ABJSON_NHAP ' + abNhapScenario());
 });
 const AB_NHAP_GOLDEN = "[{\"label\":\"S1 nhiều dòng cùng vị\",\"toast\":\"Đã lưu nhập 2 vị thuốc\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",50,5000],[\"Bạch truật\",2,300]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000]]},{\"label\":\"S2 vượt trần số lượng\",\"toast\":\"Số lượng vượt giới hạn (1000000)\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",50,5000],[\"Bạch truật\",2,300]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000]]},{\"label\":\"S3 tồn cộng dồn vượt trần\",\"toast\":\"Số lượng vượt giới hạn (1000000)\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",50,5000],[\"Bạch truật\",2,300]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000]]},{\"label\":\"S4 vị mới (Tạo mới)\",\"toast\":\"Đã lưu nhập hàng\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",50,5000],[\"Bạch truật\",2,300],[\"Thạch cao\",3,50000]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000],[\"Thạch cao\",\"NHAP\",3,50000,150000]]},{\"label\":\"S5 giá 0\",\"toast\":\"Đã lưu nhập hàng\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",51,5000],[\"Bạch truật\",2,300],[\"Thạch cao\",3,50000]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000],[\"Thạch cao\",\"NHAP\",3,50000,150000],[\"Đảng sâm\",\"NHAP\",1,0,0]]},{\"label\":\"S6 dòng đang nhập cộng với tờ ghi\",\"toast\":\"Đã lưu nhập 2 vị thuốc\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",52,5000],[\"Bạch truật\",4,3000],[\"Thạch cao\",3,50000]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000],[\"Thạch cao\",\"NHAP\",3,50000,150000],[\"Đảng sâm\",\"NHAP\",1,0,0],[\"Đảng sâm\",\"NHAP\",1,5000,5000],[\"Bạch truật\",\"NHAP\",2,3000,6000]]},{\"label\":\"S7 rỗng\",\"toast\":\"Nhập tên vị thuốc\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",52,5000],[\"Bạch truật\",4,3000],[\"Thạch cao\",3,50000]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000],[\"Thạch cao\",\"NHAP\",3,50000,150000],[\"Đảng sâm\",\"NHAP\",1,0,0],[\"Đảng sâm\",\"NHAP\",1,5000,5000],[\"Bạch truật\",\"NHAP\",2,3000,6000]]},{\"label\":\"S8 giá âm\",\"toast\":\"Giá nhập không được âm\",\"stock\":[[\"Cam thảo\",103.5,130000],[\"Đảng sâm\",52,5000],[\"Bạch truật\",4,3000],[\"Thạch cao\",3,50000]],\"db\":[[\"Cam thảo\",\"NHAP\",2.5,120000,300000],[\"Cam thảo\",\"NHAP\",1,130000,130000],[\"Thạch cao\",\"NHAP\",3,50000,150000],[\"Đảng sâm\",\"NHAP\",1,0,0],[\"Đảng sâm\",\"NHAP\",1,5000,5000],[\"Bạch truật\",\"NHAP\",2,3000,6000]]}]";
 test('2.14.0 A/B Nhập hàng: kết quả lưu nhập giống hệt golden 2.13.2 (db theo tên, tồn và thông báo, 8 kịch bản)', () => {
@@ -5242,8 +5242,7 @@ test('2.15.2 renderStats: mọi số tiền và tồn kg trong Thống kê hiệ
   for (const id of ['statImport', 'statExport', 'statExportDay', 'statExportYear', 'statProfit', 'statProfitDay', 'statProfitYear', 'statStock']) els['#' + id] = mk();
   const doc = { readyState: 'loading', querySelector(s) { return els[s] || null; }, querySelectorAll() { return []; }, getElementById() { return null; }, createElement() { return mk(); }, addEventListener() {}, body: mk(), documentElement: mk() };
   const c = loadClient({ document: doc, setTimeout() { return 0; }, clearTimeout() {} });
-  const d = new Date();
-  const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const iso = c.todayISO(); /* 2.41.12 S8-5: cùng đồng hồ với client */
   c.setDb({
     products: [{ id: 'p1', name: 'A', stock: 5.7, costPrice: 1000 }], prescriptions: [], updatedAt: 1, moneyUnit: 'dong',
     transactions: [

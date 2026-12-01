@@ -503,7 +503,7 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
   function announce(port) {
     if (hasOwner()) { log.log('[auth] Chỉ thiết bị đã được duyệt mới truy cập được.'); return; }
     ensureSetupCode();
-    log.log('[auth] Chưa có thiết bị chủ. Trên PC mở https://localhost/auth/setup (dự phòng http://localhost:' + port + '/auth/setup); máy khác mở https://<IP-máy-tính>/auth/setup. Nhập mã ở trên.');
+    log.log('[auth] Chưa có thiết bị chủ. Mở https://192.168.2.46/auth/setup (hub Mac mini; ngay trên hub: http://localhost:' + port + '/auth/setup). Nhập mã ở trên.');
   }
 
   function close() {

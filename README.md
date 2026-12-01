@@ -2,7 +2,7 @@
 
 App quản lý kho dược liệu cá nhân (1 người dùng): nhập hàng, bán lẻ, đơn thuốc chén,
 tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng nội bộ**, dữ liệu là
-**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.11** (hub Mac mini chạy thẻ `v2.41.10` đến khi triển khai bản mới); lịch sử ở `CHANGELOG.md`.
+**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.12** (hub Mac mini chạy thẻ `v2.41.10` đến khi triển khai bản mới); lịch sử ở `CHANGELOG.md`.
 
 Hub thật chạy trên **Mac mini 192.168.2.46** (Node 22 + Caddy cài trực tiếp, **không Docker**).
 Windows (192.168.2.47) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
@@ -118,7 +118,7 @@ npm run test:client                       # test client (Edge headless cho ca đ
 npm test                                  # test server (cần better-sqlite3, Node 22)
 npm run test:auth                         # test xác thực
 npm run lint                              # kiểm cú pháp (+ npm run lint:client)
-node --test tests/sim/sim.test.mjs        # giả lập đồng bộ cố định
+npm run test:sim                          # giả lập đồng bộ cố định + hồi quy (tests/sim/*.test.mjs)
 ```
 
 Test server/auth dùng `DATA_DIR` tạm, không chạm dữ liệu thật; CI chạy chúng trong Docker.

@@ -4552,7 +4552,7 @@ function restoreFromFile(file){
       bak.prescriptions.length + ' đơn thuốc?\n\n' +
       'Dữ liệu hiện tại (kể cả trên máy chủ) sẽ bị thay thế hoàn toàn.';
     if (drops.length) {
-      msg += '\n\nĐã bỏ ' + drops.length + ' dòng trùng:\n' + drops.slice(0, 8).join('\n');
+      msg += '\n\nĐã bỏ ' + drops.length + ' dòng (trùng hoặc không hợp lệ):\n' + drops.slice(0, 8).join('\n');
       if (drops.length > 8) msg += '\n…';
     }
     if (!confirm(msg)) return;

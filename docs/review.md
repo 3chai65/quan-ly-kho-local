@@ -67,6 +67,8 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - CHƯA SỬA (P3, lớp đã biết): "xóa hiện lại" khi máy gửi thêm op trước lúc tải lại (op cũ đã tới hub nhưng mất phản hồi) — sim xếp vào lớp đã biết (isKnown, có thể kèm I7), chưa có bản sửa gọn.
 - Chờ gộp vào bản code kế tiếp (KHÔNG làm riêng): P3-1 xóa `<symbol id="i-dots">` ở src/index.html:131 — KIỂM TRƯỚC: `svg('dots')` còn dùng ở src/app.js:2030 (nút menu dòng) và src/app.js:19 dựng `'#i-' + name`, nên KHÔNG được xóa; bỏ khỏi danh sách trừ khi đổi nút menu.
 - CHƯA SỬA (P3): `sanitize` bỏ im lặng vị thuốc/đơn/vị đơn không hợp lệ (app.js:479,564,585-592) không ghi `drops`; chỉ với dữ liệu hỏng/khôi phục tay. Đề xuất thêm `drops.push`.
+- GIỮ (soi 01/12, S7-1, P3): `#txEditQty` (src/index.html) không có `max`; `checkLimits` vẫn chặn khi lưu, không sửa.
+- ĐÃ SỬA 2.41.12 (soi 01/12): CI chạy cả regress/multitab (`test:sim`); test thành viên tải lưu trữ 403, chốt thật 422, thân sai 400 (phá thử 1a/1b nay BẮT); 4 test dễ đỏ (nửa đêm, đồng hồ, in golden skip); chữ hộp khôi phục; lời nhắc auth.js; auth-reset launchd; docs WAL/truoc-ghi-de; compose restart "no".
 - Sim GIẢ LẬP đã sửa thêm (việc BD): bản app cũ sau "tải lại" còn ghi đè localStorage/IDB bằng dữ liệu cũ (sim nay vô hiệu hóa bản cũ); khóa chốt sổ khi tồn lệch hoặc không có gì để chốt không tính là lỗi; nháp thuốc chén cũng được dọn trước khi lắng.
 - Sim đã phân loại GIẢ LẬP (đã sửa trong sim): hộp sửa giao dịch mở sau lỗi chặn đồng bộ (đúng UI thật, sim nay bấm Hủy); form thuốc chén dùng chung nên hai lần lưu chồng nhau lấy theo ô nhập cuối (tiền đơn tính theo bản đã lưu).
 
