@@ -447,19 +447,23 @@ test('giao diện: nút Thu hồi có kiểu nguy hiểm; liên kết có màu �
     const owner = enrollOwner(s);
     join(s, invite(s, owner), 'Điện thoại');
     const page = String(call(s, 'GET', '/auth/devices', { cookie: owner }).body);
-    assert.match(page, /<button class="btn btn--danger" type="submit">Thu hồi<\/button>/);
+    assert.match(page, /<button class="btn btn--sm btn--danger" type="submit">Thu hồi<\/button>/);
     /* 2.41.17 (BY2): trang mang class của app (desktop + navy, thẻ .card, nút .btn, ô .inp) và có đủ luật chép từ style.css */
     assert.match(page, /<html lang="vi" class="desktop" data-bg="navy">/);
-    assert.match(page, /<div class="card dev">/);
-    assert.match(page, /<select class="inp" name="role">/);
-    assert.match(page, /<button class="btn btn--primary" type="submit">Tạo mã mời<\/button>/);
+    /* 2.41.18 (BY3): bố cục tab Thiết bị: MỘT thẻ, mỗi thiết bị một dòng (.row), dòng mời inline, nút Làm mới */
+    assert.equal(page.match(/class="card /g).length, 1, 'một thẻ');
+    assert.equal(page.match(/<div class="row"><div class="grow"><strong>/g).length, 2, 'mỗi thiết bị một dòng');
+    assert.match(page, /<form class="row" method="post" action="\/auth\/devices\/invite"><select class="inp grow" name="role" aria-label="Vai trò">/);
+    assert.match(page, /<button class="btn btn--sm btn--primary" type="submit">Tạo mã mời<\/button><\/form>/);
+    assert.match(page, /<a class="btn btn--sm" href="\/auth\/devices">Làm mới<\/a>/);
+    assert.ok(page.includes('.btn--sm{min-height:34px'), 'nút viên nhỏ .btn--sm của app');
     for (const [k, r] of AUTH_APP_RULES) { assert.ok(r.startsWith(k) && r.endsWith('}'), 'thiếu luật app: ' + k); assert.ok(page.includes(r), k); }
     assert.ok(page.includes('html.desktop .card:not(.dlg__card){border-radius:20px;border:1px solid var(--border);background:none'), 'thẻ như app');
     assert.doesNotMatch(page, /<(?:input|select|button)(?![^>]*class="(?:inp|btn))(?![^>]*type="(?:hidden|checkbox)")[^>]*>/, 'mọi ô/nút có class app');
     assert.doesNotMatch(page, /prefers-color-scheme/);
     assert.match(page, /<meta name="color-scheme" content="dark">/); /* 2.41.15: cùng tông tối navy của app (biến lấy từ style.css) */
     assert.match(page, /color-scheme:dark/);
-    assert.doesNotMatch(page, /<button class="btn btn--danger" type="submit">Tạo mã mời/);
+    assert.doesNotMatch(page, /btn--danger" type="submit">Tạo mã mời/);
   } finally { s.cleanup(); }
 });
 

@@ -121,7 +121,7 @@ const pickRule = key => {
   }
   return '';
 };
-export const AUTH_APP_RULES = ['.btn{', '.btn:hover{', '.btn--danger{', '.inp{', '.inp::placeholder{', '.inp:focus{', '.card{',
+export const AUTH_APP_RULES = ['.btn{', '.btn:hover{', '.btn--sm{', '.btn--danger{', '.inp{', '.inp::placeholder{', '.inp:focus{', '.card{',
   'html.desktop .card:not(.dlg__card){',
   'html:is(.desktop,.pt) :is(.tab,.card__bar .inp,.note .inp),html:is(.desktop,.pt) .btn:not(.btn--primary,.btn--green,.btn--dark,.btn--danger,[aria-current]){',
   'html.desktop .btn:not(.btn--primary,.btn--green,.btn--dark,.btn--danger,[aria-current]):hover{',
@@ -130,14 +130,15 @@ export const AUTH_APP_RULES = ['.btn{', '.btn:hover{', '.btn--danger{', '.inp{',
   'html.desktop[data-bg] .inp{', 'html.desktop[data-bg] .inp:focus{'].map(s => [s, pickRule(s)]);
 const CSS = AUTH_VARS + AUTH_APP_RULES.map(r => r[1]).join('') + 'html{background:var(--bt) fixed;min-height:100%}' +
   'body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",sans-serif;max-width:30rem;margin:12vh auto;padding:0 1rem;color:var(--text);-webkit-font-smoothing:antialiased}' +
-  'h1{font-size:1.3rem}h2{font-size:1.1rem;margin-top:1.6rem}' +
+  'h1{font-size:1.3rem}' +
   '.inp,.btn{width:100%;box-sizing:border-box;margin:.3rem 0}input[type=checkbox]{accent-color:var(--brand)}' +
   'html.desktop .btn--danger,html.desktop .btn--danger:hover{border-color:var(--red-text)}' +
   'a{color:var(--brand)}.err{color:var(--red-text)}.ok{color:var(--brand)}code{background:var(--sel-bg);padding:0 .3rem;border-radius:4px}' +
   'body.wide{max-width:44rem;margin-top:6vh}' +
-  '.dev{padding:.6rem .9rem;margin:.5rem 0}.dev form{margin-top:.4rem}' +
+  '.devs{padding:.2rem 1rem}.row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:.6rem 0;border-top:1px solid var(--border2)}.row:first-child{border-top:0}' +
+  '.grow{flex:1 1 12rem;min-width:0}.row form{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.4rem .6rem;margin:0 0 0 auto}.row :is(.btn,.inp){width:auto;margin:0}.row .inp{min-height:34px;padding:5px 12px}' +
   '.tag{font-size:.8rem;border:1px solid var(--border);border-radius:999px;padding:0 .5rem}.tag.me{border-color:var(--brand);font-weight:600}' +
-  '.box{padding:.4rem .9rem;margin:.8rem 0}html.desktop .card.box{border-color:var(--brand)}' +
+  '.box .code{color:var(--brand)}' +
   '.code{font:700 1.6rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}small{color:var(--muted)}';
 
 function sendHtml(res, status, title, body, opts) {
@@ -400,40 +401,43 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
     const devs = qDevList.all();
     const owners = devs.filter(d => d.role === 'owner').length;
     const invs = qInvActive.all(t);
-    let h = '<h1>Thiết bị được duyệt</h1>';
+    /* 2.41.18 (BY3): bố cục như tab Thiết bị của app Mac: MỘT thẻ, mỗi thiết bị một dòng gọn, nút viên bên phải, dòng mời inline.
+       Giữ trang riêng (không chuyển vào tab web): tab Thiết bị của web chỉ có nút mở trang này + dò quyền chủ bằng GET trang này. */
+    let h = '<h1>Thiết bị</h1>';
     if (o.notice) h += '<p class="' + (o.error ? 'err' : 'ok') + '">' + esc(o.notice) + '</p>';
-    if (o.newInvite) {
-      h += '<div class="card box"><p>Mã mời ' + (o.newInvite.role === 'owner' ? '(thiết bị chủ)' : '(thành viên)') +
-        ' — chỉ hiện một lần, còn hiệu lực ' + Math.round(INVITE_TTL_MS / 60000) + ' phút:</p>' +
-        '<p class="code">' + esc(o.newInvite.code) + '</p>' +
-        '<p>Trên thiết bị mới, mở <code>/auth/join</code> và nhập mã này.</p></div>';
-    }
+    h += '<div class="card devs"><div class="row"><strong class="grow">Thiết bị được duyệt</strong>' +
+      '<a class="btn btn--sm" href="/auth/devices">Làm mới</a></div>';
     for (const d of devs) {
       const self = d.id === req.device.id;
-      h += '<div class="card dev"><div><strong>' + esc(d.name) + '</strong> <span class="tag">' +
+      h += '<div class="row"><div class="grow"><strong>' + esc(d.name) + '</strong> <span class="tag">' +
         (d.role === 'owner' ? 'Chủ' : 'Thành viên') + '</span>' +
         (self ? ' <span class="tag me">thiết bị này</span>' : '') +
         '<br><small>Lần cuối: ' + esc(ago(t - Number(d.last_seen_at || d.created_at))) + '</small></div>';
       if (!self) {
         h += '<form method="post" action="/auth/devices/revoke"><input type="hidden" name="id" value="' + esc(d.id) + '">' +
-          (d.role === 'owner' ? '<label><input type="checkbox" name="confirm" value="yes" required> Tôi hiểu đây là thiết bị chủ</label>' : '') +
-          '<button class="btn btn--danger" type="submit">Thu hồi</button></form>';
+          (d.role === 'owner' ? '<label><input type="checkbox" name="confirm" value="yes" required> <small>Tôi hiểu đây là thiết bị chủ</small></label>' : '') +
+          '<button class="btn btn--sm btn--danger" type="submit">Thu hồi</button></form>';
       }
       h += '</div>';
     }
-    h += '<h2>Mời thiết bị mới</h2><form method="post" action="/auth/devices/invite"><select class="inp" name="role">' +
+    h += '<form class="row" method="post" action="/auth/devices/invite"><select class="inp grow" name="role" aria-label="Vai trò">' +
       '<option value="member">Thành viên (xem và sửa kho)</option>' +
       (owners < MAX_OWNERS ? '<option value="owner">Thiết bị chủ (duyệt được thiết bị khác)</option>' : '') +
-      '</select><button class="btn btn--primary" type="submit">Tạo mã mời</button></form>';
+      '</select><button class="btn btn--sm btn--primary" type="submit">Tạo mã mời</button></form>';
+    if (o.newInvite) {
+      h += '<div class="row box"><div class="grow"><small>Mã mời ' + (o.newInvite.role === 'owner' ? '(thiết bị chủ)' : '(thành viên)') +
+        ' — chỉ hiện một lần, còn hiệu lực ' + Math.round(INVITE_TTL_MS / 60000) + ' phút; trên thiết bị mới mở <code>/auth/join</code> và nhập:</small>' +
+        '<div class="code">' + esc(o.newInvite.code) + '</div></div></div>';
+    }
     if (invs.length) {
-      h += '<p><small>Mã mời chưa dùng: ' + invs.map(i => (i.role === 'owner' ? 'chủ' : 'thành viên') +
-        ' (còn ' + Math.max(1, Math.ceil((Number(i.expires_at) - t) / 60000)) + ' phút)').join(', ') + '</small></p>';
+      h += '<div class="row"><small>Mã mời chưa dùng: ' + invs.map(i => (i.role === 'owner' ? 'chủ' : 'thành viên') +
+        ' (còn ' + Math.max(1, Math.ceil((Number(i.expires_at) - t) / 60000)) + ' phút)').join(', ') + '</small></div>';
     }
     if (t < joinLockedUntil) {
-      h += '<p class="err">Đang khóa nhập mã mời do nhập sai nhiều lần (còn ' + Math.ceil((joinLockedUntil - t) / 60000) + ' phút).</p>' +
-        '<form method="post" action="/auth/devices/unlock"><button class="btn btn--primary" type="submit">Mở khóa nhập mã mời</button></form>';
+      h += '<form class="row" method="post" action="/auth/devices/unlock"><span class="err grow">Đang khóa nhập mã mời do nhập sai nhiều lần (còn ' +
+        Math.ceil((joinLockedUntil - t) / 60000) + ' phút).</span><button class="btn btn--sm btn--primary" type="submit">Mở khóa nhập mã mời</button></form>';
     }
-    h += '<p><a href="/">Về kho</a></p>';
+    h += '</div><p><a href="/">Về kho</a></p>';
     sendHtml(res, status, 'Thiết bị được duyệt', h, { wide: true });
   }
 

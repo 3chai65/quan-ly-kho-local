@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.18 | 2026-12-01 | Trang /auth/devices bố cục như tab Thiết bị của app Mac: một thẻ, dòng gọn, nút viên bên phải, dòng mời inline |
 | 2.41.17 | 2026-12-01 | Trang /auth/* dùng đúng thẻ/nút/ô của app (viền mảnh, dạng viên); luật không cài/mở Tauri từ phiên Claude |
 | 2.41.16 | 2026-12-01 | Hub ghi một dòng log cho mỗi lần từ chối 401 (lý do + tên cookie, không giá trị) để dò sự cố Tauri mất phiên |
 | 2.41.15 | 2026-12-01 | Trang Quản lý thiết bị / nhập mã / chưa duyệt cùng tông tối navy của app |
@@ -26,6 +27,14 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.18] - 2026-12-01
+
+### Giao diện (việc BY3, không đổi route/quyền/logic)
+- `/auth/devices` dựng lại theo bố cục tab Thiết bị của app Mac: MỘT thẻ `.card`; dòng đầu "Thiết bị được duyệt" + nút "Làm mới"; mỗi thiết bị một dòng gọn (tên, nhãn Chủ/Thành viên/thiết bị này, lần cuối) với nút viên Thu hồi bên phải (thiết bị Chủ kèm ô xác nhận); dòng mời inline (chọn vai trò + Tạo mã mời); mã mời mới hiện ngay dưới dòng mời. Nút `.btn--sm` của app (thêm vào `AUTH_APP_RULES`).
+- Vẫn giữ trang riêng, KHÔNG chuyển hướng vào tab: tab Thiết bị của web app chỉ có nút mở trang này và dò quyền chủ bằng `GET /auth/devices` (200 = chủ), nên chuyển hướng sẽ lặp vòng và làm hỏng việc dò quyền; trang không cần JS (CSP chặn script) nên vẫn là trang cứu hộ khi app không tải được.
+- Chưa có so với app Mac: nút "Chép" mã mời (cần JS) và "Đăng xuất thiết bị này" (server chưa có route).
+- Đo Chromium 1024 và 390: chữ nhỏ nhất 5,46:1, không tràn ngang, mọi nút/ô trong thẻ cao 34px, mép phải các nút thẳng hàng (847 / 358).
 
 ## [2.41.17] - 2026-12-01
 
