@@ -32,6 +32,7 @@
 - **Thoát Tauri: chỉ bằng khay hệ thống → "Thoát" (nút X chỉ ẩn xuống khay). KHÔNG `taskkill`/`Stop-Process`; cài đè NSIS thì thoát bằng khay trước.** Cài đè đúng bản đã thử 01/12: vẫn giữ phiên.
 - File tạm/báo cáo/ảnh đo: `G:\quan-ly-kho-tam\` (phẳng, tên kèm ngày), không để trong repo.
 - PWA Edge phải cài từ `https://192.168.2.46`.
+- **Đổi icon (`node tools/xuat-icon.mjs`) → đổi `?v=`** ở `pwa.js` (4 icon manifest) và `src/index.html` (`apple-touch-icon`, `favicon`) thành phiên bản của bản đó (sửa tay, không tự lấy từ package.json). iPhone lấy icon màn hình chính từ `apple-touch-icon`; đang là `?v=2.41.15` (icon đổi ở 2.41.10).
 - Nút HD/FHD (`div.szpick`) chỉ hiện khi có `__TAURI__`; từ 2.41.10 không khóa lại cửa sổ sau khi đặt cỡ.
 - `4feffae` là commit của repo quan-ly-kho-mac (app SwiftUI, chỉ trên Mac); không liên quan quan-ly-kho-local, không cần hợp nhất.
 - Đơn ghi qua X-Force (ghi đè khi xung đột/khôi phục) không được đánh dấu chưa đọc — chấp nhận.

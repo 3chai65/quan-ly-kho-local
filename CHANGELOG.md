@@ -31,6 +31,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 - Trang `/auth/devices`, `/auth/join`, `/auth/setup`, trang "chưa được duyệt": bỏ nền sáng xám/nút đỏ gạch, dùng tông tối navy của app. Biến màu/bo góc lấy thẳng từ `src/style.css` (`:root` + nền navy + khối tối `html:is(.desktop,.pt)[data-bg]`) lúc khởi động (`AUTH_VARS` trong `auth.js`), không có bộ màu riêng; CSP giữ nguyên (chỉ style inline).
 - Thẻ thiết bị nền `--pnl` bo `--r`; nút Thu hồi nền `--red` chữ trắng (6,3:1); nhãn "thiết bị này" viền `--brand` (8:1); nút Tạo mã mời xanh như nút chính điện thoại; placeholder `--muted` (5,9:1). Đo Chromium 1280/390: mọi chữ ≥ 5,09:1, không tràn ngang.
 - Phông hệ thống (không nạp Inter vì CSP `default-src 'none'`).
+- Icon: `?v=` của 4 icon manifest (`pwa.js`), `apple-touch-icon` và `favicon` (`src/index.html`) từ 2.41.6 thành 2.41.15 (icon đã đổi ở 2.41.10, máy cũ còn giữ ảnh cũ). Checklist "đổi icon → đổi ?v=" ở `docs/handover.md`.
 
 ## [2.41.14] - 2026-12-01
 

@@ -9325,6 +9325,10 @@ test('2.41.2 desktop: ô nhập/tab/nút đặt rõ mặc định cho WebKit (kh
 test('2.41.6 icon: manifest kèm ?v=, có icon-1024 nguồn chung với Tauri', async () => {
   const { MANIFEST } = await import('../pwa.js');
   for (const i of JSON.parse(MANIFEST).icons) assert.match(i.src, /\.png\?v=\d+\.\d+\.\d+$/);
+  /* 2.41.15: apple-touch-icon (iPhone màn hình chính) và favicon cùng ?v= với manifest — đổi icon thì đổi cả 6 chỗ (docs/handover.md) */
+  const vs = new Set([...JSON.parse(MANIFEST).icons.map(i => i.src), ...[...PAGE.matchAll(/href="\/(?:apple-touch-icon\.png|favicon\.svg)(\?v=[^"]*)"/g)].map(m => m[1])].map(x => x.slice(x.indexOf('?v='))));
+  assert.equal(PAGE.match(/href="\/(?:apple-touch-icon\.png|favicon\.svg)\?v=/g).length, 2, 'apple-touch-icon và favicon có ?v=');
+  assert.equal(vs.size, 1, 'mọi ?v= của icon trùng nhau: ' + [...vs].join(', '));
   const b = fs.readFileSync(new URL('../src/icons/icon-1024.png', import.meta.url));
   assert.equal(b.readUInt32BE(16), 1024); assert.equal(b.readUInt32BE(20), 1024);
 });
