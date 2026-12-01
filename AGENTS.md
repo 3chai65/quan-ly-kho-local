@@ -14,3 +14,6 @@
 
 ## Tauri
 - KHÔNG dừng Tauri bằng taskkill/Stop-Process (mất phiên/cookie). Chỉ đóng bằng nút X (WM_CLOSE; X chỉ ẩn xuống khay, thoát thật = khay "Thoát") và chờ tự thoát; cài đè NSIS thì thoát app trước.
+
+## Soi repo
+Khi được bảo soi repo: đọc docs/viec-reviewer.md và làm đúng, không hỏi lại.

@@ -134,6 +134,7 @@ Kiểm đồng bộ và WebKit: xem [`docs/kiem-thu.md`](docs/kiem-thu.md).
 - Reviewer: [`docs/review.md`](docs/review.md) (soi gì, việc đã quyết không làm, mẫu báo cáo).
 - Kiểm thử đồng bộ/WebKit: [`docs/kiem-thu.md`](docs/kiem-thu.md).
 - Triển khai, đường lui, vận hành Mac: [`docs/deploy.md`](docs/deploy.md); bàn giao/trạng thái: [`docs/handover.md`](docs/handover.md).
+- Việc của reviewer khi được bảo soi repo: [`docs/viec-reviewer.md`](docs/viec-reviewer.md).
 - Chốt sổ năm: [`docs/chot-so.md`](docs/chot-so.md); gộp xung đột đồng bộ: [`docs/gop-xung-dot.md`](docs/gop-xung-dot.md).
 
 ## Logic cốt lõi — KHÔNG được phá vỡ khi sửa
