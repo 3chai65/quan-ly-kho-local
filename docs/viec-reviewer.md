@@ -12,6 +12,7 @@ Khi được bảo "đọc docs/viec-reviewer.md": làm đúng file này, không
 - Tìm: bug, race, trường hợp biên (rỗng, âm, 0, số lớn, Unicode, múi giờ, làm tròn), mất dữ liệu/tiền/tồn, lỗ hổng xác thực/quyền/bảo mật, code thừa, code chết, trùng lặp, điểm yếu vận hành (log, backup, giới hạn, lỗi im lặng), test yếu (chỉ so chuỗi, không bắt lỗi thật), tài liệu sai so với mã.
 - Mỗi phát hiện phải KIỂM LẠI trước khi báo (đọc lại chỗ gọi, grep nơi dùng, chạy/đọc test liên quan). P1/P2 phải tự phản biện: nêu lý do nó KHÔNG phải lỗi giả rồi mới giữ.
 - Không bịa file:dòng. Không có quyền chạy lệnh thì ghi rõ điều gì chưa chạy.
+- Trước khi kết luận code chết/thừa: grep cả tên dựng động ('#i-'+tên, template string, svg('tên'), id dùng làm anchor trong tests/); chỉ báo khi đã loại hết các khả năng đó.
 
 ## 3. Đã quyết, không tính mới
 - docs/review.md §5 (đã quyết KHÔNG làm) và §5b (chờ gộp), docs/review.md "Lịch sử Auditor". Chỉ báo lại nếu có BẰNG CHỨNG MỚI mâu thuẫn quyết định đó.
