@@ -20,6 +20,9 @@ Chạy MÃ THẬT: `server.js` (tiến trình con, DB tạm) + `src/app.js` (m�
 Playwright WebKit, server thử cổng 18787 + DB tạm, không chạm dữ liệu thật; chi tiết `tools/kiem-webkit/README.md`. Chỉ chạy trên Mac, không thuộc CI. Cài: `cd tools/kiem-webkit && npm i && npx playwright install webkit`.
 - `node do-bo-cuc.mjs`: sau mỗi thay đổi giao diện desktop. Đo tràn ngang, nút vượt khung, căn phải ô nhập ≤2 px, chip đè ô ở 1113x700 và 1280x720; exit 1 nếu LỖI; ảnh + txt vào `~/kho-tam/`.
 - `node do-ram.mjs`: khi nghi rò bộ nhớ (tải lại/chuyển tab, đợi, phys_footprint WebContent) → MB/lần; chạy lâu (~30 phút).
+- `CHE_DO=tab300 node do-ram.mjs`: 300 lần chuyển tab, ghi RAM WebContent + số node DOM theo mốc.
+- Cách đọc: RAM chạm trần rồi phẳng (≈75 MB) = bình thường (WebKit tự thu hồi).
+- Rò = RAM tăng đều qua các mốc VÀ node DOM tăng theo; chỉ một trong hai thì chưa kết luận.
 Windows chỉ kiểm được Chromium (Edge headless: các ca đo trong `tests/client.test.mjs` bản 2.41.8+).
 ## 3. Quy tắc sửa mã đồng bộ
 Vùng nhạy cảm: `sanitize`, `validateState`, `pushState`/`pullState`, `mergeState`/`mergeConflict`, `checkLimits`, `auth.js`, chia lợi nhuận thuốc chén.

@@ -37,6 +37,7 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Ký tự bidi trong tên thiết bị.
 - Log kích thước PUT.
 - Backup trước chốt sổ không tự dọn — cố ý, ~1 file/năm.
+- RAM WebKit khi chuyển tab (CHE_DO=tab300): chạm trần ~75 MB rồi phẳng — đã xem, không làm.
 
 ## 5b. Chờ gộp bản sau (từ bộ giả lập tests/sim, việc BA–BD)
 - ĐÃ SỬA 2.41.5 (ownLandedBase; hồi quy tests/sim/regress.test.mjs) — THẬT (P2): máy A lưu một dòng (PUT tới hub nhưng mất phản hồi), rồi XÓA đúng dòng đó trước khi gửi lại, máy B ghi xen → 409 → gộp: B (bản gốc) không có dòng, H có (do chính op đã tới hub), L không có ⇒ dòng "hiện lại" trên hub (ownConflict chỉ nhận 'self'/'landed' khi mọi op sau base là của máy mình). Kịch bản thu gọn (--ext sim): A bán 2, B nhập 1, A xóa 2 dòng, PUT đầu mất phản hồi.
