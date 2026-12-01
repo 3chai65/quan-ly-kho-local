@@ -1612,6 +1612,14 @@ test('autoRefresh: không ghi đè nếu máy bắt đầu sửa trong lúc đan
   assert.equal(client.isDirty(), true);
 });
 
+/* 2.41.14 (việc BX): iPhone Nhập hàng gõ "tho" chỉ thấy nửa dòng gợi ý: .card{overflow:hidden} của #nhapBox cắt danh sách tràn xuống dưới thẻ (đo Chromium 390x460: đáy thẻ 318, danh sách 276–406). Bán lẻ/Thuốc chén đã mở overflow từ trước. */
+test('2.41.14 điện thoại: thẻ Nhập hàng không cắt danh sách gợi ý tên (overflow:visible như Bán lẻ/Thuốc chén)', () => {
+  const css = PAGE.replace(/\r\n/g, '\n');
+  const m = /@media \(max-width:640px\)\{[\s\S]*?\n(#retailBox,#remedyBox,#nhapBox)\{overflow:visible\}/.exec(css);
+  assert.ok(m, 'luật overflow:visible cho #nhapBox trong @media (max-width:640px)');
+  assert.ok(/^\.card\{[^}]*overflow:hidden/m.test(css), 'tiền đề: .card vẫn overflow:hidden (nếu bỏ thì xem lại test này)');
+});
+
 test('2.41.13 autoRefresh: hộp xung đột mở trong lúc tải thì không áp bản hub (takeServer chặn)', async () => {
   const remote = { products: [{ id: 'p1', name: 'Server', stock: 9, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 500, moneyUnit: 'dong' };
   let client;
@@ -9459,6 +9467,8 @@ test('2.41.9 chuyển tab 20 vòng × 7 tab: nút DOM, listener, heap không ph�
     await send('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/' });
     const tabs = ['retailBox', 'remedyBox', 'nhapBox', 'invBox', 'impBox', 'expBox', 'chartBox'];
     await until(() => ev(`document.readyState === 'complete' && ${JSON.stringify(tabs)}.every(t => document.querySelector('[data-tab=' + t + ']') && document.getElementById(t))`), 15000, 'trang app tải xong');
+    /* 2.41.14: readyState 'complete' chưa chắc app đã gắn listener (máy tải nặng): chờ tới khi bấm tab đầu mở được tab */
+    await until(() => ev(`document.querySelector('[data-tab=${tabs[0]}]').click(); document.getElementById('${tabs[0]}').open === true && document.querySelector('[data-tab=${tabs[0]}]').getAttribute('aria-selected') === 'true'`), 15000, 'app gắn sự kiện tab');
     const cycle = async n => { for (let i = 0; i < n; i++) for (const t of tabs) {
       const on = await ev(`document.querySelector('[data-tab=${t}]').click(); new Promise(r => setTimeout(r, 40)).then(() => document.getElementById('${t}').open === true && document.querySelector('[data-tab=${t}]').getAttribute('aria-selected') === 'true')`);
       assert.equal(on, true, 'bấm tab ' + t + ' không mở tab'); } };

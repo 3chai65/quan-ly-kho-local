@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.14 | 2026-12-01 | iPhone: gợi ý tên ở Nhập hàng không còn bị cắt nửa dòng |
 | 2.41.13 | 2026-12-01 | Siết miễn trừ bộ giả lập + lượt ext trong CI; test client/Edge không thể rớt được sửa; màu tab/placeholder điện thoại nền sáng; sửa docs |
 | 2.41.12 | 2026-12-01 | CI chạy đủ bài hồi quy sim; thêm test quyền/chốt sổ; test bớt dễ đỏ; sửa chữ, docs khôi phục |
 | 2.41.11 | 2026-12-01 | Giá vốn cập nhật khi sửa phiếu nhập giá 0 thành >0 (mới nhất); /api/backups chỉ Chủ |
@@ -22,6 +23,11 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.14] - 2026-12-01
+
+### Sửa (việc BX)
+- Điện thoại (≤ 640 px), Nhập hàng: gõ tên (ví dụ "tho") chỉ thấy nửa dòng gợi ý đầu. Nguyên nhân: `.card{overflow:hidden}` của thẻ `#nhapBox` cắt danh sách tràn xuống dưới thẻ (Bán lẻ/Thuốc chén đã mở `overflow:visible` từ trước). Thêm `#nhapBox` vào cùng luật. Đo Chromium 390×460 trước: đáy thẻ 318 px, danh sách 276–406 px; sau: thấy đủ 3 dòng.
 
 ## [2.41.13] - 2026-12-01
 

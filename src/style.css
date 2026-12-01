@@ -410,7 +410,7 @@ html:not(.desktop) #remedyNote>.note__list>table:has(#remedyNoteBody:empty)>thea
 .btn{min-height:var(--ctl-h,44px)}
 .btn--sm{min-height:38px}
 .inp{min-height:var(--ctl-h,44px);font-size:var(--ctl-fs,16px)}
-#retailBox,#remedyBox{overflow:visible}
+#retailBox,#remedyBox,#nhapBox{overflow:visible} /* 2.41.14: Nhập hàng gợi ý tên tràn xuống dưới thẻ, .card{overflow:hidden} cắt còn nửa dòng */
 html{scroll-padding-bottom:230px}
 html:not(.desktop){scroll-padding-top:110px}
 /* 2.15.6/2.15.8: đang nhập: danh sách đã ghi gọn còn vùng cao đúng 2 dòng cuối (JS đặt max-height), cuộn được; mép trên mờ dần như guồng nước. */

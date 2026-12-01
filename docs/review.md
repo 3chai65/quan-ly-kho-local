@@ -74,6 +74,8 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - ĐÃ SỬA 2.41.13 (soi 01/12): CT-A1/A3/A4, SIM-A1/A2/B1/B2, 10d-5..10, 10d-12, T1/T2/T4–T10, S10g-1/2. `autoRefresh` bỏ `dirty || conflictOpen` sau tải (thừa: takeServer chặn), có test hộp xung đột mở trong lúc tải.
 - GIỮ (S10g-3, P3): luật `@media (max-width:600px)` (style.css ~423–478) không có `html:not(.desktop)` nên chạy cả desktop khi cửa sổ Safari thu < 600 px. Tauri tối thiểu 900 px không bị; chưa đổi vì chưa rõ bố cục mong muốn ở desktop hẹp — sửa khi đụng giao diện Safari hẹp.
 
+- GHI NHẬN (BX, iPhone, chưa sửa, chưa đo): dải tiêu đề "TỜ GHI" bị thanh trên (.top sticky, dịch --vv-top) đè nửa chữ khi cuộn; card "Bán trong tháng" bị Dynamic Island che ở PWA — style.css chỉ dùng env(safe-area-inset-top) cho .toast, .top/body không có padding safe-area (viewport-fit=cover, status-bar-style default). Gợi ý Nhập hàng chưa đo trên WebKit/iPhone thật (công cụ tools/kiem-webkit chỉ chạy Mac).
+
 ### Backlog test (P3, soi 01/12; KHÔNG làm riêng, sửa khi chạm file)
 - S10e-1..8: tests/server.test.mjs dọn rmDir/try-finally, vòng chờ healthz, X-Force khác '1', nhánh 500/503, PUT không cookie 401, test backup tự động yếu.
 - AUTH-B1..B5: test joinFails reset, cookie > 200 ký tự, 404 thiết bị thu hồi lại, Sec-Fetch-Site join/revoke, last_seen.
