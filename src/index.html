@@ -70,10 +70,9 @@
           var b = document.createElement('button'); b.type = 'button'; b.textContent = p[0]; b.title = p[0] + ' ' + p[1] + '×' + p[2];
           b.onclick = function(){ var T = window.__TAURI__, W = T && T.window; if (!W) return; var cw = p[1], ch = p[2], aw = screen.availWidth, ah = screen.availHeight;
             if (aw > 0 && ah > 0 && (cw > aw || ch > ah)) { ch = Math.min(ah, Math.floor(aw * 9 / 16)); cw = Math.round(ch * 16 / 9); }
-            var win; /* cửa sổ khóa kéo cạnh (resizable:false): mở khóa, đặt cỡ, luôn khóa lại; mọi lỗi nuốt êm */
+            var win; /* 2.41.10: cửa sổ Tauri 0.4.0 kéo giãn được: mở khóa (bản cũ khóa), đặt cỡ, KHÔNG khóa lại; mọi lỗi nuốt êm */
             Promise.resolve().then(function(){ win = W.getCurrentWindow(); return win.unmaximize(); }).then(function(){ return win.setResizable(true); })
-              .then(function(){ return win.setSize(new (W.LogicalSize || (T.dpi && T.dpi.LogicalSize))(cw, ch)); }).catch(function(){})
-              .then(function(){ return win.setResizable(false); }).catch(function(){}); };
+              .then(function(){ return win.setSize(new (W.LogicalSize || (T.dpi && T.dpi.LogicalSize))(cw, ch)); }).catch(function(){}); };
           sz.appendChild(b); });
         sbf.appendChild(sz); }
       document.body.appendChild(sbf);

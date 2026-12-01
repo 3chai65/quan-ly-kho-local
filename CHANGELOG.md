@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.10] - 2026-12-01
+
+### Sửa (việc BM-C)
+- Nút HD/FHD trong app Tauri 0.4.0 (cửa sổ kéo giãn được, nhớ cỡ): không khóa lại cửa sổ sau khi đặt cỡ. `favicon.ico` làm lại từ icon-1024 (cùng nguồn icon app Tauri).
+
 ## [2.41.9] - 2026-12-01
 
 ### Sửa (việc BM-A)

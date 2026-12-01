@@ -6392,20 +6392,20 @@ test('2.38.4 viên HD/FHD chân thanh bên: chỉ dựng khi có __TAURI__; bấ
   let r = runHead({ sw: 3840, sh: 2160 }); r.ctx.window.__TAURI__ = mk();
   find(r).children[1].onclick(); await new Promise(x => setTimeout(x, 5));
   find(r).children[0].onclick(); await new Promise(x => setTimeout(x, 5));
-  assert.deepEqual(calls, ['un', 'rstrue', ['set', 1920, 1080], 'rsfalse', 'un', 'rstrue', ['set', 1280, 720], 'rsfalse']);
+  assert.deepEqual(calls, ['un', 'rstrue', ['set', 1920, 1080], 'un', 'rstrue', ['set', 1280, 720]]);
   calls.length = 0;
   r = runHead({ sw: 1600, sh: 860 }); r.ctx.window.__TAURI__ = mk();
   find(r).children[1].onclick(); await new Promise(x => setTimeout(x, 5));
-  assert.deepEqual(calls, ['un', 'rstrue', ['set', 1529, 860], 'rsfalse'], 'FHD lớn hơn màn hình: kẹp 16:9');
+  assert.deepEqual(calls, ['un', 'rstrue', ['set', 1529, 860]], 'FHD lớn hơn màn hình: kẹp 16:9');
   calls.length = 0;
   r = runHead({ sw: 0, sh: 0 }); r.ctx.window.__TAURI__ = mk();
   find(r).children[1].onclick(); await new Promise(x => setTimeout(x, 5));
-  assert.deepEqual(calls, ['un', 'rstrue', ['set', 1920, 1080], 'rsfalse'], 'avail = 0: bỏ kẹp');
+  assert.deepEqual(calls, ['un', 'rstrue', ['set', 1920, 1080]], 'avail = 0: bỏ kẹp');
   calls.length = 0;
   r = runHead({ sw: 3840, sh: 2160 }); r.ctx.window.__TAURI__ = mk();
   r.ctx.window.__TAURI__.window.getCurrentWindow = () => ({ unmaximize: async () => {}, setResizable: async v => { calls.push('rs' + v); }, setSize: async () => { throw new Error('x'); } });
   assert.doesNotThrow(() => find(r).children[0].onclick()); await new Promise(x => setTimeout(x, 5));
-  assert.deepEqual(calls, ['rstrue', 'rsfalse'], 'setSize ném lỗi: nuốt êm, vẫn khóa lại');
+  assert.deepEqual(calls, ['rstrue'], 'setSize ném lỗi: nuốt êm, không khóa lại (2.41.10)');
   const cap = 'G:/quan-ly-kho-tauri/src-tauri/capabilities/remote.json';
   if (fs.existsSync(cap)) { const j = fs.readFileSync(cap, 'utf8'); assert.ok(j.includes('core:window:allow-set-size') && j.includes('core:window:allow-unmaximize') && j.includes('core:window:allow-set-resizable')); }
 });
