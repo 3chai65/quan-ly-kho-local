@@ -457,6 +457,9 @@ test('giao diện: nút Thu hồi có kiểu nguy hiểm; liên kết có màu �
     assert.match(page, /<button class="btn btn--sm btn--primary" type="submit">Tạo mã mời<\/button><\/form>/);
     assert.match(page, /<a class="btn btn--sm" href="\/auth\/devices">Làm mới<\/a>/);
     assert.ok(page.includes('.btn--sm{min-height:34px'), 'nút viên nhỏ .btn--sm của app');
+    /* 2.41.19 (BY4): WebKit cần appearance:none thì select mới bo viên/cao như ô app; mã /auth/join trong <small> đủ tương phản */
+    assert.match(page, /select\.inp\{-webkit-appearance:none;appearance:none;/);
+    assert.match(page, /small code\{color:var\(--text\)\}/);
     for (const [k, r] of AUTH_APP_RULES) { assert.ok(r.startsWith(k) && r.endsWith('}'), 'thiếu luật app: ' + k); assert.ok(page.includes(r), k); }
     assert.ok(page.includes('html.desktop .card:not(.dlg__card){border-radius:20px;border:1px solid var(--border);background:none'), 'thẻ như app');
     assert.doesNotMatch(page, /<(?:input|select|button)(?![^>]*class="(?:inp|btn))(?![^>]*type="(?:hidden|checkbox)")[^>]*>/, 'mọi ô/nút có class app');

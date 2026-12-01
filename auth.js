@@ -127,7 +127,7 @@ export const AUTH_APP_RULES = ['.btn{', '.btn:hover{', '.btn--sm{', '.btn--dange
   'html.desktop .btn:not(.btn--primary,.btn--green,.btn--dark,.btn--danger,[aria-current]):hover{',
   'html:is(.desktop,.pt) .btn--danger{', 'html.desktop :is(input,select).inp,html.desktop .btn{', 'html.desktop[data-bg]{--text2', 'html.desktop[data-bg]{--nb',
   'html.desktop :is(.btn--green,.btn--primary,.btn--dark){', 'html.desktop :is(.btn--green,.btn--primary,.btn--dark):hover{',
-  'html.desktop[data-bg] .inp{', 'html.desktop[data-bg] .inp:focus{'].map(s => [s, pickRule(s)]);
+  'html.desktop[data-bg] .inp{', 'html.desktop[data-bg] .inp:focus{', 'select.inp{', 'html:is(.desktop,.pt) select option,html:is(.desktop,.pt) select optgroup{'].map(s => [s, pickRule(s)]);
 const CSS = AUTH_VARS + AUTH_APP_RULES.map(r => r[1]).join('') + 'html{background:var(--bt) fixed;min-height:100%}' +
   'body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",sans-serif;max-width:30rem;margin:12vh auto;padding:0 1rem;color:var(--text);-webkit-font-smoothing:antialiased}' +
   'h1{font-size:1.3rem}' +
@@ -136,9 +136,13 @@ const CSS = AUTH_VARS + AUTH_APP_RULES.map(r => r[1]).join('') + 'html{backgroun
   'a{color:var(--brand)}.err{color:var(--red-text)}.ok{color:var(--brand)}code{background:var(--sel-bg);padding:0 .3rem;border-radius:4px}' +
   'body.wide{max-width:44rem;margin-top:6vh}' +
   '.devs{padding:.2rem 1rem}.row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:.6rem 0;border-top:1px solid var(--border2)}.row:first-child{border-top:0}' +
-  '.grow{flex:1 1 12rem;min-width:0}.row form{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.4rem .6rem;margin:0 0 0 auto}.row :is(.btn,.inp){width:auto;margin:0}.row .inp{min-height:34px;padding:5px 12px}' +
+  '.grow{flex:1 1 12rem;min-width:0}.row form{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.4rem .6rem;margin:0 0 0 auto}.row :is(.btn,.inp){width:auto;margin:0}.row .inp{min-height:34px;padding:5px 12px}.row select.inp{padding-right:2.2rem}' +
   '.tag{font-size:.8rem;border:1px solid var(--border);border-radius:999px;padding:0 .5rem}.tag.me{border-color:var(--brand);font-weight:600}' +
-  '.box .code{color:var(--brand)}' +
+  '.box .code{color:var(--brand)}small code{color:var(--text)}' +
+  /* 2.41.19 (BY4): WebKit giữ kiểu select gốc (bỏ qua bo/padding) → appearance:none + mũi tên vẽ bằng gradient (CSP chặn ảnh data:) */
+  'select.inp{-webkit-appearance:none;appearance:none;background-repeat:no-repeat;background-size:5px 5px;' +
+  'background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);' +
+  'background-position:calc(100% - 1.2rem) 55%,calc(100% - .9rem) 55%}' +
   '.code{font:700 1.6rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}small{color:var(--muted)}';
 
 function sendHtml(res, status, title, body, opts) {

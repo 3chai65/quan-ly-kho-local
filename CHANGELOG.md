@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.19 | 2026-12-01 | /auth/devices: ô chọn vai trò dạng viên trên WebKit, mã /auth/join đủ tương phản |
 | 2.41.18 | 2026-12-01 | Trang /auth/devices bố cục như tab Thiết bị của app Mac: một thẻ, dòng gọn, nút viên bên phải, dòng mời inline |
 | 2.41.17 | 2026-12-01 | Trang /auth/* dùng đúng thẻ/nút/ô của app (viền mảnh, dạng viên); luật không cài/mở Tauri từ phiên Claude |
 | 2.41.16 | 2026-12-01 | Hub ghi một dòng log cho mỗi lần từ chối 401 (lý do + tên cookie, không giá trị) để dò sự cố Tauri mất phiên |
@@ -27,6 +28,13 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.19] - 2026-12-01
+
+### Giao diện (việc BY4, chỉ CSS trang /auth/devices; từ kiểm WebKit trên Mac sau 2.41.18)
+- `select.inp`: WebKit giữ kiểu gốc (bỏ qua bo góc/padding, cao 22px) → thêm `-webkit-appearance:none;appearance:none`, mũi tên vẽ bằng gradient (CSP `default-src 'none'` chặn ảnh `data:`), chừa lề phải. App không có luật select dạng viên; dùng lại `select.inp{cursor:pointer}` và màu option/optgroup tối của app (`AUTH_APP_RULES`). Chromium: cao 34px như `.btn--sm`, bo 999px.
+- `<code>/auth/join</code>` trong dòng mã mời: chữ `--text` (trước muted trên `--sel-bg` 4,38:1 trên WebKit) → 9,02–11,6:1.
+- Không sửa: dòng thiết bị Chủ xuống hàng ở 390px (cố ý).
 
 ## [2.41.18] - 2026-12-01
 
