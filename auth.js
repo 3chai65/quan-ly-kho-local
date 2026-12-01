@@ -26,6 +26,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { CSS as APP_CSS } from './src/page.js';
 
 const COOKIE_PREFIX = 'qlk_dev_';
 const COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
@@ -106,14 +107,24 @@ function ago(ms) {
 
 /* ----------------------------- trang HTML tĩnh ----------------------------- */
 
-const CSS = 'body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:12vh auto;padding:0 1rem;color:#222}' +
-  'h1{font-size:1.3rem}input,button{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin:.3rem 0}' +
-  'button{cursor:pointer;background:#2563eb;color:#fff;border:0;border-radius:8px}button.danger{background:#b3261e}' +
-  'a{color:#0b57d0}.err{color:#b00020}.ok{color:#1b7f3b}code{background:#8882;padding:0 .3rem;border-radius:3px}' +
-  'body.wide{max-width:44rem;margin-top:6vh}select{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin:.3rem 0}' +
-  '.dev{border:1px solid #8886;border-radius:8px;padding:.6rem .8rem;margin:.5rem 0}.dev form{margin-top:.4rem}' +
-  '.tag{font-size:.8rem;background:#8883;border-radius:4px;padding:0 .4rem}.box{border:2px solid #1b7f3b;border-radius:8px;padding:.4rem .9rem;margin:.8rem 0}' +
-  '.code{font:700 1.6rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}small{opacity:.75}:root{color-scheme:light}';
+/* 2.41.15 (việc BY): trang thiết bị/nhập mã cùng tông tối navy của app. Biến màu/bo góc LẤY TỪ src/style.css (:root + nền navy + khối tối
+   html:is(.desktop,.pt)[data-bg]) để đổi màu một chỗ; CSP chỉ cho style inline nên không nạp style.css trực tiếp. Chỉ giao diện, không đổi logic. */
+const pickCss = re => { const m = re.exec(APP_CSS); return m ? m[1] : ''; };
+export const AUTH_VARS = ':root{' + pickCss(/:root\{([^}]*)\}/) + ';' + pickCss(/html:is\(\.desktop,\.pt\)\[data-bg=navy\][^{]*\{([^}]*)\}/) + ';' +
+  pickCss(/html:is\(\.desktop,\.pt\)\[data-bg\]\{([^}]*)\}/) + '}';
+const CSS = AUTH_VARS + 'html{background:var(--bt) fixed;min-height:100%}' +
+  'body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",sans-serif;max-width:30rem;margin:12vh auto;padding:0 1rem;color:var(--text);-webkit-font-smoothing:antialiased}' +
+  'h1{font-size:1.3rem}h2{font-size:1.1rem;margin-top:1.6rem}' +
+  'input,button,select{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin:.3rem 0;border-radius:var(--r-sm)}' +
+  'input,select{background:var(--surface2);color:var(--text);border:1px solid var(--border)}input[type=checkbox]{width:auto;accent-color:var(--brand)}input::placeholder{color:var(--muted);opacity:1}' +
+  'button{cursor:pointer;background:rgba(64,128,242,.5);color:#fff;font-weight:600;border:1px solid transparent}button:hover{background:rgba(64,128,242,.6)}' +
+  'button.danger{background:var(--red);color:#fff}button.danger:hover{background:var(--red);filter:brightness(1.12)}' +
+  'a{color:var(--brand)}.err{color:var(--red-text)}.ok{color:var(--brand)}code{background:var(--sel-bg);padding:0 .3rem;border-radius:4px}' +
+  'body.wide{max-width:44rem;margin-top:6vh}' +
+  '.dev{background:var(--pnl);border:1px solid var(--border);border-radius:var(--r);padding:.6rem .8rem;margin:.5rem 0}.dev form{margin-top:.4rem}' +
+  '.tag{font-size:.8rem;background:var(--sel-bg);border-radius:4px;padding:0 .4rem}.tag.me{background:var(--brand-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--brand);font-weight:600}' +
+  '.box{background:var(--pnl);border:2px solid var(--brand);border-radius:var(--r);padding:.4rem .9rem;margin:.8rem 0}' +
+  '.code{font:700 1.6rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}small{color:var(--muted)}';
 
 function sendHtml(res, status, title, body, opts) {
   res.status(status).set({
@@ -128,7 +139,7 @@ function sendHtml(res, status, title, body, opts) {
     'Referrer-Policy': 'same-origin',
     'X-Robots-Tag': 'noindex, nofollow'
   }).send('<!doctype html><html lang="vi"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">' +
     '<title>' + title + '</title><style>' + CSS + '</style></head><body' + (opts && opts.wide ? ' class="wide"' : '') + '>' + body + '</body></html>');
 }
 function lockedPage(res, ownerExists) {
@@ -364,7 +375,7 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
       const self = d.id === req.device.id;
       h += '<div class="dev"><div><strong>' + esc(d.name) + '</strong> <span class="tag">' +
         (d.role === 'owner' ? 'Chủ' : 'Thành viên') + '</span>' +
-        (self ? ' <span class="tag">thiết bị này</span>' : '') +
+        (self ? ' <span class="tag me">thiết bị này</span>' : '') +
         '<br><small>Lần cuối: ' + esc(ago(t - Number(d.last_seen_at || d.created_at))) + '</small></div>';
       if (!self) {
         h += '<form method="post" action="/auth/devices/revoke"><input type="hidden" name="id" value="' + esc(d.id) + '">' +

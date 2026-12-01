@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import Database from 'better-sqlite3';
-import { createAuth, normalizeCode, newSetupCode } from '../auth.js';
+import { createAuth, normalizeCode, newSetupCode, AUTH_VARS } from '../auth.js';
 
 /* ---------- đồ giả req / res / app ---------- */
 
@@ -65,6 +65,12 @@ function postSetup(s, code, name = 'PC cửa hàng', headers) {
 }
 
 /* ---------- mã thiết lập ---------- */
+
+/* 2.41.15 (việc BY): trang thiết bị/nhập mã lấy biến màu từ src/style.css (tông tối navy); đổi style.css làm hỏng regex thì test này đỏ. */
+test('2.41.15 trang xác thực dùng biến màu của app (nền navy, khối tối)', () => {
+  for (const k of ['--bt:linear-gradient(135deg,#0A1433,#12265C)', '--surface:#141c3c', '--text:#f8fafc', '--red:', '--brand:#34d399', '--r-sm:', '--nb:', '--pnl:', '--sel-bg:', '--muted:']) assert.ok(AUTH_VARS.includes(k), k);
+  assert.ok(AUTH_VARS.lastIndexOf('--text:#f8fafc') > AUTH_VARS.indexOf('--text:#1e293b'), 'khối tối đè :root sáng');
+});
 
 test('mã thiết lập: 12 ký tự từ bảng 31 ký tự, không trùng nhau', () => {
   const a = newSetupCode();

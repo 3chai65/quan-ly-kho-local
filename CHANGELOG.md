@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.15 | 2026-12-01 | Trang Quản lý thiết bị / nhập mã / chưa duyệt cùng tông tối navy của app |
 | 2.41.14 | 2026-12-01 | iPhone: gợi ý tên ở Nhập hàng không còn bị cắt nửa dòng |
 | 2.41.13 | 2026-12-01 | Siết miễn trừ bộ giả lập + lượt ext trong CI; test client/Edge không thể rớt được sửa; màu tab/placeholder điện thoại nền sáng; sửa docs |
 | 2.41.12 | 2026-12-01 | CI chạy đủ bài hồi quy sim; thêm test quyền/chốt sổ; test bớt dễ đỏ; sửa chữ, docs khôi phục |
@@ -23,6 +24,13 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.15] - 2026-12-01
+
+### Giao diện (việc BY, không đổi logic)
+- Trang `/auth/devices`, `/auth/join`, `/auth/setup`, trang "chưa được duyệt": bỏ nền sáng xám/nút đỏ gạch, dùng tông tối navy của app. Biến màu/bo góc lấy thẳng từ `src/style.css` (`:root` + nền navy + khối tối `html:is(.desktop,.pt)[data-bg]`) lúc khởi động (`AUTH_VARS` trong `auth.js`), không có bộ màu riêng; CSP giữ nguyên (chỉ style inline).
+- Thẻ thiết bị nền `--pnl` bo `--r`; nút Thu hồi nền `--red` chữ trắng (6,3:1); nhãn "thiết bị này" viền `--brand` (8:1); nút Tạo mã mời xanh như nút chính điện thoại; placeholder `--muted` (5,9:1). Đo Chromium 1280/390: mọi chữ ≥ 5,09:1, không tràn ngang.
+- Phông hệ thống (không nạp Inter vì CSP `default-src 'none'`).
 
 ## [2.41.14] - 2026-12-01
 

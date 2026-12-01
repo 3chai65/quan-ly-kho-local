@@ -449,7 +449,8 @@ test('giao diện: nút Thu hồi có kiểu nguy hiểm; liên kết có màu �
     const page = String(call(s, 'GET', '/auth/devices', { cookie: owner }).body);
     assert.match(page, /<button type="submit" class="danger">Thu hồi<\/button>/);
     assert.doesNotMatch(page, /prefers-color-scheme/);
-    assert.match(page, /:root\{color-scheme:light\}/);
+    assert.match(page, /<meta name="color-scheme" content="dark">/); /* 2.41.15: cùng tông tối navy của app (biến lấy từ style.css) */
+    assert.match(page, /color-scheme:dark/);
     assert.doesNotMatch(page, /<button type="submit" class="danger">Tạo mã mời/);
   } finally { s.cleanup(); }
 });
