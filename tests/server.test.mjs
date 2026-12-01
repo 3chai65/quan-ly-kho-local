@@ -1307,6 +1307,8 @@ test('2.40.0 chốt sổ: quyền, xem trước, 409 base, gài lỗi từng bư
     assert.equal((await s.call('GET', '/api/state', null, {}, memberCk)).status, 200, 'cookie thành viên hợp lệ');
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29', dryRun: true }, {}, memberCk)).status, 403);
     assert.equal((await s.call('GET', '/api/close-archive', null, {}, memberCk)).status, 403);
+    assert.equal((await s.call('GET', '/api/backups', null, {}, memberCk)).status, 403, '2.41.11: /api/backups chỉ chủ');
+    assert.equal((await s.call('GET', '/api/backups')).status, 200, 'chủ vẫn xem được');
     assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29', dryRun: true }, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
 
     /* Xem trước: không ghi; đủ số liệu; tổng = bảng tóm tắt. */

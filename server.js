@@ -1,5 +1,5 @@
 /**
- * Quản Lý Kho — server local (Docker + SQLite)
+ * Quản Lý Kho — server local (Node 22 + Express + SQLite; hub Mac mini chạy bằng LaunchDaemon vn.kho.server, sau Caddy HTTPS)
  * ---------------------------------------------------------------
  * App một người, chỉ trong LAN. Dữ liệu là file SQLite trên ổ cứng.
  * Repo Cloudflare Worker là bản khác, không còn trong thư mục này.
@@ -9,7 +9,7 @@
  *                        hoặc tồn khác nhập − bán. Tồn lệch còn nằm ở stockDrift
  *                        (id, name, stock, calc). Thiếu X-Base-Updated và không có X-Force: 428.
  *                        X-Base-Updated không phải số: 400. Base cũ: 409, trừ khi X-Force.
- *   GET  /api/backups -> danh sách file backup (không trả đường dẫn thư mục)
+ *   GET  /api/backups -> danh sách file backup (chỉ owner; không trả đường dẫn thư mục)
  *   POST /api/close-year -> chốt sổ năm âm lịch (chỉ owner; { cutoff, dryRun }), docs/chot-so.md
  *   GET  /api/close-archive[/<file>] -> danh sách / tải file lưu trữ phần đã chốt (chỉ owner)
  *   GET  /            -> HTML (src/page.js ghép index.html + style.css + app.js, CSP inline, không nonce)
@@ -634,7 +634,7 @@ function bootJson(data) {
 const app = express();
 app.disable('x-powered-by');
 
-// Kiểm tra sống cho Docker healthcheck: không cần duyệt, không trả dữ liệu.
+// Kiểm tra sống (Caddy/giám sát; bản Docker cũ dùng làm healthcheck): không cần duyệt, không trả dữ liệu.
 app.get('/healthz', (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
@@ -827,6 +827,7 @@ app.get('/', (req, res) => {
 
 app.get('/api/backups', (req, res) => {
   res.set('Cache-Control', 'no-store');
+  if (!isOwner(req)) return res.status(403).json({ success: false, error: 'Chỉ thiết bị chủ' }); /* 2.41.11 */
   try {
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const files = fs.readdirSync(BACKUP_DIR)

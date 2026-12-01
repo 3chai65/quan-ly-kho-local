@@ -3596,8 +3596,6 @@ function saveTxEdit(){
       var limSt = checkLimits('q', num(p.stock) + delta);
       if (limSt) { toast(limSt, 'error'); return; }
       p.stock = dec(num(p.stock) + delta);
-      var latest = lastImport(t.productId);
-      if (price > 0 && latest && String(latest.id) === String(t.id)) p.costPrice = money(price);
     } else {
       if (num(p.stock) + 1e-9 < delta) {
         toast('Tồn "' + p.name + '" không đủ (còn ' + fmtQty(p.stock) + ')', 'error');
@@ -3636,6 +3634,8 @@ function saveTxEdit(){
   t.price = money(price);
   t.total = money(q * price);
   if (t.type === 'BAN') t.cost = money(q * oldUnitCost);
+  /* 2.41.11: xét "mới nhất" SAU khi gán giá (phiếu giá 0 sửa thành >0 cũng được tính). */
+  if (t.type === 'NHAP' && p && price > 0) { var latest = lastImport(t.productId); if (latest && String(latest.id) === String(t.id)) p.costPrice = t.price; }
   closeTxEdit();
   commit('Đã cập nhật giao dịch');
 }
@@ -4273,9 +4273,9 @@ function renderBakList(){
   if (bakPage > pages) bakPage = pages;
   if (bakPage < 1) bakPage = 1;
   if (bakErr || !rows.length) {
-    var msg = (bakErr === 'auth' ? 'Không xem được danh sách bản sao lưu' : bakErr ? 'Không tải được danh sách' : (bakList ? 'Chưa có bản sao lưu trên máy chủ.' : 'Đang tải…'));
+    var msg = (bakErr === 'owner' ? 'Chỉ thiết bị Chủ xem' : bakErr === 'auth' ? 'Không xem được danh sách bản sao lưu' : bakErr ? 'Không tải được danh sách' : (bakList ? 'Chưa có bản sao lưu trên máy chủ.' : 'Đang tải…'));
     var ep = el('p', 'hint bak-empty', msg); ep.setAttribute('role', 'none'); host.appendChild(ep);
-    if (st) st.textContent = bakErr === 'auth' ? '' : msg;
+    if (st) st.textContent = bakErr === 'auth' || bakErr === 'owner' ? '' : msg;
     if (pg) pg.textContent = '';
     return;
   }
@@ -4294,6 +4294,7 @@ function renderBakList(){
   if (st) st.textContent = (pages > 1 ? 'Trang ' + bakPage + '/' + pages + ' — ' : 'Đã tải ') + shown.length + '/' + rows.length + ' bản';
 }
 function loadBakList(){
+  if (bakErr === 'owner') return Promise.resolve(renderBakList()); /* 2.41.11: thành viên đã nhận 403 thì không gọi lại */
   var seq = ++bakSeq, host = $('#bakList'), btn = $('#bakRefresh');
   if (host) host.classList.add('bak-busy');
   if (btn) btn.disabled = true;
@@ -4301,15 +4302,16 @@ function loadBakList(){
     if (seq !== bakSeq) return;
     if (host) host.classList.remove('bak-busy');
     if (btn) btn.disabled = false;
-    bakErr = list ? false : auth ? 'auth' : true;
+    bakErr = list ? false : auth || true;
     if (list) bakList = list;
     renderBakList();
   };
   return apiFetch('/api/backups').then(function(r){
     if (r && r.status === 401) { noteAuthLost(); return 'auth'; }
+    if (r && r.status === 403) return 'owner';
     return r.ok ? r.json() : null;
   }).then(function(j){
-    if (j === 'auth') return done(null, true);
+    if (j === 'auth' || j === 'owner') return done(null, j);
     done(j && j.success && Array.isArray(j.backups) ? j.backups : null);
   }, function(){ done(null); });
 }

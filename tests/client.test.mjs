@@ -2639,6 +2639,34 @@ test('saveTxEdit NHAP cũ không đổi costPrice; NHAP mới nhất thì đổi
   assert.equal(client.getDb().products[0].costPrice, 250000);
 });
 
+test('2.41.11 saveTxEdit: phiếu NHAP giá 0 sửa thành >0 khi là mới nhất thì cập nhật giá vốn; phiếu cũ thì không', () => {
+  const dom = stockDom();
+  const client = loadClient({
+    document: dom.document, confirm: () => true,
+    fetch: async () => ({ status: 200, json: async () => ({ success: true, updatedAt: 1 }) })
+  });
+  client.setDb({
+    products: [{ id: 'p1', name: 'A', stock: 3, costPrice: 100000 }],
+    transactions: [
+      { id: 'z0', date: '2026-10-01', type: 'NHAP', productId: 'p1', qty: 1, price: 0, total: 0, ts: 500 },
+      { id: 'old', date: '2026-11-01', type: 'NHAP', productId: 'p1', qty: 1, price: 100000, total: 100000, ts: 1000 },
+      { id: 'new', date: '2026-11-02', type: 'NHAP', productId: 'p1', qty: 1, price: 0, total: 0, ts: 2000 }
+    ], prescriptions: [], updatedAt: 1, moneyUnit: 'dong'
+  });
+  client.setBase(1);
+  client.openTxEdit('z0');
+  dom.set('txEditQty', '1'); dom.set('txEditPrice', '90');
+  client.saveTxEdit();
+  assert.equal(client.getDb().products[0].costPrice, 100000);
+  client.openTxEdit('new');
+  dom.set('txEditQty', '1'); dom.set('txEditPrice', '250');
+  client.saveTxEdit();
+  const db = client.getDb();
+  assert.equal(db.transactions.find(t => t.id === 'new').price, 250000);
+  assert.equal(db.products[0].costPrice, 250000);
+  assert.equal(client.lastImport('p1').id, 'new');
+});
+
 test('dòng bán lẻ/đơn thuốc/nhập thiếu số lượng bị giữ lại và báo, không lưu im lặng', () => {
   function rowDoc(sel) {
     const q = { value: '0', focus() {} };
@@ -6566,6 +6594,18 @@ test('2.22.0 Sao lưu: lỗi tải (401/mạng) chỉ hiện một dòng báo, t
   t = bakEnv(bakOk([]));
   await t.client.loadBakList();
   assert.equal(t.els.get('bakList').children[0].textContent, 'Chưa có bản sao lưu trên máy chủ.');
+});
+
+test('2.41.11 Sao lưu: thành viên nhận 403 thì báo "Chỉ thiết bị Chủ xem", không gọi lại route', async () => {
+  let calls = 0;
+  const t = bakEnv(async () => { calls++; return { ok: false, status: 403, json: async () => ({ success: false }) }; });
+  await t.client.loadBakList();
+  assert.equal(t.els.get('bakList').children.length, 1);
+  assert.equal(t.els.get('bakList').children[0].textContent, 'Chỉ thiết bị Chủ xem');
+  assert.equal(t.client.isAuthLost(), false, '403 không phải mất duyệt');
+  await t.client.loadBakList();
+  assert.equal(calls, 1, 'đã biết là thành viên thì không gọi /api/backups nữa');
+  assert.equal(t.els.get('bakList').children[0].textContent, 'Chỉ thiết bị Chủ xem');
 });
 
 test('2.22.3 Sao lưu: nhãn trước ghi đè, ẩn pager 1 trang, role list/listitem, ghi chú chỉ xem', async () => {

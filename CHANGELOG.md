@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.11 | 2026-12-01 | Giá vốn cập nhật khi sửa phiếu nhập giá 0 thành >0 (mới nhất); /api/backups chỉ Chủ |
 | 2.41.10 | 2026-12-01 | Nút HD/FHD Tauri không khóa lại cửa sổ; favicon.ico từ icon-1024 |
 | 2.41.9 | 2026-12-01 | Nhập hàng: dòng đang gõ cân với dòng thường; test chống phình bộ nhớ khi chuyển tab |
 | 2.41.8 | 2026-12-01 | Dòng sửa đã lưu cùng lưới với dòng thường (cột thao tác 62px) |
@@ -19,6 +20,13 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.11] - 2026-12-01
+
+### Sửa (việc BS)
+- Sửa phiếu Nhập giá 0 thành giá >0 khi phiếu đó là lần nhập mới nhất: giá vốn (costPrice) nay cập nhật theo giá mới. Trước đây `lastImport` chạy trước khi gán giá nên bỏ qua phiếu giá 0. Xóa phiếu/đơn và Nhập hàng mới không bị lỗi này (đã rà).
+- `GET /api/backups` trả 403 cho thiết bị thành viên; tab Sao lưu của thành viên hiện "Chỉ thiết bị Chủ xem" và không gọi lại route. Phía Chủ không đổi.
+- Chú thích đầu `server.js` đúng thực tế (LaunchDaemon + SQLite, không Docker).
 
 ## [2.41.10] - 2026-12-01
 
