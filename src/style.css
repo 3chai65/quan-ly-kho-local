@@ -703,7 +703,8 @@ html.desktop .pend .empty-cell::after{content:"Tên vị thuốc"}
 html.desktop #retailBody .empty-cell::after{content:"Chọn vị thuốc ở ô trên"}
 html.desktop .pend .c-num{font-size:0}
 html.desktop .pend .c-num::before{content:"+";font-size:13px}
-html.desktop .pend input.inp.inp--num{height:22px;min-height:22px;padding:2px 5px;margin-left:auto}
+/* 2.41.9: ô đang gõ kín ô, số căn phải thẳng dòng thường (viền+padding 6px tràn ra lề ô; ô Giá trước đó là inline nên margin auto không có tác dụng) */
+html.desktop .pend input.inp.inp--num{display:block;height:22px;min-height:22px;padding:2px 5px;margin:0 -6px 0 auto}
 html.desktop #remedyBody input.inp.inp--num{width:52px}
 html.desktop .pend td .qty-hint--label{padding:0;border:0;background:none}
 html.desktop #remedyBody .qty-hint--label{right:64px}
@@ -712,7 +713,7 @@ html.desktop :is(.nhap-pend__tot,.nhap-hint){display:none}
 html.desktop .nhap-foot__tot{display:block;font-size:15px;color:var(--muted)}
 html.desktop .nhap-foot__tot b{font-weight:400}
 html.desktop .note__foot>.nhap-foot__tot+.btn .ico{display:none}
-html.desktop .pend .c-money input:placeholder-shown{padding-inline:0;font-size:13px}
+html.desktop .pend .c-money input:placeholder-shown{padding-inline:0;font-size:13px;margin-right:-1px}
 html.desktop .bx{height:32px;white-space:nowrap}
 html.desktop #remedyNoteFoot td{height:38px;background:#ffffff0f}
 html.desktop .pend button{padding:0}

@@ -5,6 +5,13 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.9] - 2026-12-01
+
+### Sửa (việc BM-A)
+- Nhập hàng (desktop), dòng ĐANG GÕ: ô SL/Giá kín ô, số căn phải thẳng dòng thường (trước lệch −6 px; ô Giá là inline nên margin auto vô tác dụng). Test client đo Edge headless ở 1113 và 1280.
+- Chuyển tab giữ bộ nhớ: đo Chromium + CDP (ép GC, 1.500 giao dịch, 50 vòng × 7 tab): sau vòng khởi động heap +0,09 MB, nút DOM/listener +0 → không tái hiện được trong JS heap; không sửa mã app. Thêm test chặn tái phát (nút/listener/heap sau 20 vòng × 7 tab).
+- Sim: ca "xóa hiện lại" kèm I7 (đơn thuốc mất một dòng) xếp vào lớp đã biết (chỉ đổi tests/sim/run.mjs).
+
 ## [2.41.8] - 2026-12-01
 
 ### Sửa (việc BI)

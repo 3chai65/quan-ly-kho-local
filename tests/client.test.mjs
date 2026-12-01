@@ -7315,7 +7315,7 @@ test('2.26.1 cấu trúc: nút Đơn mới/Xóa hết chỉ do JS desktop tạo 
   assert.ok(block.includes('html.desktop .bx{height:32px;white-space:nowrap}'), 'nút viên cao 32');
   assert.ok(block.includes('html.desktop .note td .btn--icon{min-height:22px;height:22px;width:22px;min-width:22px}'), '⋯ 22 tròn, không còn 32 tràn mép');
   assert.ok(2 + 22 + 10 <= 34 && 10 >= 8, 'cột 34 = đệm trái 2 + nút 22 + đệm phải 10: nút cách mép thẻ >= 8');
-  assert.ok(block.includes('html.desktop .pend input.inp.inp--num{height:22px;min-height:22px;padding:2px 5px;margin-left:auto}') && block.includes('#remedyBody input.inp.inp--num{width:52px}'), 'Gram rộng 52, đệm 5 để chữ Gram không cụt');
+  assert.ok(block.includes('html.desktop .pend input.inp.inp--num{display:block;height:22px;min-height:22px;padding:2px 5px;margin:0 -6px 0 auto}') && block.includes('#remedyBody input.inp.inp--num{width:52px}'), 'Gram rộng 52, đệm 5 để chữ Gram không cụt');
   assert.ok(!block.includes('#remedyBody .empty-cell::before'), 'dấu + dòng trống do ô STT, không đặt hai lần');
 });
 
@@ -7505,10 +7505,10 @@ test('2.29.0 cấu trúc: 3 tờ ghi gộp dòng gõ + dòng trống vào bảng
   for (const id of ['retailBody', 'remedyBody', 'nhapPendingBody']) assert.ok(PAGE.includes('<tbody id="' + id + '" class="pend">'), id + ' có class pend');
   const b = deskBlock();
   assert.ok(b.includes('html.desktop :is(#retailBody,#remedyBody,#nhapPendingBody) .inp{background:none;border-color:transparent;box-shadow:none}'), 'ô phẳng không viền');
-  assert.ok(b.includes('html.desktop .pend input.inp.inp--num{height:22px;min-height:22px;padding:2px 5px;margin-left:auto}'), 'ô SL căn phải trong cột: chip gợi ý (right:96px) nằm trái ô');
+  assert.ok(b.includes('html.desktop .pend input.inp.inp--num{display:block;height:22px;min-height:22px;padding:2px 5px;margin:0 -6px 0 auto}'), 'ô SL căn phải trong cột: chip gợi ý (right:96px) nằm trái ô');
   assert.ok(b.includes('html.desktop .pend td .qty-hint--label{padding:0;border:0;background:none}'), 'gợi ý đổi là chữ mờ, không viên');
   assert.ok(b.includes('html.desktop .pend .c-num::before{content:"+";font-size:13px}') && b.includes('html.desktop .pend .empty-cell::after{content:"Tên vị thuốc"}'));
-  assert.ok(b.includes('html.desktop .pend .c-money input:placeholder-shown{padding-inline:0;font-size:13px}'), '2.31.0b: "Tiền (nghìn)" 13px vừa ô (bỏ đệm khi còn chữ mờ)');
+  assert.ok(b.includes('html.desktop .pend .c-money input:placeholder-shown{padding-inline:0;font-size:13px;margin-right:-1px}'), '2.31.0b: "Tiền (nghìn)" 13px vừa ô (bỏ đệm khi còn chữ mờ)');
   assert.ok(Buffer.byteLength(b) <= 20736);
 });
 
@@ -9322,4 +9322,74 @@ test('2.41.8 dòng sửa Bán lẻ: không tràn ngang, cùng lưới, số căn
     assert.ok(o.hint[1] <= o.inQ[0] + 0.5 || (o.hint[0] >= o.inQ[0] && o.hint[1] <= o.inQ[1]), 'chip đè mép ô SL');
     assert.ok(o.inQ[1] <= o.inM[0] && o.inM[1] <= o.actTd[0] + 0.5, 'ô nhập chạm nhau/ô thao tác');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+/* 2.41.9: Nhập hàng, dòng ĐANG GÕ cùng lưới và căn phải thẳng dòng thường (đo Edge headless ở 1113 và 1280). */
+test('2.41.9 Nhập hàng dòng đang gõ: số căn phải thẳng dòng thường', { skip: !EDGE_TEST && 'không có Edge' }, () => {
+  const probe = `(function(){
+    document.documentElement.classList.add('desktop'); document.querySelector('#nhapBox').open = true;
+    function td(c, h){ var e = document.createElement('td'); e.className = c; e.innerHTML = h; return e; }
+    var tr = document.createElement('tr'); tr.className = 'is-row';
+    tr.appendChild(td('c-num num muted', '1')); tr.appendChild(td('b', 'Cam thảo')); tr.appendChild(td('num', '1 kg')); tr.appendChild(td('num muted r', '1.111')); tr.appendChild(td('c-act', ''));
+    document.querySelector('#nhapListBody').appendChild(tr);
+    var q = document.querySelector('#nhapQty'), m = document.querySelector('#nhapPrice'), h = document.createElement('span'); h.className = 'qty-host'; q.parentNode.insertBefore(h, q); h.appendChild(q);
+    q.value = '1'; m.value = '1111';
+    var R = function(x){ return x.getBoundingClientRect(); }, P = function(x, p){ return parseFloat(getComputedStyle(x)[p]) || 0; };
+    var edge = function(x){ return R(x).right - P(x, 'paddingRight') - P(x, 'borderRightWidth'); };
+    var out = { txtN: [R(tr.children[2]).right - P(tr.children[2], 'paddingRight'), R(tr.children[3]).right - P(tr.children[3], 'paddingRight')], txtE: [edge(q), edge(m)],
+      cellsN: [].map.call(tr.children, function(c){ return R(c).right; }), cellsE: [].map.call(document.querySelector('#nhapPendingBody tr').children, function(c){ return R(c).right; }) };
+    var pre = document.createElement('pre'); pre.id = 'res'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+  })();`;
+  const html = PAGE.replace(APP, '').replace('</body>', () => '<script>window.addEventListener("load",function(){setTimeout(function(){' + probe + '},50)})</script></body>');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nhap-go-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'p.html'), html);
+    for (const [w, h] of [[1113, 800], [1280, 720]]) {
+      const dom = execFileSync(EDGE_TEST, ['--headless=new', '--disable-gpu', '--window-size=' + w + ',' + h, '--virtual-time-budget=3000', '--dump-dom', pathToFileURL(path.join(dir, 'p.html')).href], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
+      const o = JSON.parse(/<pre id="res">([^<]*)<\/pre>/.exec(dom)[1]);
+      o.cellsN.forEach((x, i) => assert.ok(Math.abs(x - o.cellsE[i]) < 0.5, w + ': cột ' + i + ' lệch lưới'));
+      o.txtN.forEach((x, i) => assert.ok(Math.abs(x - o.txtE[i]) < 1.5, w + ': số dòng gõ lệch căn phải (cột ' + i + '): ' + x + ' vs ' + o.txtE[i]));
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+/* 2.41.9 (việc BM-A2): chuyển tab nhiều lần không được làm nút DOM/listener/heap phình (Edge + CDP, ép GC; DB thử 600 giao dịch). Đo Chromium: 50 vòng × 7 tab, sau vòng khởi động heap +0,09 MB, nút/listener +0. Bỏ qua khi không có Edge. */
+test('2.41.9 chuyển tab 20 vòng × 7 tab: nút DOM, listener, heap không phình', { skip: !EDGE_TEST && 'không có Edge', timeout: 120000 }, async () => {
+  const { createServer } = await import('node:http');
+  const { spawn } = await import('node:child_process');
+  const products = Array.from({ length: 60 }, (_, i) => ({ id: 'P' + i, name: 'Vị thuốc ' + i, stock: 50 + i, costPrice: 120000 + i * 1000 }));
+  const transactions = Array.from({ length: 600 }, (_, d) => { const p = products[d % 60], day = '2026-' + String(1 + (d % 11)).padStart(2, '0') + '-' + String(1 + (d % 27)).padStart(2, '0');
+    return d % 3 === 0 ? { id: 'TN' + d, date: day, type: 'NHAP', productId: p.id, qty: 5, price: p.costPrice, total: 5 * p.costPrice } : { id: 'TB' + d, date: day, type: 'BAN', productId: p.id, qty: 0.5, price: p.costPrice * 2, total: p.costPrice, retail: true, oid: 'OD' + (d % 200) }; });
+  const data = { moneyUnit: 'dong', updatedAt: Date.now(), products, transactions, prescriptions: [] };
+  const srv = createServer((q, r) => {
+    const J = o => { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
+    if (q.url.startsWith('/api/backups')) return J({ success: true, keepDays: 30, count: 0, backups: [] });
+    if (q.url.startsWith('/api/unread')) return J({ success: true, ids: [] });
+    if (q.url.startsWith('/api/state')) return J({ success: true, data });
+    if (q.url === '/' || q.url.startsWith('/?')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(PAGE.replace('%%BOOT%%', JSON.stringify(data)).replace('%%NEEDFETCH%%', 'false')); }
+    r.writeHead(404); r.end();
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const dbgPort = 9400 + Math.floor(Math.random() * 500), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ram-tab-'));
+  const edge = spawn(EDGE_TEST, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + dbgPort, '--user-data-dir=' + dir, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let ws;
+  try {
+    let list; for (let i = 0; i < 60 && !list; i++) { try { const l = await (await fetch('http://127.0.0.1:' + dbgPort + '/json')).json(); if (l.some(t => t.type === 'page')) list = l; } catch { /* chờ Edge */ } await sleep(250); }
+    assert.ok(list, 'Edge không mở cổng gỡ lỗi');
+    ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
+    let id = 0; const pend = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); if (pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
+    const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+    const ev = x => send('Runtime.evaluate', { expression: x, awaitPromise: true });
+    const snap = async () => { for (let i = 0; i < 3; i++) { await send('HeapProfiler.collectGarbage'); await sleep(150); } const h = (await send('Runtime.getHeapUsage')).result, d = (await send('Memory.getDOMCounters')).result; return { mb: h.usedSize / 1048576, nodes: d.nodes, ls: d.jsEventListeners }; };
+    await send('Runtime.enable'); await send('HeapProfiler.enable'); await send('Page.enable');
+    await send('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/' }); await sleep(3000);
+    const tabs = ['retailBox', 'remedyBox', 'nhapBox', 'invBox', 'impBox', 'expBox', 'chartBox'];
+    const cycle = async n => { for (let i = 0; i < n; i++) for (const t of tabs) await ev(`document.querySelector('[data-tab=${t}]').click(); new Promise(r => setTimeout(r, 40))`); };
+    await cycle(3); await sleep(1500);
+    const a = await snap(); await cycle(20); const b = await snap();
+    assert.ok(b.nodes - a.nodes <= 20, 'nút DOM phình: ' + a.nodes + ' → ' + b.nodes);
+    assert.ok(b.ls - a.ls <= 10, 'listener phình: ' + a.ls + ' → ' + b.ls);
+    assert.ok(b.mb - a.mb <= 0.5, 'heap phình: ' + a.mb.toFixed(2) + ' → ' + b.mb.toFixed(2) + ' MB');
+  } finally { try { ws.close(); } catch { /* đã đóng */ } edge.kill(); srv.close(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* Edge còn giữ file */ } }, 1500).unref(); }
 });

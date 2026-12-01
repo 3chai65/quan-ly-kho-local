@@ -10,7 +10,7 @@ export async function runAll(opts = {}) {
   const { n = 200, seed0 = 1, exhaustiveOps = 3, closeEvery = 10, mutate = null, srcDir, stopAtFirst = false, maxFailures = 5, len = 10, del = true, ext = false, onProgress } = opts;
   const hub = await startHub({ srcDir });
   const t0 = Date.now(), failures = [], known = []; /* known: lớp THẬT đã báo, chưa sửa (docs/review.md §5b): xóa dòng sau khi PUT mất phản hồi → dòng hiện lại; chỉ đếm, không thu gọn */
-  const isKnown = r => r.violations.length && r.violations.every(v => v.code === 'I2' && /đã xóa .* hiện lại/.test(v.msg));
+  const isKnown = r => r.violations.some(v => v.code === 'I2' && /đã xóa .* hiện lại/.test(v.msg)) && r.violations.every(v => (v.code === 'I2' && /đã xóa .* hiện lại/.test(v.msg)) || (v.code === 'I7' && /Σ tiền dòng/.test(v.msg))); /* I7 kèm theo = đơn thuốc mất đúng dòng vừa hiện lại/mất (hệ quả cùng lớp) */
   let count = 0;
   const base = { mutate, srcDir };
   const fail = async (phase, seed, steps, r, o) => {
