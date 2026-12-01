@@ -35,6 +35,7 @@ Commit: `<version>: <tóm tắt không dấu>` cho bản có version; `docs: …
 - Opus = `.claude/agents/auditor.md` (chỉ đọc), khi chạm tiền/tồn/đồng bộ/xác thực, khi Sonnet không chắc, hoặc khi lỗi lặp lại. Một lượt trước "duyệt triển khai", báo cáo ≤15 dòng.
 
 ## Không được
+- KHÔNG dừng Tauri bằng taskkill/Stop-Process (mất phiên/cookie). Chỉ đóng bằng nút X (WM_CLOSE; X chỉ ẩn xuống khay, thoát thật = khay "Thoát") và chờ tự thoát; cài đè NSIS thì thoát app trước.
 - Đụng `~/kho/data`, `~/kho/Caddyfile.mac`, `~/kho/caddy-data`; `git clean -fdx`; sửa `Caddyfile` trong repo; chạy `auth-reset` khi không được yêu cầu.
 - Bật Docker kho trên Windows (bản lùi đóng băng từ 16/11/2026) cùng lúc với Mac.
 - Commit khi test chưa xanh; mở hai phiên ghi song song; đổi tiền/tồn mà không nêu rủi ro trước.

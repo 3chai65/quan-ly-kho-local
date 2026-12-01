@@ -11,3 +11,6 @@
 ## Mẫu báo cáo (thay mọi mẫu cũ)
 - ≤ 10 dòng, mỗi dòng ≤ 25 từ, KHÔNG diễn giải lý do. Đúng mẫu: `Việc X → vN (hash, CI). Làm: … Chưa làm: … Auditor: có/không. Số liệu: … KÊNH: …`
 - Việc chưa làm hoặc bỏ phải ghi ở "Chưa làm", không giấu trong đoạn văn.
+
+## Tauri
+- KHÔNG dừng Tauri bằng taskkill/Stop-Process (mất phiên/cookie). Chỉ đóng bằng nút X (WM_CLOSE; X chỉ ẩn xuống khay, thoát thật = khay "Thoát") và chờ tự thoát; cài đè NSIS thì thoát app trước.
