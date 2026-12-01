@@ -123,6 +123,11 @@ npm run lint                              # kiểm cú pháp
 Test server/auth dùng `DATA_DIR` tạm, không chạm dữ liệu thật; CI chạy chúng trong Docker.
 Chỉ chạy test trên Windows/CI, **không** chạy trên Mac hub.
 
+Kiểm đồng bộ và WebKit: xem [`docs/kiem-thu.md`](docs/kiem-thu.md).
+- Giả lập đồng bộ (mã thật, nhiều máy ảo, mất/đảo/rớt phản hồi): `npm run sim -- --ext --n 5000` (`tests/sim/`).
+- Kiểm bố cục + RAM trên WebKit thật (chỉ macOS, Playwright): `tools/kiem-webkit/`.
+- Quy tắc sửa mã đồng bộ (ca hồi quy, phá thử, Auditor): cùng file.
+
 ## Logic cốt lõi — KHÔNG được phá vỡ khi sửa
 
 1. **Tồn kho** (`products.stock_kg`, đơn vị kg, kiểu REAL): `NHAP` cộng, `BAN` trừ;

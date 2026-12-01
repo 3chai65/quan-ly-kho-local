@@ -1,0 +1,14 @@
+{
+  "name": "kiem-webkit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kiểm WebKit tự động cho Quản Lý Kho. CHỈ chạy trên macOS (Playwright WebKit; do-ram dùng lệnh footprint của macOS). Không thuộc bộ test CI.",
+  "scripts": {
+    "bo-cuc": "node do-bo-cuc.mjs",
+    "ram": "node do-ram.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}
