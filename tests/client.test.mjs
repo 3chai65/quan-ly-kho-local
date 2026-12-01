@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
 
 import { PAGE, APP } from '../src/page.js';
+const EDGE_TEST = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
 
 /* ------------------------------------------------------------------ */
 /* Nạp phần JS chạy trên trình duyệt từ src/app.js vào sandbox vm.     */
@@ -9274,4 +9277,49 @@ test('2.41.7 bố cục desktop tự nhận: Tauri 1280, Chromium 1100, Safari 1
   assert.ok(!headLayout({ w: 1280, fine: true, ls: { desktop: '0' } }).cls.has('desktop'), "cờ '0' ghi đè tắt");
   assert.ok(headLayout({ w: 820, fine: false, ls: { desktop: '1' } }).cls.has('desktop'), "cờ '1' ghi đè bật");
   assert.ok(headLayout({ w: 1280, fine: true, search: '?desktop=0' }).store.desktop === '0', '?desktop=0 vẫn ghi cờ');
+});
+
+/* 2.41.8: dòng ĐÃ LƯU đang sửa (Bán lẻ) đo trên trình duyệt thật (Edge headless; bỏ qua khi máy không có Edge): cùng lưới với dòng thường, tổng rộng ≤ khung, số căn phải thẳng, chip không đè ô nhập. */
+test('2.41.8 dòng sửa Bán lẻ: không tràn ngang, cùng lưới, số căn phải, chip không đè', { skip: !EDGE_TEST && 'không có Edge' }, () => {
+  const probe = `(function(){
+    document.documentElement.classList.add('desktop'); var box = document.querySelector('#retailBox'); box.open = true;
+    var tb = document.querySelector('#retailNoteBody');
+    function td(c, h){ var e = document.createElement('td'); e.className = c; if (h) e.innerHTML = h; return e; }
+    function row(edit){
+      var tr = document.createElement('tr');
+      tr.appendChild(td('c-num num muted', '1')); tr.appendChild(td('b', 'Cam thảo'));
+      var q, m, a = td('c-act', '<div class="inline-row"></div>'), w = a.firstChild;
+      function btn(x){ var b = document.createElement('button'); b.className = 'btn btn--icon' + (x ? ' btn--danger' : ''); b.type = 'button'; b.innerHTML = '<svg class="ico"></svg>'; return b; }
+      if (edit) {
+        q = td('c-qty', '<span class="qty-host qty-host--lbl"><input class="inp inp--sm inp--num" type="number" value="1"><span class="qty-hint qty-hint--label">(1 kg)</span></span>');
+        m = td('c-money', '<input class="inp inp--sm inp--num" type="number" value="1111">');
+        w.appendChild(btn()); w.appendChild(btn(1));
+      } else { q = td('num', '1 kg <span class="muted small">(130)</span>'); m = td('num r', '1.111'); w.appendChild(btn()); }
+      tr.appendChild(q); tr.appendChild(m); tr.appendChild(a); tb.appendChild(tr); return tr;
+    }
+    var n = row(0), e = row(1), list = document.querySelector('#retailNoteList');
+    var R = function(x){ var b = x.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; };
+    var inQ = e.querySelector('.c-qty input'), inM = e.querySelector('.c-money input'), hint = e.querySelector('.qty-hint');
+    var out = { cls: document.documentElement.className, sw: list.scrollWidth, cw: list.clientWidth, listR: R(list)[1],
+      btnR: [].map.call(e.querySelectorAll('button'), function(b){ return R(b)[1]; }),
+      cellsN: [].map.call(n.children, function(c){ return R(c)[0]; }), cellsE: [].map.call(e.children, function(c){ return R(c)[0]; }),
+      txtN: [R(n.children[2])[1] - parseFloat(getComputedStyle(n.children[2]).paddingRight), R(n.children[3])[1] - parseFloat(getComputedStyle(n.children[3]).paddingRight)],
+      txtE: [R(inQ)[1] - parseFloat(getComputedStyle(inQ).paddingRight) - parseFloat(getComputedStyle(inQ).borderRightWidth), R(inM)[1] - parseFloat(getComputedStyle(inM).paddingRight) - parseFloat(getComputedStyle(inM).borderRightWidth)],
+      hint: R(hint), inQ: R(inQ), inM: R(inM), actTd: R(e.children[4]) };
+    var pre = document.createElement('pre'); pre.id = 'res'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+  })();`;
+  const html = PAGE.replace(APP, '').replace('</body>', () => '<script>window.addEventListener("load",function(){setTimeout(function(){' + probe + '},50)})</script></body>');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dong-sua-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'p.html'), html);
+    const dom = execFileSync(EDGE_TEST, ['--headless=new', '--disable-gpu', '--window-size=1113,800', '--virtual-time-budget=3000', '--dump-dom', pathToFileURL(path.join(dir, 'p.html')).href], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const o = JSON.parse(/<pre id="res">([^<]*)<\/pre>/.exec(dom)[1]);
+    assert.match(o.cls, /desktop/);
+    assert.ok(o.sw <= o.cw + 0.5, 'thanh cuộn ngang: ' + o.sw + ' > ' + o.cw);
+    for (const r of o.btnR) assert.ok(r <= o.listR + 0.5, 'nút tràn mép phải ' + r + ' > ' + o.listR);
+    o.cellsN.forEach((x, i) => assert.ok(Math.abs(x - o.cellsE[i]) < 0.5, 'cột ' + i + ' lệch lưới'));
+    o.txtN.forEach((x, i) => assert.ok(Math.abs(x - o.txtE[i]) < 1.5, 'số không căn phải thẳng dòng thường (cột ' + i + '): ' + x + ' vs ' + o.txtE[i]));
+    assert.ok(o.hint[1] <= o.inQ[0] + 0.5 || (o.hint[0] >= o.inQ[0] && o.hint[1] <= o.inQ[1]), 'chip đè mép ô SL');
+    assert.ok(o.inQ[1] <= o.inM[0] && o.inM[1] <= o.actTd[0] + 0.5, 'ô nhập chạm nhau/ô thao tác');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

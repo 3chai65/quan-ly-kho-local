@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.8] - 2026-12-01
+
+### Sửa (việc BI)
+- Dòng ĐÃ LƯU đang sửa (Bán lẻ, Thuốc chén, desktop): cột thao tác 34→62 px (đủ 2 nút Lưu/Hủy, hết thanh cuộn ngang và nút bị cắt mép phải); ô SL/Giá kín ô, số căn phải thẳng với số dòng thường; chip quy đổi nằm trong ô SL, không đè viền. Dòng thường và dòng sửa cùng lưới cột. Test client đo bằng Edge headless (bỏ qua khi máy không có Edge).
+
 ## [2.41.7] - 2026-11-30
 
 ### Sửa (việc BH)
