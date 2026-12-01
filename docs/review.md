@@ -24,6 +24,17 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Thiết bị: Windows app Tauri 0.4.0 (Chủ); Mac mini app Swift (Chủ, ngừng phát triển từ 30/11/2026, là đường lui); Mac web app Safari (Kho.app, theo chuẩn `html.desktop`); iPhone PWA.
 - Giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
 
+## 4c. Phạm vi phiên reviewer
+- Phiên reviewer (opencode) không có quyền shell: kết quả kiểm lấy qua đọc file. Muốn chạy lệnh hoặc phá thử (mutation) thì worker phải chạy hộ.
+- Phần "giam-sat" của reviewer KHÔNG thay thế Auditor cho vùng tiền/tồn/đồng bộ/xác thực.
+
+## 4d. Lịch sử Auditor (Opus, chỉ đọc)
+- 2.40.x vòng 1+2 (gộp 409, lệch updatedAt): sửa 5 điểm + vòng 2 duyệt; còn 1 điểm nhỏ ghi handover. Báo cáo: G:quan-ly-kho-tamao-cao-2026-11-30-1510-AV-auditor-vong2.md. Đã sửa/giới hạn ghi.
+- 2.41.3 guard tồn âm (khôi phục phiếu nhập bị xóa/giảm): 2 lỗi thật (best không xét productId; hòa SL lấy B mất sửa giá). Đã sửa; giới hạn: đổi vị giữ SL, hai bên cùng bán quá tồn vẫn kẹp 0. Báo cáo: bao-cao-2026-11-30-1900-bc-2413.md.
+- 2.41.4 vá 2 điểm: đã sửa, thêm ca test của Auditor (bao-cao-2026-11-30-2359-BD-2414.md).
+- 2.41.5 sửa gốc "xóa hiện lại" (ownLandedBase) + lỗ hổng hai thẻ/KEY ghi lỗi: lỗi thật P1/P2 liên quan tiền; đã sửa. Còn P3 chưa sửa: guard mốc chốt theo best.date, toast kẹp 0 (§5b). Báo cáo riêng không còn; ghi ở CHANGELOG 2.41.5.
+- Từ 2.41.6: chỉ bố cục/docs/Tauri, không gọi Auditor.
+
 ## 5. Đã quyết KHÔNG làm (đừng báo lại trừ khi có bằng chứng mới)
 - Ghi theo delta / bỏ snapshot 15 giây (chưa cần trước vài chục nghìn giao dịch).
 - Tải bản sao lưu `.db` từ giao diện.
@@ -55,6 +66,8 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - CHƯA SỬA (Auditor 2.41.5, P3, chưa có kịch bản sim): guard 2.41.4 chỉ kiểm mốc chốt theo `bt.date` (phiếu B), không theo `best.date`; nếu L đã dời ngày phiếu về trước mốc thì guard có thể đưa lại dòng trước mốc.
 - CHƯA SỬA (Auditor 2.41.5, P3): toast lọc theo `r.clamped` — vị vừa bị từ chối khôi phục vừa bị kẹp 0 chỉ còn câu "tồn âm", phiếu đã xóa hiện lại không có giải thích.
 - CHƯA SỬA (P3, lớp đã biết): "xóa hiện lại" khi máy gửi thêm op trước lúc tải lại (op cũ đã tới hub nhưng mất phản hồi) — sim xếp vào lớp đã biết (isKnown, có thể kèm I7), chưa có bản sửa gọn.
+- Chờ gộp vào bản code kế tiếp (KHÔNG làm riêng): P3-1 xóa `<symbol id="i-dots">` ở src/index.html:131 — KIỂM TRƯỚC: `svg('dots')` còn dùng ở src/app.js:2030 (nút menu dòng) và src/app.js:19 dựng `'#i-' + name`, nên KHÔNG được xóa; bỏ khỏi danh sách trừ khi đổi nút menu.
+- Chờ gộp (KHÔNG làm riêng): P3-3 `GET /api/backups` chỉ cho owner — KIỂM TRƯỚC: tab Sao lưu (src/app.js ~4308) gọi route này, client không có khái niệm vai trò; `server.js:828` không kiểm `isOwner`. Hạn chế owner thì phải ẩn/xử lý 403 ở tab Sao lưu của thành viên trong cùng bản.
 - Sim GIẢ LẬP đã sửa thêm (việc BD): bản app cũ sau "tải lại" còn ghi đè localStorage/IDB bằng dữ liệu cũ (sim nay vô hiệu hóa bản cũ); khóa chốt sổ khi tồn lệch hoặc không có gì để chốt không tính là lỗi; nháp thuốc chén cũng được dọn trước khi lắng.
 - Sim đã phân loại GIẢ LẬP (đã sửa trong sim): hộp sửa giao dịch mở sau lỗi chặn đồng bộ (đúng UI thật, sim nay bấm Hủy); form thuốc chén dùng chung nên hai lần lưu chồng nhau lấy theo ô nhập cuối (tiền đơn tính theo bản đã lưu).
 

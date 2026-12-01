@@ -70,7 +70,7 @@ Nguồn: báo cáo ngoài 12/11 (2.15.20); báo cáo ngoài 14/11 (HEAD 2.17.1, 
 | E7 | ngoài 14/11 (mục 7) | Đơn bán lẻ 1 vị không có `oid` | CHANGELOG | Chủ ý: hiển thị như dòng giao dịch thường | — |
 | E8a | ngoài 14/11 (mục 8) | `snapshotBeforeForce` trùng tên file cùng mili-giây | `server.js` | `VACUUM INTO` chạy lâu hơn 1 ms nên không trùng | Thấy trùng tên file thật |
 | E8b | ngoài 14/11 (mục 8) | `VACUUM` chặn phản hồi | `runDailyBackup` | Một lần/ngày, DB ~1 MB, phải chụp trước khi ghi | DB lớn hơn nhiều hoặc backup > vài giây |
-| E8c | ngoài 14/11 (mục 8) | `migrateMoneyToDong` lỗi thì app dừng | `server.js` | Hành vi cố ý: nuốt lỗi sẽ phục vụ số nghìn như số đồng | — |
+| E8c | ngoài 14/11 (mục 8) | `migrateMoneyToDong` lỗi thì app dừng | `server.js` | (hàm đã bỏ từ 2.39.3) nay `assertMoneyUnit()` dừng app khi `money_unit` khác `dong`: nuốt lỗi sẽ phục vụ số nghìn như số đồng | — |
 | E9 | ngoài 14/11 | Chia nhỏ `page.js` | Test client tách script inline theo mẫu `var doc = document;`; CSP `script-src 'unsafe-inline'`; SSR `%%BOOT%%` | Repo không có build step; chia nhỏ phải đổi cách nhúng, CSP và test | Có build step |
 | R2 | ngoài 12/11 (BUG-05) | Trần ~22k giao dịch / 4 MB | Hiện 163 vị, 723 giao dịch, 17 đơn | Còn cách xa trần | Vượt ~10k giao dịch |
 | R3 | ngoài 12/11 (BUG-06…12) | Playwright; CSP/HSTS thêm; bỏ `err.message`; tải backup; bàn phím; IP trong `Caddyfile`; confirm/đơn vị biểu đồ | — | Chưa gây sai dữ liệu; app chạy trong LAN, một người dùng | App ra ngoài LAN hoặc nhiều người dùng. Tải backup: xem W6 mục 3 |
@@ -90,7 +90,7 @@ Nguồn: báo cáo ngoài 12/11 (2.15.20); báo cáo ngoài 14/11 (HEAD 2.17.1, 
 
 | Mã | Nguồn | Lỗi | Bằng chứng | Ghi chú |
 |---|---|---|---|---|
-| P3-4 | review 9422ef5 | `migrateMoneyToDong()` có thể nhân 1000 lần nữa nếu mất `app_meta.money_unit` | `server.js` (comment hẹn xóa sau 06/12/2026) | Xóa đúng hạn 06/12/2026 kèm sao lưu trước |
+| P3-4 | review 9422ef5 | `migrateMoneyToDong()` nhân 1000 lần nữa nếu mất `app_meta.money_unit` | ĐÃ BỎ từ 2.39.3, thay bằng `assertMoneyUnit()` (`server.js:967`: DB có dữ liệu mà `money_unit` khác `dong` thì không khởi động) | Xong 2.39.3; mục chuyển về phần đã xử lý, không còn chờ |
 | W1b | tự ghi nhận | Server vẫn chấp nhận giao dịch BAN có `total = 0` (dữ liệu cũ, client khác) | `server.js:279` (`total >= 0`) | Chỉ chặn ở client; có thể thêm cảnh báo ở server |
 | W3b | Auditor W1+W3 | (a) Tải lại tab giữa lúc gửi thì mất `opId`, 409 giả vẫn có thể xảy ra; (b) phản hồi cho PUT trùng op không kèm `warnings`/`stockDrift` của phản hồi gốc; (c) PUT trùng op trả 200 kể cả khi thiếu `X-Base-Updated` | `server.js` nhánh op trùng ~dòng 562-565 | (b), (c) vô hại theo Auditor |
 | G17 | CLAUDE.md | Sao lưu tự động có thể đè lên thông báo đang hiện | — | |
