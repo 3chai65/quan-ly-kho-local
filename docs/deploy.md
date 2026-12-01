@@ -34,7 +34,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 `pmset sleep 0`, `autorestart 1`, FileVault tắt (để hub tự lên lại sau mất điện), tường lửa bật (Caddy được phép). Node Homebrew mặc định (26) bị hỏng → luôn dùng node@22.
 
 ## Sao lưu
-- Server: `data/backups/backup-<ngày>.db` (giữ 30 bản) + `truoc-ghi-de` (giữ 10 bản).
+- Server: `data/backups/backup-<ngày>.db` (giữ 30 bản) + `truoc-ghi-de` (giữ 10 bản) + `truoc-chot-<mốc>` (mỗi lần chốt sổ, giữ vĩnh viễn).
 - `~/kho/sao-luu.sh` (LaunchAgent `vn.kho.saoluu`, 19:00) chép `backups`, `auth.db` (`sqlite3 .backup`), `caddy-data`, `luu-tru` sang Drive `Kho-sao-luu`, không dùng `--delete`. Cần Google Drive đang mở. Script bỏ qua `certificates/`, `last_clean.json`, `intermediate.*` (Caddy tự sinh lại); `root.*` vẫn được chép. Bản cũ: `~/kho/sao-luu.sh.bak-19-11`, `.bak-21-11`.
 - Hỏng thì không có thông báo: đọc dòng cuối `~/kho/logs/sao-luu.log`. Báo `Operation not permitted` → cấp Full Disk Access cho `/bin/zsh` và `/usr/bin/rsync`.
 - Tài khoản Drive này chỉ dùng cho sao lưu kho; rà lại dung lượng khi vượt ~1 GB. Mất `caddy-data` nghĩa là phải cài lại chứng chỉ trên mọi thiết bị.

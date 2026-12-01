@@ -4191,7 +4191,7 @@ function autoRefresh(){
   return fetchServer('autoRefresh', freshTag())
     .then(function(server){
       refreshing = false;
-      if (!server || dirty || conflictOpen) return false;
+      if (!server) return false; /* 2.41.13: dirty/conflictOpen phát sinh trong lúc tải do takeServer chặn (một chỗ) */
       if (dialogOpen() && num(server.updatedAt) > num(cloudBase)) return false; /* hoãn tới nhịp sau; lưu sẽ tự tải trước (freshThen) */
       return takeServer(server, false);
     })

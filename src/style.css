@@ -520,7 +520,6 @@ html:not(.desktop) .top .tabs .tab:not(.is-active){border-color:transparent;back
 html:not(.desktop) .top .tabs .tab__l1,html:not(.desktop) .top .tabs .tab__l2{display:none}
 html:not(.desktop) .top .tabs .tab__ic{display:block;width:22px;height:22px;color:var(--text)}
 html:not(.desktop) .top .tabs .tab.is-active .tab__ic{background:none;box-shadow:none}
-html:not(.desktop,.pt) .top .tabs .tab.is-active .tab__ic{color:#fff}
 @media (min-width:641px){
 .tab{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:6px;align-content:center;justify-items:center;padding:5px 4px}
 .tab__ic{display:block;grid-row:1/3;grid-column:1;align-self:center;width:16px;height:16px;vertical-align:0}
@@ -771,7 +770,7 @@ html:not(.desktop) .card:not(.dlg__card){border:0;border-radius:0;background:non
 html:not(.desktop) :is(input,select,textarea).inp:not([hidden]){background:transparent;border:1px solid var(--border);color:var(--text);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html:not(.desktop) :is(input,select,textarea).inp:focus{border-color:var(--sel-bd)}
 html:not(.desktop) :is(input,select,textarea,.btn):disabled{opacity:.5}
-html:not(.desktop) .inp::placeholder{color:rgba(255,255,255,.5);opacity:1}
+html.pt:not(.desktop) .inp::placeholder{color:rgba(255,255,255,.5);opacity:1}
 html:not(.desktop) .btn:not([data-action=unread-all],[aria-current],[aria-pressed=true],.on){background:transparent;border:1px solid var(--border);color:var(--ctl-c,var(--text));box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html:not(.desktop) .btn--danger{--ctl-c:var(--red-text)}
 html:not(.desktop) .top .tabs .tab.is-active{background:none;border-color:var(--text);box-shadow:none}

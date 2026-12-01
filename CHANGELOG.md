@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.13 | 2026-12-01 | Siết miễn trừ bộ giả lập + lượt ext trong CI; test client/Edge không thể rớt được sửa; màu tab/placeholder điện thoại nền sáng; sửa docs |
 | 2.41.12 | 2026-12-01 | CI chạy đủ bài hồi quy sim; thêm test quyền/chốt sổ; test bớt dễ đỏ; sửa chữ, docs khôi phục |
 | 2.41.11 | 2026-12-01 | Giá vốn cập nhật khi sửa phiếu nhập giá 0 thành >0 (mới nhất); /api/backups chỉ Chủ |
 | 2.41.10 | 2026-12-01 | Nút HD/FHD Tauri không khóa lại cửa sổ; favicon.ico từ icon-1024 |
@@ -21,6 +22,19 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.13] - 2026-12-01
+
+### Test/giả lập (việc BW, báo cáo soi 01/12)
+- Giả lập: I1 chỉ miễn đúng vị bị kẹp tồn (trước: mọi vị khi có một toast "tồn âm sau gộp"); "hiện lại" chỉ miễn phiếu NHAP của vị bị từ chối/kẹp; lớp "đã biết" chỉ miễn I7 của đơn có dòng hiện lại; bộ cố định phải có 0 seed rơi lớp đã biết; thêm lượt `ext` 60 seed (thuốc chén, sửa/xóa phiếu) vào `test:sim`.
+- Client: remote trong 2 test autoRefresh có `moneyUnit`; test bindEvents gọi hàm thật; todayISO đo bằng Date.UTC + TZ Việt Nam đặt trong test; test RAM chuyển tab (Edge) dùng cổng 0, hạn chờ, bắt lỗi JS, xác nhận tab mở, dọn profile sau khi Edge thoát; headLayout không nuốt lỗi sớm; bỏ nhánh || chip; mốc chú thích phải có; Z.1/2.40.0 phân biệt với trạng thái đầu.
+
+### Đổi mã
+- `autoRefresh`: sau khi tải chỉ còn kiểm `!server`; dirty/hộp xung đột phát sinh trong lúc tải do `takeServer` chặn (một chỗ). Thêm test hộp xung đột mở trong lúc tải.
+- Điện thoại nền sáng (không `.pt`): icon tab chọn theo màu chữ (trước: trắng trên nền sáng); placeholder dùng `--muted` (trắng mờ chỉ cho `.pt`). Chủ đề tối không đổi.
+
+### Docs
+- README/README-LOCAL: 409 tự gộp từ 2.40.7; file thiếu `moneyUnit` bị từ chối; /api/backups chỉ chủ; bảng API thêm close-year/close-archive/unread; bản `truoc-chot` giữ vĩnh viễn; trỏ `docs/deploy.md`; 127.0.0.1 cần mã mời mới. chot-so: phạm vi "Đã bán", app Mac đã ngừng. review.md §5b: S10g-3 và Backlog test.
 
 ## [2.41.12] - 2026-12-01
 

@@ -22,7 +22,7 @@ sudo brew services restart caddy                   # khởi động lại Caddy
 ```
 Mở app: iPhone/PC `https://192.168.2.46`. Cổng 8787 bị tường lửa chặn từ ngoài; chỉ Caddy gọi qua loopback.
 
-Triển khai bản mới: xem `CLAUDE.md` mục "Triển khai". Cài phụ thuộc: `PATH=/opt/homebrew/opt/node@22/bin:$PATH npm ci --omit=dev`.
+Triển khai bản mới: xem `docs/deploy.md`. Cài phụ thuộc: `PATH=/opt/homebrew/opt/node@22/bin:$PATH npm ci --omit=dev`.
 
 ## Chế độ HTTPS
 
@@ -36,8 +36,8 @@ Triển khai bản mới: xem `CLAUDE.md` mục "Triển khai". Cài phụ thu�
 - Không đụng `~/kho/data` khi server đang chạy, trừ việc đọc. Đừng copy `app.db` lúc chạy: file WAL có thể lệch; dùng bản trong `backups/`.
 
 ## Tự động sao lưu (mỗi ngày)
-- Server tự tạo **1 bản backup/ngày** vào `~/kho/data/backups/`, tên `backup-YYYY-MM-DD.db`, giữ **30 bản** gần nhất (chụp trước lần ghi đầu tiên trong ngày, bằng `VACUUM INTO`); thêm bản `backup-YYYY-MM-DD-truoc-ghi-de-HHmmssSSS.db` (giữ **10 bản**) trước mỗi lần ghi đè chủ động (`X-Force`).
-- Xem danh sách: trong app (Sao lưu & khôi phục → Bản sao lưu trên máy chủ, chỉ xem), thư mục `backups/`, hoặc `GET /api/backups` (cần cookie thiết bị đã duyệt, trình duyệt chưa duyệt sẽ nhận 401).
+- Server tự tạo **1 bản backup/ngày** vào `~/kho/data/backups/`, tên `backup-YYYY-MM-DD.db`, giữ **30 bản** gần nhất (chụp trước lần ghi đầu tiên trong ngày, bằng `VACUUM INTO`); thêm bản `backup-YYYY-MM-DD-truoc-ghi-de-HHmmssSSS.db` (giữ **10 bản**) trước mỗi lần ghi đè chủ động (`X-Force`); bản `backup-YYYY-MM-DD-truoc-chot-<mốc>.db` trước mỗi lần chốt sổ được **giữ vĩnh viễn** (không tự xóa).
+- Xem danh sách: trong app (Sao lưu & khôi phục → Bản sao lưu trên máy chủ, chỉ xem), thư mục `backups/`, hoặc `GET /api/backups` (chỉ thiết bị chủ: chưa duyệt 401, thành viên 403; tab Sao lưu của thành viên báo "Chỉ thiết bị Chủ xem").
 - **Sao lưu ra ngoài máy**: `~/kho/sao-luu.sh` (LaunchAgent `vn.kho.saoluu`, 19:00 hằng ngày, cần phiên đăng nhập và Google Drive đang mở) chép `backups`, `auth.db` (bằng `sqlite3 .backup`), `caddy-data`, `luu-tru` sang `~/Library/CloudStorage/GoogleDrive-<tài khoản>/My Drive/Kho-sao-luu/`, bằng `rsync` không `--delete`. Log `~/kho/logs/sao-luu.log` phải kết thúc bằng "xong", không có dòng CẢNH BÁO. Chạy tay: `~/kho/sao-luu.sh`.
 - **Backup thủ công:** nút "Sao lưu" trong app tải file JSON theo trình duyệt của từng thiết bị; backup thật là `app.db` trong `backups/` và bản trên Drive.
 
@@ -89,7 +89,7 @@ Cách dùng: mở app → **Sao lưu & khôi phục → Khôi phục từ file**
 diện web. Không gửi `PUT /api/state` bằng script tay: `/api/*` cần cookie của thiết
 bị đã duyệt (script không có cookie sẽ nhận 401).
 
-File JSON không có `moneyUnit: "dong"` được coi là nghìn đồng và nhân 1000 khi nạp.
+File JSON không có `moneyUnit: "dong"` (tiền theo nghìn) bị TỪ CHỐI khi nạp (từ 2.39.3, không nhân 1000).
 File xuất từ bản 2.6.6 trở đi có cờ đó thì giữ nguyên số đồng. Khôi phục đúng
 kho đang chạy bằng cách copy `app.db` (mục sao lưu phía trên), không bằng JSON.
 Bản `kho-backup-2026-11-06.json` trong `data/luu-tru/` xuất lúc 19:48, muộn hơn `backup-2026-11-06.db` (14:51), và có thêm đơn bán lẻ `TX_mw4yzqmggwli1` (Cam Thảo 0,1 kg, thành tiền 20 nghìn) mà sổ hiện tại không còn; khôi phục từ JSON này sẽ đưa đơn đó trở lại.
@@ -168,7 +168,7 @@ Từ 2.8.0, chỉ thiết bị đã được duyệt mới vào được kho. Th
 ### Lưu ý khi dùng
 - **Mỗi thiết bị dùng một địa chỉ cố định: `https://192.168.2.46`.** Cookie gắn với tên máy: `localhost`, `127.0.0.1` và `192.168.x.x` là ba nơi khác nhau. Thiết bị từng đăng nhập bằng `https://localhost` (bản Docker cũ trên Windows) không còn tới được hub, phải nhập lại bằng mã mời.
 - **Không dùng tab riêng tư** của trình duyệt cho thiết bị thật: đóng tab là mất cookie và mất nháp chưa gửi.
-- **Địa chỉ HTTPS:** mọi thiết bị dùng `https://192.168.2.46` (cổng 443 qua Caddy). Không có đường HTTP dự phòng từ thiết bị khác; trên chính Mac, `http://127.0.0.1:8787` dùng khi Caddy hỏng.
+- **Địa chỉ HTTPS:** mọi thiết bị dùng `https://192.168.2.46` (cổng 443 qua Caddy). Không có đường HTTP dự phòng từ thiết bị khác; trên chính Mac, `http://127.0.0.1:8787` dùng khi Caddy hỏng — đó là tên máy khác nên phải nhập mã mời mới (cookie của `https://192.168.2.46` không dùng được ở đây).
 - `auth.db` được sao lưu sang Drive hằng ngày. Mất file này thì thiết lập lại (xem bên dưới), không mất dữ liệu kho.
 
 ### Mất thiết bị chủ / đổi máy: đặt lại

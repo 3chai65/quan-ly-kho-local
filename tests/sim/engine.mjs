@@ -267,25 +267,36 @@ export class Machine {
 /* ---------- Bất biến ---------- */
 const isInt = n => Number.isInteger(n);
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-export function stockCheck(st) {
+export function stockCheck(st, skip = new Set()) {
   const bad = [], sum = {};
   for (const t of st.transactions) sum[t.productId] = (sum[t.productId] || 0) + (t.type === 'NHAP' ? Number(t.qty) : -Number(t.qty));
-  for (const p of st.products) if (!near(Number(p.stock), sum[p.id] || 0)) bad.push(p.id + ': tồn ' + p.stock + ' ≠ nhập−bán ' + (sum[p.id] || 0));
+  for (const p of st.products) if (!skip.has(p.id) && !near(Number(p.stock), sum[p.id] || 0)) bad.push(p.id + ': tồn ' + p.stock + ' ≠ nhập−bán ' + (sum[p.id] || 0));
   return bad;
+}
+/** 2.41.13 (SIM-A1/A2): tên vị trong toast gộp → id. clamped: vị bị kẹp tồn về 0; refused: vị có phiếu nhập bị từ chối xóa/sửa. */
+function mergeNotes(sim, hs) {
+  const idOf = {}; for (const p of hs.products) idOf[p.name] = p.id;
+  const clamped = new Set(), refused = new Set(), add = (set, name) => { const id = idOf[name.trim()]; if (id) set.add(id); };
+  for (const m of sim.machines) for (const x of m.api.getToasts()) {
+    const c = /tồn âm sau gộp đặt về 0: (.*?) — hãy đối soát/.exec(x); if (c) c[1].split(', ').forEach(n => add(clamped, n));
+    for (const r of x.matchAll(/Phiếu nhập (.+?) \d{2}\/\d{2}\/\d{4} không xóa[/]sửa được vì máy khác đã bán/g)) add(refused, r[1]);
+  }
+  return { clamped, refused };
 }
 export async function checkInvariants(sim, { settled = true, solo = false } = {}) {
   const v = [];
   const hs = await sim.hub.state();
-  /* bán quá tồn từ hai máy (mỗi máy thấy đủ hàng): gộp kẹp tồn về 0 và cảnh báo "tồn âm sau gộp" — hành vi có chủ ý, không tính là vi phạm */
-  const oversold = sim.machines.some(m => m.api.getToasts().some(x => /tồn âm sau gộp/.test(x)));
-  if (!oversold) for (const b of stockCheck(hs)) v.push({ code: 'I1', msg: b });
+  /* bán quá tồn từ hai máy (mỗi máy thấy đủ hàng): gộp kẹp tồn về 0 và cảnh báo "tồn âm sau gộp" — có chủ ý; 2.41.13: chỉ miễn I1 cho ĐÚNG vị bị kẹp */
+  const notes = mergeNotes(sim, hs);
+  for (const b of stockCheck(hs, notes.clamped)) v.push({ code: 'I1', msg: b });
   const cnt = {}; for (const t of hs.transactions) cnt[t.id] = (cnt[t.id] || 0) + 1;
   for (const [id, n] of Object.entries(cnt)) if (n > 1) v.push({ code: 'I2', msg: 'giao dịch ' + id + ' xuất hiện ' + n + ' lần trên hub' });
   if (settled) {
     for (const [id, who] of sim.expect) if (!sim.removed.has(id) && !cnt[id]) v.push({ code: 'I2', msg: 'giao dịch ' + id + ' (' + who + ') mất trên hub' });
-    /* 2.41.3: lệnh xóa/giảm phiếu nhập bị gộp từ chối (toast "không xóa/sửa được vì máy khác đã bán") thì phiếu được phép hiện lại */
-    const refused = sim.machines.some(m => m.api.getToasts().some(x => /không xóa[/]sửa được vì máy khác đã bán/.test(x)));
-    for (const id of sim.removed) if (cnt[id] && !refused && !sim.edited.has(id)) /* xóa ↔ sửa: giữ dòng đã sửa (thiết kế) */ v.push({ code: 'I2', msg: 'giao dịch đã xóa ' + id + ' hiện lại trên hub' });
+    /* 2.41.3: lệnh xóa/giảm phiếu nhập bị gộp từ chối thì phiếu được phép hiện lại. 2.41.13: chỉ miễn phiếu NHAP của vị bị từ chối (vị bị kẹp thì toast từ chối bị ẩn, nên tính cả vị kẹp) */
+    const txOf = {}; for (const t of hs.transactions) txOf[t.id] = t;
+    const refusedOk = t => t && t.type === 'NHAP' && (notes.refused.has(t.productId) || notes.clamped.has(t.productId));
+    for (const id of sim.removed) if (cnt[id] && !refusedOk(txOf[id]) && !sim.edited.has(id)) /* xóa ↔ sửa: giữ dòng đã sửa (thiết kế) */ v.push({ code: 'I2', msg: 'giao dịch đã xóa ' + id + ' hiện lại trên hub', id, oid: txOf[id] && txOf[id].oid || null });
     for (const m of sim.machines) {
       const a = m.api, d = a.getDb();
       if (a.isDirty()) v.push({ code: 'I3', msg: m.name + ' vẫn còn thay đổi chưa gửi sau khi lắng' });
@@ -298,7 +309,7 @@ export async function checkInvariants(sim, { settled = true, solo = false } = {}
   }
   { /* I7: Σ tiền dòng = tiền khách trả của đơn thuốc; I10: giao dịch không trỏ vào vị đã xóa */
     const sumO = {}; for (const t of hs.transactions) if (t.oid) sumO[t.oid] = (sumO[t.oid] || 0) + Number(t.total);
-    for (const [oid, g] of sim.rxGrand) if (sumO[oid] != null && sumO[oid] !== g) v.push({ code: 'I7', msg: 'đơn thuốc ' + oid + ': Σ tiền dòng ' + sumO[oid] + ' ≠ tiền đơn ' + g });
+    for (const [oid, g] of sim.rxGrand) if (sumO[oid] != null && sumO[oid] !== g) v.push({ code: 'I7', msg: 'đơn thuốc ' + oid + ': Σ tiền dòng ' + sumO[oid] + ' ≠ tiền đơn ' + g, oid });
     const pid = new Set(hs.products.map(p => p.id)); for (const t of hs.transactions) if (!pid.has(t.productId)) v.push({ code: 'I10', msg: 'giao dịch ' + t.id + ' trỏ vào vị đã xóa ' + t.productId });
   }
   for (const t of hs.transactions) for (const k of ['price', 'total', 'cost']) if (t[k] != null && !isInt(Number(t[k]))) v.push({ code: 'I7', msg: 'tiền không nguyên đồng: ' + t.id + '.' + k + '=' + t[k] });

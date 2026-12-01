@@ -7,7 +7,7 @@ Người dùng nhập D = ngày cuối năm âm vừa hết (đề xuất Tết 
 - Mỗi vị có tồn tại mốc > 0 được 1 dòng: `date = C`, `qty` = tồn tại mốc, `price` = giá vốn tại mốc, `total = 0`, `id = 'open-<C>-<productId>'`. Không có `orderId`, không vào bảng `unread`.
 - `validateState`/`sanitize` giữ cờ `open`. Dòng `open` hợp lệ khi: là NHAP, ngày đúng bằng `app_meta.close_cutoff`, tối đa 1 dòng/vị.
 - Client ẩn dòng `open` ở Lịch sử nhập, "Nhập trong tháng", Thống kê nhập, chấm chưa đọc; không có menu sửa/xóa (server cũng chặn, xem mục Bảo vệ). Vẫn tính vào tồn, Đối chiếu, `lastImport`/`refPrice` (giá vốn gần nhất tại mốc).
-- "Đã bán" ở Kho tồn từ nay chỉ tính phần còn giữ (2 năm sổ); cần ghi rõ trên giao diện.
+- "Đã bán" ở Kho tồn từ nay chỉ tính phần còn giữ (từ mốc C; từ 2.41.0 chỉ giữ năm sổ hiện tại); cần ghi rõ trên giao diện.
 - BAN còn giữ: dòng có `cost` không đổi; dòng thiếu `cost` vẫn tính `qty × costPrice` hiện tại như trước. Một đơn luôn cùng ngày nên bị gỡ cả hoặc giữ cả; `allocateRemedyProfitEvenly` không bị ảnh hưởng.
 
 ## 2. Bảng tóm tắt
@@ -47,6 +47,7 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 - Auditor Opus soi: endpoint, luật Bảo vệ, `validateState`/`sanitize`, Thống kê.
 
 ## 7. App Mac và thứ tự triển khai
+- (Lịch sử) App Mac SwiftUI ngừng phát triển từ 30/11/2026; Mac dùng web app Safari (Kho.app), nên các ý dưới chỉ còn giá trị khi phải lùi về app Swift.
 - App Mac cần: giữ cờ `open`; ẩn dòng `open` ở Lịch sử, Nhập tháng, chưa đọc và chặn sửa/xóa; cộng `closed.months` vào Thống kê; hiểu lỗi 409 "Sổ đã chốt".
 - Thứ tự: (1) hub + web có cờ `open`, luật Bảo vệ, summary, nút chốt còn ẩn; (2) cập nhật app Mac; (3) mở nút chốt.
 - App Mac cũ làm rơi cờ thì PUT bị chặn: dữ liệu không hỏng, chỉ chưa ghi được tới khi cập nhật.
@@ -59,5 +60,5 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 1. Đối chiếu bảng Tết.
 2. Ô "Năm" ở thanh bên tính theo năm sổ âm (đề xuất: có).
 3. Có bắt mọi máy đồng bộ xong mới cho chốt không (đề xuất: không, luật Bảo vệ đủ an toàn).
-4. Đổi nhãn "Đã bán" cho rõ phạm vi 2 năm sổ.
+4. Đổi nhãn "Đã bán" cho rõ phạm vi (từ mốc chốt C).
 5. Dòng `open` có hiện mờ trong Lịch sử nhập không (đề xuất: ẩn).

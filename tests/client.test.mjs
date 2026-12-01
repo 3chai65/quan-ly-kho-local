@@ -1390,10 +1390,10 @@ test('autoRefresh: tải bản server mới hơn khi máy không có thay đổi
 });
 
 test('autoRefresh: KHÔNG ghi đè khi máy đang có thay đổi chưa gửi', async () => {
-  const remote = { products: [{ id: 'p1', name: 'Moi', stock: 9, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 500 };
+  const remote = { products: [{ id: 'p1', name: 'Moi', stock: 9, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 500, moneyUnit: 'dong' }; /* 2.41.13 CT-A1: bản hợp lệ, chỉ dirty mới chặn */
   const fetchStub = async () => ({ status: 200, json: async () => ({ success: true, data: remote }) });
   const client = loadClient({ fetch: fetchStub });
-  client.setDb({ products: [{ id: 'p1', name: 'ChuaGui', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 100 });
+  client.setDb({ products: [{ id: 'p1', name: 'ChuaGui', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 100, moneyUnit: 'dong' });
   client.setBase(100);
   client.setDirty(true);
   await client.autoRefresh();
@@ -1595,7 +1595,7 @@ test('busyEditing: tạm hoãn làm mới khi đang soạn đơn thuốc hoặc 
 });
 
 test('autoRefresh: không ghi đè nếu máy bắt đầu sửa trong lúc đang tải', async () => {
-  const remote = { products: [{ id: 'p1', name: 'Server', stock: 9, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 500 };
+  const remote = { products: [{ id: 'p1', name: 'Server', stock: 9, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 500, moneyUnit: 'dong' }; /* 2.41.13 CT-A1 */
   let client;
   const fetchStub = async () => {
     client.setDirty(true);
@@ -1603,13 +1603,24 @@ test('autoRefresh: không ghi đè nếu máy bắt đầu sửa trong lúc đan
     return { status: 200, json: async () => ({ success: true, data: remote }) };
   };
   client = loadClient({ fetch: fetchStub });
-  client.setDb({ products: [{ id: 'p1', name: 'DangXem', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 100 });
+  client.setDb({ products: [{ id: 'p1', name: 'DangXem', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 100, moneyUnit: 'dong' });
   client.setBase(100);
   client.setDirty(false);
   client.setActiveTag(null);
   await client.autoRefresh();
   assert.equal(client.getDb().products[0].name, 'VuaSua', 'bản vừa sửa trên máy phải được giữ');
   assert.equal(client.isDirty(), true);
+});
+
+test('2.41.13 autoRefresh: hộp xung đột mở trong lúc tải thì không áp bản hub (takeServer chặn)', async () => {
+  const remote = { products: [{ id: 'p1', name: 'Server', stock: 9, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 500, moneyUnit: 'dong' };
+  let client;
+  client = loadClient({ fetch: async () => { client.setConflictOpen(true); return { status: 200, json: async () => ({ success: true, data: remote }) }; } });
+  client.setDb({ products: [{ id: 'p1', name: 'DangXem', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 100, moneyUnit: 'dong' });
+  client.setBase(100); client.setDirty(false); client.setActiveTag(null);
+  assert.equal(await client.autoRefresh(), false);
+  assert.equal(client.getDb().products[0].name, 'DangXem');
+  assert.equal(client.getBase(), 100);
 });
 
 
@@ -2048,6 +2059,7 @@ function fakeClock(y, moIdx, d, h) {
   FakeDate.parse = RealDate.parse.bind(RealDate);
   FakeDate.UTC = RealDate.UTC.bind(RealDate);
   FakeDate.setNow = (yy, mm, dd, hh) => { now = new RealDate(yy, mm, dd, hh == null ? 12 : hh, 0, 0); };
+  FakeDate.setTs = ts => { now = new RealDate(ts); };
   return FakeDate;
 }
 
@@ -2122,9 +2134,14 @@ test('ngày tự động: không sự kiện nào, saveRetail và saveRemedy v�
   assert.equal(dIso(els, 'retailDate'), '2026-11-08');
 });
 
-test('todayISO đúng 00:30 giờ Việt Nam và saveNhap không đổi hành vi', () => {
+test('todayISO đúng 00:30 giờ Việt Nam và saveNhap không đổi hành vi', (t) => {
+  /* 2.41.13 CT-A4: mốc tuyệt đối Date.UTC + múi giờ máy VN (đặt trong test), không phụ thuộc múi giờ máy chạy test. */
+  const oldTZ = process.env.TZ; process.env.TZ = 'Asia/Ho_Chi_Minh';
+  t.after(() => { if (oldTZ === undefined) delete process.env.TZ; else process.env.TZ = oldTZ; });
   const FakeDate = fakeClock(2026, 10, 8, 0);
-  FakeDate.setNow(2026, 10, 8, 0);
+  FakeDate.setTs(Date.UTC(2026, 10, 7, 16, 59));
+  assert.equal(loadClient({ Date: FakeDate }).todayISO(), '2026-11-07', '23:59 VN vẫn là hôm trước');
+  FakeDate.setTs(Date.UTC(2026, 10, 7, 17, 30));
   const { doc, els } = dateDoc();
   const client = loadClient({ document: doc, Date: FakeDate, setTimeout() { return 0; }, clearTimeout() {}, fetch: async () => ({ status: 200, json: async () => ({ success: true, updatedAt: 1 }) }) });
   assert.equal(client.todayISO(), '2026-11-08');
@@ -2314,6 +2331,7 @@ test('(f) bindEvents chạy được khi DOM không có phần tử tháng của
   // dateDoc không có #impMonth, chỉ có #impSearch và #expMonth -> không lỗi
   const client = loadClient({ document: doc, Date: fakeClock(2026, 10, 8, 12), setTimeout() { return 0; }, clearTimeout() {} });
   assert.ok(client);
+  assert.doesNotThrow(() => client.bindEvents(), '2.41.13 CT-A3: gọi bindEvents thật');
   assert.equal(doc.querySelector('#impMonth'), null);
   assert.ok(doc.querySelector('#impSearch'));
 });
@@ -8068,7 +8086,7 @@ test('H.2 thanh đầu điện thoại: nền đặc không backdrop-filter, hà
   assert.ok(PAGE.includes('html:not(.desktop) .top .tabs .tab{display:flex;min-height:44px;'), 'ô tab >=44px');
   assert.ok(PAGE.includes('html:not(.desktop) .top .tabs .tab__l1,html:not(.desktop) .top .tabs .tab__l2{display:none}'), 'tab chỉ icon');
   assert.ok(PAGE.includes('html:not(.desktop) .top .tabs .tab:not(.is-active){border-color:transparent;background:none;box-shadow:none}') && PAGE.includes('html:not(.desktop) .top .tabs .tab__ic{display:block;width:22px;height:22px;color:var(--text)}'), 'tab thường phẳng, icon màu chữ như desktop');
-  assert.ok(PAGE.includes('html:not(.desktop) .top .tabs .tab.is-active .tab__ic{background:none;box-shadow:none}') && PAGE.includes('html:not(.desktop,.pt) .top .tabs .tab.is-active .tab__ic{color:#fff}') && !/html:not(.desktop) .top .tabs .tab.is-active{/.test(PAGE), 'tab chọn: .pt dùng luật sel-* chung như desktop; không .pt (sáng) giữ nền --brand + icon trắng');
+  assert.ok(PAGE.includes('html:not(.desktop) .top .tabs .tab.is-active .tab__ic{background:none;box-shadow:none}') && !PAGE.includes('.tab.is-active .tab__ic{color:#fff}'), 'tab chọn: icon màu chữ (--text) cả nền sáng lẫn .pt; 2.41.13 S10g-1: bỏ icon trắng trên nền sáng');
   assert.ok(PAGE.includes('html:not(.desktop) .top .stat__sub span+span{display:none}') && !PAGE.includes('stat__in'), 'ẩn dòng Năm; nhãn "Bán trong tháng" không bị ẩn chữ nào');
   assert.ok(PAGE.includes('html:not(.desktop) #brandBtn{font-size:0;') && PAGE.includes('min-height:44px}'), 'logo là nút vào Thiết bị, >=44px');
   assert.ok(PAGE.includes('<p class="stat__k">Bán trong tháng</p>'));
@@ -8275,7 +8293,7 @@ test('2.38.15 điện thoại tối giản: 1 nét phân cách dưới thanh đ�
   assert.ok(PAGE.includes('box-shadow:none;border-bottom:1px solid var(--text)}'), '.top: một nét phân cách, không bóng');
   assert.ok(blk.includes('html:not(.desktop) .card:not(.dlg__card){border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'), 'bỏ khung card');
   assert.ok(blk.includes('html:not(.desktop) :is(input,select,textarea).inp:not([hidden]){background:transparent;border:1px solid var(--border);color:var(--text);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'), 'ô nhập');
-  assert.ok(blk.includes('html:not(.desktop) .inp::placeholder{color:rgba(255,255,255,.5);opacity:1}'), 'placeholder');
+  assert.ok(blk.includes('html.pt:not(.desktop) .inp::placeholder{color:rgba(255,255,255,.5);opacity:1}') && !blk.includes('html:not(.desktop) .inp::placeholder'), 'placeholder trắng mờ chỉ cho .pt (tối); nền sáng dùng --muted (2.41.13 S10g-2)');
   assert.ok(blk.includes('html:not(.desktop) .btn:not([data-action=unread-all],[aria-current],[aria-pressed=true],.on){background:transparent;border:1px solid var(--border);color:var(--ctl-c,var(--text));box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'), 'nút');
   assert.ok(blk.includes('.tab.is-active{background:none;border-color:var(--text);box-shadow:none}'), 'tab chọn chỉ viền');
   assert.ok(!/#fff|#000/.test(blk), 'không màu cứng');
@@ -8370,7 +8388,9 @@ test('2.38.21 Q: điện thoại chỉ viền (var(--border)), không nền mờ
   assert.ok(PAGE.includes('html.desktop[data-bg] tbody tr:hover{background:none}') && !PAGE.includes('html:is(.desktop,.pt)[data-bg] tbody tr:hover'), 'hover dòng không áp cho .pt');
   assert.ok(PAGE.includes('>td :is(.inp,.qty-host){display:block}') && PAGE.includes('>td>.btn{display:flex}'), 'ô cao đủ trong ô bảng');
   assert.ok(PAGE.includes('html:not(.desktop) .top{background:var(--surface)'), '.top giữ nền đặc');
-  assert.ok(!/border:1px solid var\(--text\);color/.test(PAGE.slice(PAGE.indexOf('/* 2.38.15:'), PAGE.indexOf('/* 2.38.16 (điện thoại)'))), 'ô/nút không còn viền trắng đặc');
+  const i15 = PAGE.indexOf('/* 2.38.15:'), i16 = PAGE.indexOf('/* 2.38.16 (điện thoại)');
+  assert.ok(i15 >= 0 && i16 > i15, '2.41.13 (10d-10): còn mốc chú thích 2.38.15/2.38.16');
+  assert.ok(!/border:1px solid var\(--text\);color/.test(PAGE.slice(i15, i16)), 'ô/nút không còn viền trắng đặc');
 });
 
 test('2.38.21 P: dòng nhập trống — ô td height:auto (luật .note td{height:34px} làm ô 40px tràn khỏi vạch chân)', () => {
@@ -8629,13 +8649,17 @@ test('Z.1 delOrder/openOrder với oid rỗng/undefined: không xóa giao dịch
   const dom = limitStock();
   const txs = [
     { id: 'a', date: '2026-11-01', type: 'BAN', productId: 'p1', qty: 1, price: 1000, total: 1000, cost: 500, ts: 1000, retail: true },
-    { id: 'b', date: '2026-11-02', type: 'BAN', productId: 'p1', qty: 1, price: 1000, total: 1000, cost: 500, ts: 2000, retail: true }
+    { id: 'b', date: '2026-11-02', type: 'BAN', productId: 'p1', qty: 1, price: 1000, total: 1000, cost: 500, ts: 2000, retail: true },
+    { id: 'c', date: '2026-11-03', type: 'BAN', productId: 'p1', qty: 1, price: 1000, total: 1000, cost: 500, ts: 3000, retail: true, oid: 'o1' }
   ];
   const c = limitClient(dom, [{ id: 'p1', name: 'A', stock: 5, costPrice: 500 }], txs);
   c.delOrder(undefined); c.delOrder(''); c.delOrder(null);
-  assert.equal(c.getDb().transactions.length, 2);
-  c.openOrder(undefined);
-  assert.equal(c.getOrderCur(), null);
+  assert.equal(c.getDb().transactions.length, 3);
+  /* 2.41.13 (10d-12): mở đơn hợp lệ trước để phân biệt "bỏ qua" với trạng thái ban đầu */
+  c.openOrder('o1');
+  assert.equal(c.getOrderCur(), 'o1');
+  c.openOrder(undefined); c.openOrder('');
+  assert.equal(c.getOrderCur(), 'o1', 'oid rỗng: không đổi đơn đang mở');
 });
 
 test('Z.1 nguồn: 6 chỗ khóa bằng dữ liệu dùng Object.create(null); commit() đặt txIndex = null', () => {
@@ -9027,8 +9051,10 @@ test('2.40.0 chốt sổ: dòng open ẩn ở Lịch sử nhập, không vào Nh
   assert.equal(c.computeStats(tx, CLOSED_DB().products, '2026-02-10').yExp, 500, '10/02/2026 vẫn thuộc năm sổ 2025 (đơn 05/03/2025), không phải năm dương 2026');
   c.setDb(CLOSED_DB());
   const before = JSON.stringify(c.getDb());
+  const cur = { id: 'dang-sua' }; c.setTxEditCur(cur); /* 2.41.13 (10d-12): khác trạng thái ban đầu */
   c.delTx('open-2025-01-29-A'); c.openTxEdit('open-2025-01-29-A');
   assert.equal(JSON.stringify(c.getDb()), before, 'không xóa/sửa');
+  assert.equal(c.getTxEdit(), cur, 'không mở hộp sửa dòng tồn đầu kỳ');
 });
 
 test('2.40.0 chốt sổ: biểu đồ Tháng/Năm cộng closed.months; Ngày không cộng', () => {
@@ -9303,8 +9329,11 @@ function headLayout({ w, fine, ls = {}, search = '', tauri = false, standalone =
   const document = { documentElement: R, getElementById: () => null, createElement: el, body: el(), querySelector: () => null, addEventListener() {} };
   const mm = q => ({ matches: /pointer:\s*fine/.test(q) ? fine : /pointer:\s*coarse/.test(q) ? !fine : /display-mode/.test(q) ? standalone : false, addEventListener() {} });
   const ctx = { document, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } }, location: { search }, window: tauri ? { __TAURI__: {} } : {}, matchMedia: mm, innerWidth: w, innerHeight: 800, screen: { availWidth: 3840, availHeight: 2160 }, devicePixelRatio: 1, addEventListener() {} };
-  try { vm.runInNewContext(headScript().replace(/%%BOOT%%/g, 'null').replace(/%%NEEDFETCH%%/g, 'false'), ctx); } catch (e) { /* phần sau (khung/nền) không cần cho kiểm lớp */ }
-  return { cls, store };
+  let err = null;
+  try { vm.runInNewContext(headScript().replace(/%%BOOT%%/g, 'null').replace(/%%NEEDFETCH%%/g, 'false'), ctx); } catch (e) { err = e; /* phần sau (khung/nền) không cần cho kiểm lớp */ }
+  /* 2.41.13 (10d-8): lỗi chỉ được phép SAU khi đã xếp lớp (desktop hoặc pt); lỗi sớm hơn làm các assert phủ định qua oan */
+  if (err && !cls.has('desktop') && !cls.has('pt')) throw new Error('script đầu trang lỗi trước khi xếp lớp: ' + err.message);
+  return { cls, store, err };
 }
 test('2.41.7 bố cục desktop tự nhận: Tauri 1280, Chromium 1100, Safari 1113 (localStorage trống, không standalone) = desktop; iPad dọc 820 và iPhone 390 = điện thoại', () => {
   assert.ok(headLayout({ w: 1280, fine: true, tauri: true }).cls.has('tauri'), 'Tauri 1280x720');
@@ -9358,7 +9387,7 @@ test('2.41.8 dòng sửa Bán lẻ: không tràn ngang, cùng lưới, số căn
     for (const r of o.btnR) assert.ok(r <= o.listR + 0.5, 'nút tràn mép phải ' + r + ' > ' + o.listR);
     o.cellsN.forEach((x, i) => assert.ok(Math.abs(x - o.cellsE[i]) < 0.5, 'cột ' + i + ' lệch lưới'));
     o.txtN.forEach((x, i) => assert.ok(Math.abs(x - o.txtE[i]) < 1.5, 'số không căn phải thẳng dòng thường (cột ' + i + '): ' + x + ' vs ' + o.txtE[i]));
-    assert.ok(o.hint[1] <= o.inQ[0] + 0.5 || (o.hint[0] >= o.inQ[0] && o.hint[1] <= o.inQ[1]), 'chip đè mép ô SL');
+    assert.ok(o.hint[1] <= o.inQ[0] + 0.5, 'chip đè ô SL: ' + JSON.stringify([o.hint, o.inQ])); /* 2.41.13 (10d-9): bỏ nhánh || chấp nhận chip nằm trong ô */
     assert.ok(o.inQ[1] <= o.inM[0] && o.inM[1] <= o.actTd[0] + 0.5, 'ô nhập chạm nhau/ô thao tác');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -9409,26 +9438,40 @@ test('2.41.9 chuyển tab 20 vòng × 7 tab: nút DOM, listener, heap không ph�
     r.writeHead(404); r.end();
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const dbgPort = 9400 + Math.floor(Math.random() * 500), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ram-tab-'));
-  const edge = spawn(EDGE_TEST, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + dbgPort, '--user-data-dir=' + dir, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+  /* 2.41.13 (10d-5..7): cổng gỡ lỗi do Edge tự chọn (=0, đọc DevToolsActivePort), mọi bước CDP có hạn chờ, lỗi JS trong trang làm test rớt, chờ theo điều kiện; dọn profile sau khi Edge thoát hẳn. */
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ram-tab-'));
+  const edge = spawn(EDGE_TEST, ['--headless=new', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+  const exited = new Promise(r => edge.once('exit', r));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const within = (pr, ms, what) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('quá hạn chờ: ' + what)), ms).unref())]);
+  const until = async (fn, ms, what) => { const t0 = Date.now(); for (;;) { const v = await fn().catch(() => null); if (v) return v; if (Date.now() - t0 > ms) throw new Error('quá hạn chờ: ' + what); await sleep(100); } };
   let ws;
   try {
-    let list; for (let i = 0; i < 60 && !list; i++) { try { const l = await (await fetch('http://127.0.0.1:' + dbgPort + '/json')).json(); if (l.some(t => t.type === 'page')) list = l; } catch { /* chờ Edge */ } await sleep(250); }
-    assert.ok(list, 'Edge không mở cổng gỡ lỗi');
-    ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
+    const port = await until(async () => { const f = path.join(dir, 'DevToolsActivePort'); return fs.existsSync(f) && Number(fs.readFileSync(f, 'utf8').split('\n')[0]) || null; }, 20000, 'Edge mở cổng gỡ lỗi');
+    const list = await until(async () => { const l = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); return l.some(t => t.type === 'page') && l; }, 15000, 'tab Edge');
+    ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl);
+    await within(new Promise((r, rej) => { ws.onopen = r; ws.onerror = () => rej(new Error('ws lỗi')); }), 10000, 'ws mở');
     let id = 0; const pend = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); if (pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
-    const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-    const ev = x => send('Runtime.evaluate', { expression: x, awaitPromise: true });
+    const send = (method, params = {}) => within(new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); }), 20000, method);
+    const ev = async x => { const m = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (m.error || m.result.exceptionDetails) throw new Error('lỗi JS trong trang: ' + JSON.stringify(m.error || m.result.exceptionDetails).slice(0, 300)); return m.result.result.value; };
     const snap = async () => { for (let i = 0; i < 3; i++) { await send('HeapProfiler.collectGarbage'); await sleep(150); } const h = (await send('Runtime.getHeapUsage')).result, d = (await send('Memory.getDOMCounters')).result; return { mb: h.usedSize / 1048576, nodes: d.nodes, ls: d.jsEventListeners }; };
     await send('Runtime.enable'); await send('HeapProfiler.enable'); await send('Page.enable');
-    await send('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/' }); await sleep(3000);
+    await send('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/' });
     const tabs = ['retailBox', 'remedyBox', 'nhapBox', 'invBox', 'impBox', 'expBox', 'chartBox'];
-    const cycle = async n => { for (let i = 0; i < n; i++) for (const t of tabs) await ev(`document.querySelector('[data-tab=${t}]').click(); new Promise(r => setTimeout(r, 40))`); };
+    await until(() => ev(`document.readyState === 'complete' && ${JSON.stringify(tabs)}.every(t => document.querySelector('[data-tab=' + t + ']') && document.getElementById(t))`), 15000, 'trang app tải xong');
+    const cycle = async n => { for (let i = 0; i < n; i++) for (const t of tabs) {
+      const on = await ev(`document.querySelector('[data-tab=${t}]').click(); new Promise(r => setTimeout(r, 40)).then(() => document.getElementById('${t}').open === true && document.querySelector('[data-tab=${t}]').getAttribute('aria-selected') === 'true')`);
+      assert.equal(on, true, 'bấm tab ' + t + ' không mở tab'); } };
     await cycle(3); await sleep(1500);
     const a = await snap(); await cycle(20); const b = await snap();
     assert.ok(b.nodes - a.nodes <= 20, 'nút DOM phình: ' + a.nodes + ' → ' + b.nodes);
     assert.ok(b.ls - a.ls <= 10, 'listener phình: ' + a.ls + ' → ' + b.ls);
     assert.ok(b.mb - a.mb <= 0.5, 'heap phình: ' + a.mb.toFixed(2) + ' → ' + b.mb.toFixed(2) + ' MB');
-  } finally { try { ws.close(); } catch { /* đã đóng */ } edge.kill(); srv.close(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* Edge còn giữ file */ } }, 1500).unref(); }
+  } finally {
+    try { ws && ws.close(); } catch { /* đã đóng */ }
+    srv.close();
+    if (edge.exitCode === null && edge.signalCode === null) edge.kill();
+    await within(exited, 10000, 'Edge thoát').catch(() => { try { edge.kill('SIGKILL'); } catch { /* đã thoát */ } });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  }
 });

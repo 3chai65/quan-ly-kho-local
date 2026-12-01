@@ -30,5 +30,8 @@ Vùng nhạy cảm: `sanitize`, `validateState`, `pushState`/`pullState`, `merge
 2. Chạy `npm run sim -- --ext --n 5000` (seed mới) và sim cố định; ca hỏng mới phải phân loại THẬT/GIẢ LẬP.
 3. Phá thử (đột biến): bỏ/đảo đoạn vừa sửa, test phải đỏ; khôi phục.
 4. Auditor (Opus, chỉ đọc) một lượt trước khi triển khai; điểm chưa sửa ghi vào docs/review.md §5b.
-## 4. Kết quả chạy đủ (01/12/2026, main b8bd650 + docs BP)
+## 4. Kết quả chạy đủ (01/12/2026, 2.41.13 trước commit)
+- `npm run lint`, `lint:client`: OK. `test:client` 543 pass + 3 skip (in golden, cần `KHO_AB_PRINT`); server 68/68; auth 45/45; `npm run test:sim` 5/5 (sim cố định + ext 60 seed ≈ 27–29 s + regress/multitab). Đột biến `scripts/sim.mjs --mutant all`: 5/5 BẮT.
+
+### Lần trước (main b8bd650 + docs BP)
 - `npm run lint`, `lint:client`: OK. `test:client` 543/543; `npm test` (server) 68/68; `test:auth` 45/45; `tests/sim/sim.test.mjs` 1/1. Log: G:\quan-ly-kho-tam\test-BP-2026-12-01.out (không đưa vào repo; `.gitignore` đã chặn `*.out`, `*.log`, `tests/sim/.mut-*/`).

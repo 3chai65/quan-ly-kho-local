@@ -4,7 +4,7 @@
 - Hub: **2.41.10** (thẻ `v2.41.10`, 01/12/2026). Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
 - 2.38.2–2.38.25: điện thoại (bàn phím iOS/`--vv-top`, ô tên vào dòng nhập, viền mỏng) và desktop/Tauri tối giản (nền trong suốt, chỉ viền `--border`); bỏ kính; bảng Kho tồn/Lịch sử dòng cố định 50px.
 - Mac dùng web app Safari (Kho.app) theo chuẩn `html.desktop`; app Mac SwiftUI (repo 3chai65/quan-ly-kho-mac) ngừng phát triển từ 30/11/2026, giữ làm đường lui. Mọi đổi giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
-- Test (2.41.10): số ca ghi ở `docs/kiem-thu.md` §4. Giả lập đồng bộ: `docs/kiem-thu.md` §1.
+- Test (2.41.13): số ca ghi ở `docs/kiem-thu.md` §4. Giả lập đồng bộ: `docs/kiem-thu.md` §1.
 - 2.39.3: đã bỏ `migrateMoneyToDong` và đọc `truoc-lam-tron-*.json`. Dữ liệu kiểu cũ (tiền theo nghìn, không có `moneyUnit: "dong"`) bị TỪ CHỐI: server không khởi động khi DB có dữ liệu mà `app_meta.money_unit` khác `dong`; client không áp bản máy chủ/localStorage/file khôi phục kiểu cũ (không PUT).
 - **XÓA SAU 31/12/2026:** nhánh migration `kho_fix_upd_2408` (2.40.8, `src/app.js`: `FIX_UPD_KEY`, `rescueStuck`, `fixPending`/`resolveStuckFix`, biến `fixDone/stuck/fixWait` trong `init`, chặn `fixPending` trong `pushState`) cùng test "2.40.8 AV: lần mở đầu…" và khóa IDB `unsent2408`. Chỉ phục vụ máy kẹt do `dec()` làm tròn `updatedAt`; sau mốc này mọi máy đã mở bản ≥ 2.40.8. Giữ nguyên `num()` cho `updatedAt` và test sanitize/server. Biết trước (Auditor vòng 2, chưa sửa): hub lớn + GET khởi động lỗi + người dùng lưu đơn mới trong lúc chờ thì đơn mới cũng bị gỡ khỏi db cùng bản kẹt (chỉ còn file nháp/IDB, chưa có màn hình đọc lại `unsent2408`).
 

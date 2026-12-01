@@ -71,6 +71,18 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - ĐÃ SỬA 2.41.12 (soi 01/12): CI chạy cả regress/multitab (`test:sim`); test thành viên tải lưu trữ 403, chốt thật 422, thân sai 400 (phá thử 1a/1b nay BẮT); 4 test dễ đỏ (nửa đêm, đồng hồ, in golden skip); chữ hộp khôi phục; lời nhắc auth.js; auth-reset launchd; docs WAL/truoc-ghi-de; compose restart "no".
 - Sim GIẢ LẬP đã sửa thêm (việc BD): bản app cũ sau "tải lại" còn ghi đè localStorage/IDB bằng dữ liệu cũ (sim nay vô hiệu hóa bản cũ); khóa chốt sổ khi tồn lệch hoặc không có gì để chốt không tính là lỗi; nháp thuốc chén cũng được dọn trước khi lắng.
 - Sim đã phân loại GIẢ LẬP (đã sửa trong sim): hộp sửa giao dịch mở sau lỗi chặn đồng bộ (đúng UI thật, sim nay bấm Hủy); form thuốc chén dùng chung nên hai lần lưu chồng nhau lấy theo ô nhập cuối (tiền đơn tính theo bản đã lưu).
+- ĐÃ SỬA 2.41.13 (soi 01/12): CT-A1/A3/A4, SIM-A1/A2/B1/B2, 10d-5..10, 10d-12, T1/T2/T4–T10, S10g-1/2. `autoRefresh` bỏ `dirty || conflictOpen` sau tải (thừa: takeServer chặn), có test hộp xung đột mở trong lúc tải.
+- GIỮ (S10g-3, P3): luật `@media (max-width:600px)` (style.css ~423–478) không có `html:not(.desktop)` nên chạy cả desktop khi cửa sổ Safari thu < 600 px. Tauri tối thiểu 900 px không bị; chưa đổi vì chưa rõ bố cục mong muốn ở desktop hẹp — sửa khi đụng giao diện Safari hẹp.
+
+### Backlog test (P3, soi 01/12; KHÔNG làm riêng, sửa khi chạm file)
+- S10e-1..8: tests/server.test.mjs dọn rmDir/try-finally, vòng chờ healthz, X-Force khác '1', nhánh 500/503, PUT không cookie 401, test backup tự động yếu.
+- AUTH-B1..B5: test joinFails reset, cookie > 200 ký tự, 404 thiết bị thu hồi lại, Sec-Fetch-Site join/revoke, last_seen.
+- SIM-A3: I3 chưa so qty/price/total/cost. SIM-A4: sai số 1e-6. SIM-A5: writeSeen theo updatedAt.
+- SIM-B3: chú thích del sai (sim.test). SIM-B4: ops trùng. SIM-B5: shrink. SIM-B6: multitab console.log/OLD.
+- CT-A2, CT-A5–A8: client.test (A6 stub 200 thay 409; A7 dùng chung `app`; A8 chờ setImmediate cố định).
+- CT-T1..T9, CT-S10c-1..12 (S10c-12: walk *.md quét cả file chưa commit), 10d-1..4, 10d-11, 10d-13: test client yếu/thừa.
+- S7-1 (#txEditQty không max), P3-b (sanitize bỏ im lặng): giữ, xem trên.
+- Auditor 2.41.13 (sim, P3): SIM-C1 engine.mjs mergeNotes dò tên vị trong toast theo tên hub cuối → vị bị kẹp rồi đổi tên (pedit ext) / tên "(2)" báo I1 oan; nên lấy id từ r.clamped/r.refused. SIM-C2 toast mất khi tải lại trang (boot) → miễn trừ trước reload không còn. SIM-C3 refusedOk miễn theo vị, chưa theo phiếu/ngày. randomUUID dùng Math.random: seed đỏ/xanh thất thường thì nghi đây trước.
 
 ## 6. Mẫu báo cáo
 - Mỗi mục xếp P1 / P2 / P3, kèm `file:dòng` và cách tái hiện.

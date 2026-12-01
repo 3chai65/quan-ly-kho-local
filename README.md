@@ -2,7 +2,7 @@
 
 App quản lý kho dược liệu cá nhân (1 người dùng): nhập hàng, bán lẻ, đơn thuốc chén,
 tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng nội bộ**, dữ liệu là
-**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.12** (hub Mac mini chạy thẻ `v2.41.10` đến khi triển khai bản mới); lịch sử ở `CHANGELOG.md`.
+**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.13** (hub Mac mini chạy thẻ `v2.41.10` đến khi triển khai bản mới); lịch sử ở `CHANGELOG.md`.
 
 Hub thật chạy trên **Mac mini 192.168.2.46** (Node 22 + Caddy cài trực tiếp, **không Docker**).
 Windows (192.168.2.47) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
@@ -158,15 +158,15 @@ Kiểm đồng bộ và WebKit: xem [`docs/kiem-thu.md`](docs/kiem-thu.md).
 3. **Số kg**: dùng `dec()` để khử sai số dấu phẩy động nhị phân; hiển thị 1 kg = 10 lạng = 1000 g.
 4. **Đồng bộ**: `PUT /api/state` ghi snapshot toàn bộ trong 1 transaction SQLite.
    Client gửi `X-Base-Updated: <updatedAt>`; server so với `app_meta.source_updated_at`,
-   nếu bản trên server mới hơn → **409 conflict** (client hiện dialog "Lấy bản mới nhất" /
-   "Giữ bản máy này", hoặc gửi `X-Force: 1` để ép ghi đè). Header `X-Base-Updated` thiếu (và không có `X-Force: 1`) → **428**; không hợp lệ → **400**. Server kiểm tra snapshot trước khi ghi (tồn/tiền không âm, ngày
+   nếu bản trên server mới hơn → **409 conflict**: từ 2.40.7 client tự gộp ba bên (bản gốc/hub/máy, `docs/gop-xung-dot.md`)
+   rồi gửi lại; chỉ hỏi khi hai máy sửa khác nhau cùng một dòng. `X-Force: 1` (ghi đè) chỉ dùng khi khôi phục từ file. Header `X-Base-Updated` thiếu (và không có `X-Force: 1`) → **428**; không hợp lệ → **400**. Server kiểm tra snapshot trước khi ghi (tồn/tiền không âm, ngày
    `YYYY-MM-DD`, đủ 3 bảng, không trùng khoá) và trả **400** kèm chi tiết; JSON hỏng cũng
    trả **400**. Server **cảnh báo** (không chặn) khi giao dịch/dòng đơn trỏ tới `productId`
    không tồn tại.
    - Huy hiệu “Chưa đồng bộ” hiện khi lưu lỗi, bộ nhớ trình duyệt đầy, hoặc bản nháp bẩn từ 4 giây. Lưu thành công nhanh thì không nháy.
    - **400** và **428** không gửi lại. Nút “Bỏ thay đổi chưa gửi, lấy bản máy chủ” hỏi xác nhận, tải `kho-nhap-bi-tu-choi-….json` trước, rồi lấy bản máy chủ. Tải thất bại thì giữ dữ liệu trên máy.
    - Mất mạng và **5xx** thử lại sau 4 giây, rồi 8, 16, tối đa 60. `PUT` thành công đưa bước chờ về 4 giây.
-   - **409** chỉ mở hộp thoại xung đột, không tự gửi lại.
+   - **409**: tự gộp rồi gửi lại (tối đa 3 lần liên tiếp, sau đó chờ nhịp sau); 409 "sổ đã chốt" không gộp, báo lỗi và giữ thay đổi.
 5. **Xác thực thiết bị** (từ 2.8.0): chỉ thiết bị đã được duyệt mới vào kho; xem mục “Xác thực thiết bị” trong `README-LOCAL.md`.
 
 ## API
@@ -176,7 +176,10 @@ Kiểm đồng bộ và WebKit: xem [`docs/kiem-thu.md`](docs/kiem-thu.md).
 | `GET /` | Trang app đầy đủ (SSR dữ liệu vào HTML); chưa đăng nhập trả 401 |
 | `GET /api/state` | State JSON, kèm `moneyUnit: "dong"` |
 | `PUT /api/state` | Ghi snapshot (cần `X-Base-Updated`, xem mục 4) |
-| `GET /api/backups` | Liệt kê các bản backup `.db` hiện có |
+| `GET /api/backups` | Liệt kê các bản backup `.db` hiện có (chỉ thiết bị chủ; thành viên 403) |
+| `GET /api/unread`, `POST /api/unread/read` | Dấu chưa đọc của Lịch sử bán/nhập (không đổi `updatedAt`) |
+| `POST /api/close-year` | Chốt sổ năm âm (chỉ thiết bị chủ; `dryRun` xem trước; cần `X-Base-Updated`), `docs/chot-so.md` |
+| `GET /api/close-archive`, `GET /api/close-archive/:name` | Danh sách / tải file lưu trữ trước chốt (chỉ thiết bị chủ) |
 | `GET /healthz` | `ok`, không cần duyệt, không trả dữ liệu |
 | `GET/POST /auth/setup` | Thiết lập thiết bị chủ đầu tiên bằng mã in ở stdout (`~/kho/logs/server.out.log`); 404 sau khi đã có chủ |
 | `GET/POST /auth/join` | Thiết bị mới nhập mã mời |
@@ -192,7 +195,7 @@ Mọi `/api/*` cần cookie thiết bị đã duyệt; thiếu cookie trả 401.
 
 - **Tự động trong server**: 1 bản `~/kho/data/backups/backup-YYYY-MM-DD.db` mỗi ngày (giữ 30 bản),
   chụp trước lần ghi đầu tiên trong ngày; và `backup-YYYY-MM-DD-truoc-ghi-de-*.db` (giữ 10 bản)
-  trước mỗi lần ghi đè chủ động (`X-Force`).
+  trước mỗi lần ghi đè chủ động (`X-Force`); `backup-YYYY-MM-DD-truoc-chot-<mốc>.db` trước mỗi lần chốt sổ, **giữ vĩnh viễn** (không tự xóa).
 - **Ra ngoài máy**: `~/kho/sao-luu.sh` (19:00) chép `backups`, `auth.db` (bằng `sqlite3 .backup`),
   `caddy-data`, `luu-tru` sang Google Drive `Kho-sao-luu`; log `~/kho/logs/sao-luu.log`
   phải kết thúc bằng "xong" và không có dòng CẢNH BÁO. Không dùng `--delete`/mirror.
@@ -202,8 +205,8 @@ Mọi `/api/*` cần cookie thiết bị đã duyệt; thiếu cookie trả 401.
   kiểm `integrity_check`. Mất `auth.db`: dữ liệu kho không mất, chỉ phải thiết lập lại thiết bị
   (`scripts/auth-reset.mjs`, rồi vào `/auth/setup`).
 - **Trong app**: nút "Sao lưu" tải file JSON theo trình duyệt của từng thiết bị.
-  File xuất từ bản 2.6.6 có `moneyUnit: "dong"`. File cũ không có cờ này bị hiểu là nghìn đồng
-  và nhân 1000 lúc khôi phục. Muốn đúng từng đồng của kho đang chạy thì copy `app.db`, không đi đường JSON.
+  File xuất từ bản 2.6.6 có `moneyUnit: "dong"`. File không có cờ này (tiền theo nghìn) bị TỪ CHỐI
+  lúc khôi phục (từ 2.39.3, không nhân 1000). Muốn đúng từng đồng của kho đang chạy thì copy `app.db`, không đi đường JSON.
 - **Bản lùi Windows**: dữ liệu Docker cũ ở `G:\...\data` đóng băng từ 16/11/2026,
   không ghi, không bật song song với Mac.
 
