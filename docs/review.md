@@ -25,7 +25,6 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
 
 ## 4c. Phạm vi phiên reviewer
-- Phiên reviewer (opencode) không có quyền shell: kết quả kiểm lấy qua đọc file. Muốn chạy lệnh hoặc phá thử (mutation) thì worker phải chạy hộ.
 - Phần "giam-sat" của reviewer KHÔNG thay thế Auditor cho vùng tiền/tồn/đồng bộ/xác thực.
 
 ## 4d. Lịch sử Auditor (Opus, chỉ đọc)

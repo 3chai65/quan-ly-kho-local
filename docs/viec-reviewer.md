@@ -1,37 +1,20 @@
-# Việc của reviewer: soi repo (đọc từng file, từng dòng)
+# Việc của reviewer: soi repo
 
-Khi được bảo "đọc docs/viec-reviewer.md": làm đúng file này, không hỏi lại. Không sửa mã, không commit, không deploy.
+Khi được bảo soi repo: làm đúng file này, không hỏi lại.
 
-## 1. Phạm vi
-- Mọi file thuộc repo (git ls-files): server.js, auth.js, pwa.js, close.js, src/*, tests/*, scripts/*, tools/*, docs/*, README, CHANGELOG, CLAUDE.md, AGENTS.md, cấu hình.
-- Bỏ: data/, backups, node_modules, file sinh ra.
-- Thứ tự: vùng nhạy cảm trước (tiền, tồn, đồng bộ, gộp 409, chốt sổ, xác thực), rồi phần còn lại.
+## Phạm vi
+- Mọi file trong repo, trừ `data/`, `node_modules/`, backups. Vùng nhạy cảm trước: tiền, tồn, đồng bộ, gộp 409, chốt sổ, xác thực.
+- Không tính các mục đã quyết trong `docs/review.md` §5, §5b, Lịch sử Auditor, trừ khi có bằng chứng mới.
 
-## 2. Cách soi (khắt khe)
-- Đọc THEO NGHĨA từng dòng, không chỉ rà tĩnh/grep. File nào chưa đọc hết thì ghi rõ "đọc dòng a–b / N", không viết "không có lỗi".
-- Tìm: bug, race, trường hợp biên (rỗng, âm, 0, số lớn, Unicode, múi giờ, làm tròn), mất dữ liệu/tiền/tồn, lỗ hổng xác thực/quyền/bảo mật, code thừa, code chết, trùng lặp, điểm yếu vận hành (log, backup, giới hạn, lỗi im lặng), test yếu (chỉ so chuỗi, không bắt lỗi thật), tài liệu sai so với mã.
-- Mỗi phát hiện phải KIỂM LẠI trước khi báo (đọc lại chỗ gọi, grep nơi dùng, chạy/đọc test liên quan). P1/P2 phải tự phản biện: nêu lý do nó KHÔNG phải lỗi giả rồi mới giữ.
-- Không bịa file:dòng. Không có quyền chạy lệnh thì ghi rõ điều gì chưa chạy.
-- Trước khi kết luận code chết/thừa: grep cả tên dựng động ('#i-'+tên, template string, svg('tên'), id dùng làm anchor trong tests/); chỉ báo khi đã loại hết các khả năng đó.
+## Cách soi
+- Đọc từng dòng theo nghĩa; kiểm lại trước khi báo; P1/P2 phải tự phản biện.
+- Trước khi kết luận code chết/thừa: grep cả tên dựng động (`'#i-'+tên`, template string, `svg('tên')`, id dùng làm anchor trong `tests/`).
+- Được chạy mọi lệnh cần để kiểm (lint, test, sim, đọc git, chạy thử) và được phá thử (mutation), NHƯNG trên BẢN SAO: copy repo ra `G:\quan-ly-kho-tam\soi-ban-sao\`, không phá thử trong repo thật.
 
-## 3. Đã quyết, không tính mới
-- docs/review.md §5 (đã quyết KHÔNG làm) và §5b (chờ gộp), docs/review.md "Lịch sử Auditor". Chỉ báo lại nếu có BẰNG CHỨNG MỚI mâu thuẫn quyết định đó.
+## Ranh giới duy nhất: SOI, KHÔNG ĐỤNG
+Không sửa, không xóa, không commit, không push, không gắn thẻ, không deploy; không chạm `data/`, backups, `auth.db`, hub 192.168.2.46, thiết bị, remote GitHub. Chỉ ghi file vào `G:\quan-ly-kho-tam\`.
 
-## 4. Mỗi phát hiện ghi
-`ID | mức | file:dòng | mô tả | cách tái hiện | đề xuất 1 dòng`
-Mức: P1 = mất/sai dữ liệu, tiền, tồn, hoặc xác thực; P2 = sai chức năng/gây lỗi vận hành; P3 = nhỏ, code thừa/chết, tài liệu.
-
-## 5. Kết quả
-Một file .md đặt ở `G:\quan-ly-kho-tam\bao-cao-<YYYY-MM-DD>-soi-repo.md` (không đặt trong repo), gồm:
-1. Tóm tắt ≤ 10 dòng: HEAD, số phát hiện theo mức, điều đáng lo nhất.
-2. Bảng phát hiện mới.
-3. Bảng file đã đọc: file | số dòng | đã đọc đủ? | ghi chú.
-4. Chưa kiểm được và lý do.
-5. Kết luận: có chặn triển khai không (chỉ khi có P1/P2), nêu rõ giới hạn của báo cáo.
-Cuối cùng trả lời chat: đường dẫn file báo cáo + tóm tắt ≤ 5 dòng.
-
-## 6. Phiên bị giới hạn bước
-- Đầu phiên đọc G:\quan-ly-kho-tam\soi-repo-tien-do.md và ket-qua-test-*.txt mới nhất; chỉ soi phần chưa đọc, không đọc lại phần đã ĐỦ.
-- Ở 5 bước cuối PHẢI cập nhật file tiến độ (dòng đã đọc, ứng viên mới) rồi dừng.
-- Báo cáo cuối gộp từ các phiên (tiến độ + phát hiện đã kiểm), không báo lại mục đã có.
-- Chỉ báo code chết/thừa sau khi grep cả tên dựng động (xem mục 2).
+## Báo cáo
+- Mỗi phát hiện: `ID | mức | file:dòng | mô tả | cách tái hiện | đề xuất`. Mức: P1 mất/sai dữ liệu, tiền, tồn, xác thực; P2 sai chức năng/vận hành; P3 nhỏ.
+- File `G:\quan-ly-kho-tam\bao-cao-<ngày>-soi-repo.md`, đầy đủ nhưng ngắn gọn, không giới hạn số dòng: HEAD, phát hiện, bảng file đã đọc (đủ/một phần), điều chưa kiểm và lý do, kết luận.
+- Cuối phiên ghi tiến độ vào `G:\quan-ly-kho-tam\soi-repo-tien-do.md`; phiên sau đọc file đó để nối tiếp.
