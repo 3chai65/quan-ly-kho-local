@@ -221,6 +221,70 @@ test('cookie rác, cookie quá ngắn hoặc cookie của thiết bị đã thu 
   } finally { s.cleanup(); }
 });
 
+test('2.41.16 log 401: đúng một dòng mỗi lý do, chỉ tên cookie, không giá trị, ≤1 dòng/phút/(lý do+tên)', () => {
+  const s = setup();
+  try {
+    const cookie = enrolled(s);
+    const val = cookie.split('=')[1], N = s.auth.cookieName;
+    const rac = 'R'.repeat(43);
+    const cases = [
+      ['no-cookie', undefined, 'khong', '-'],
+      ['no-cookie', 'khac=1', 'co', '-'],
+      ['bad-length', N + '=abc', 'co', N],
+      ['no-match', N + '=' + rac, 'co', N],
+      ['no-cookie', 'qlk_dev_00000000=' + rac, 'co', 'qlk_dev_00000000'] /* tên lạ (khác cookieName của hub) */
+    ];
+    for (const [ly, ck, hd, ten] of cases) {
+      s.clock.t += 60_000; /* cặp (lý do+tên) giống ca trước thì phải qua 1 phút */
+      const before = s.lines.length;
+      assert.equal(runGate(s.auth, mkReq('GET', '/api/state', { cookie: ck })).passed, false);
+      const got = s.lines.slice(before).filter(l => l.includes('[auth] 401'));
+      assert.equal(got.length, 1, ly + ' ' + ck);
+      assert.match(got[0], new RegExp(' GET /api/state ly-do=' + ly + ' cookie-header=' + hd + ' ten=' + ten + '$'));
+      assert.equal(runGate(s.auth, mkReq('POST', '/x', { cookie: ck })).passed, false);
+      assert.equal(s.lines.length, before + 1, 'cùng lý do+tên trong 1 phút: không ghi thêm');
+    }
+    s.clock.t += 60_000;
+    const b2 = s.lines.length;
+    runGate(s.auth, mkReq('GET', '/', { cookie: N + '=abc' }));
+    assert.equal(s.lines.length, b2 + 1, 'hết 1 phút thì ghi lại');
+    runGate(s.auth, mkReq('GET', '/', { cookie: 'qlk_dev_11111111=1' }));
+    runGate(s.auth, mkReq('GET', '/', { cookie: 'qlk_dev_22222222=1' }));
+    assert.equal(s.lines.length, b2 + 3, 'cùng lý do, khác tên: mỗi tên một dòng');
+    const many = Array.from({ length: 900 }, (_, i) => 'qlk_dev_' + (0x30000000 + i).toString(16) + '=1').join('; ');
+    runGate(s.auth, mkReq('GET', '/', { cookie: many + '; ' + N + '=' + rac }));
+    assert.ok(s.lines.at(-1).endsWith('ly-do=no-match cookie-header=co ten=' + N + '(+900)'), 'chỉ một tên + số tên khác: ' + s.lines.at(-1));
+    assert.ok(s.lines.at(-1).length < 200);
+    const b4 = s.lines.length;
+    for (let i = 0; i < 60; i++) runGate(s.auth, mkReq('GET', '/', { cookie: 'qlk_dev_' + (0x40000000 + i).toString(16) + '=1' }));
+    assert.ok(s.lines.length - b4 <= 30, 'trần chung 30 dòng/phút dù đổi tên liên tục: ' + (s.lines.length - b4));
+    s.clock.t += 60_000;
+    runGate(s.auth, mkReq('GE\nT', '/a\nb'));
+    assert.ok(!s.lines.some(l => l.includes('\n')), 'không chèn xuống dòng qua method/path');
+    const other = new Database(s.auth.file);
+    other.prepare('UPDATE devices SET revoked_at = ?').run(Date.now());
+    other.close();
+    const b3 = s.lines.length;
+    assert.equal(runGate(s.auth, mkReq('GET', '/', { cookie: 'a=1; ' + cookie })).passed, false);
+    assert.equal(s.lines.length, b3 + 1);
+    assert.match(s.lines[b3], new RegExp(' GET / ly-do=revoked cookie-header=co ten=' + N + '$'));
+    for (const l of s.lines) {
+      assert.ok(!l.includes(val) && !l.includes(rac) && !l.includes('abc'), 'không giá trị cookie: ' + l);
+      assert.ok(!l.includes(crypto.createHash('sha256').update(val).digest('hex')), 'không băm');
+    }
+  } finally { s.cleanup(); }
+});
+
+test('2.41.16 log 401 ném lỗi vẫn trả 401, không gọi next', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlk-auth-'));
+  const auth = createAuth({ Database, dataDir: dir, env: {}, log: { log() {}, warn() { throw new Error('log hỏng'); }, error() {} } });
+  try {
+    const { passed, res } = runGate(auth, mkReq('GET', '/api/state'));
+    assert.equal(passed, false);
+    assert.equal(res.statusCode, 401);
+  } finally { auth.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('auth.db chỉ lưu bản băm: không có dòng nào chứa mã thật', () => {
   const s = setup();
   try {

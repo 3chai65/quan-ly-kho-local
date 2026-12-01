@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.16 | 2026-12-01 | Hub ghi một dòng log cho mỗi lần từ chối 401 (lý do + tên cookie, không giá trị) để dò sự cố Tauri mất phiên |
 | 2.41.15 | 2026-12-01 | Trang Quản lý thiết bị / nhập mã / chưa duyệt cùng tông tối navy của app |
 | 2.41.14 | 2026-12-01 | iPhone: gợi ý tên ở Nhập hàng không còn bị cắt nửa dòng |
 | 2.41.13 | 2026-12-01 | Siết miễn trừ bộ giả lập + lượt ext trong CI; test client/Edge không thể rớt được sửa; màu tab/placeholder điện thoại nền sáng; sửa docs |
@@ -24,6 +25,14 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.16] - 2026-12-01
+
+### Chẩn đoán (việc BZ, không đổi logic xác thực)
+- `auth.js` `deny()`: mỗi lần từ chối ghi MỘT dòng `log.warn`: `[auth] 401 <giờ ISO> <method> <path> ly-do=<no-cookie|bad-length|no-match|revoked> cookie-header=<co|khong> ten=<qlk_dev_xxxxxxxx|->[(+N)]`. Không ghi giá trị cookie, không ghi băm.
+- Tên cookie do client đặt nên chỉ ghi một tên (ưu tiên tên của hub) + số tên khác; ≤1 dòng/phút/(lý do+tên) và trần chung 30 dòng/phút; method/path thay ký tự ngoài `!-~` bằng `?`. Log hỏng không đổi kết quả 401.
+- `revoked` tách khỏi `no-match` bằng một truy vấn chỉ đọc theo `token_hash` (không lọc `revoked_at`), chỉ dùng để ghi lý do.
+- Test auth: mỗi lý do đúng một dòng, giới hạn theo cặp và trần chung, 900 tên → 1 dòng ngắn, không chèn xuống dòng, log ném lỗi vẫn 401. 10 đột biến đều bị bắt. Auditor Opus: DUYỆT (vòng 1 P2 vượt giới hạn bằng đổi tên → đã sửa).
 
 ## [2.41.15] - 2026-12-01
 

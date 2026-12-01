@@ -233,6 +233,7 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
 
   const qOwners = adb.prepare("SELECT COUNT(*) AS n FROM devices WHERE role = 'owner' AND revoked_at IS NULL");
   const qByHash = adb.prepare('SELECT id, role, name, last_seen_at FROM devices WHERE token_hash = ? AND revoked_at IS NULL');
+  const qHashAny = adb.prepare('SELECT 1 FROM devices WHERE token_hash = ?'); // chỉ để ghi lý do 401 (revoked/no-match), không dùng xác thực
   const qInsert = adb.prepare('INSERT INTO devices (id, token_hash, role, name, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)');
   const qSeen = adb.prepare('UPDATE devices SET last_seen_at = ? WHERE id = ?');
   const qDevList = adb.prepare("SELECT id, role, name, created_at, last_seen_at FROM devices WHERE revoked_at IS NULL ORDER BY (role = 'owner') DESC, created_at");
@@ -324,7 +325,29 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
     return { id: row.id, role: row.role, name: row.name };
   }
 
+  /* 2.41.16: một dòng log mỗi lần từ chối, chỉ TÊN cookie qlk_dev_* (không giá trị, không băm), ≤1 dòng/phút/(lý do+tên).
+     Tên do client đặt: chỉ ghi MỘT tên (ưu tiên tên của hub) + số tên khác, và trần chung 30 dòng/phút. */
+  const denyLogAt = new Map();
+  let denyWin = 0, denyWinN = 0;
+  function logDeny(req) {
+    const header = (req.headers && req.headers.cookie) || '';
+    const all = [...new Set(String(header).split(';').map(p => p.split('=')[0].trim()).filter(n => /^qlk_dev_[0-9a-f]{8}$/.test(n)))];
+    const shown = all.includes(cookieName) ? cookieName : (all[0] || '-');
+    const extra = all.length - (all.length ? 1 : 0);
+    const tok = getCookie(req, cookieName);
+    const reason = !tok ? 'no-cookie' : (tok.length < 20 || tok.length > 200) ? 'bad-length' : qHashAny.get(sha256(tok)) ? 'revoked' : 'no-match';
+    const key = reason + '|' + shown, t = now();
+    if (t - (denyLogAt.get(key) ?? -Infinity) < 60000) return;
+    if (t - denyWin >= 60000) { denyWin = t; denyWinN = 0; for (const [k, v] of denyLogAt) if (t - v >= 60000) denyLogAt.delete(k); }
+    if (denyWinN >= 30) return;
+    denyWinN++;
+    denyLogAt.set(key, t);
+    log.warn('[auth] 401 ' + new Date(t).toISOString() + ' ' + String(req.method).slice(0, 10).replace(/[^!-~]/g, '?') + ' ' + String(req.path).slice(0, 200).replace(/[^!-~]/g, '?') +
+      ' ly-do=' + reason + ' cookie-header=' + (header ? 'co' : 'khong') + ' ten=' + shown + (extra ? '(+' + extra + ')' : ''));
+  }
+
   function deny(req, res) {
+    try { logDeny(req); } catch (e) { /* log hỏng không được đổi kết quả 401 */ }
     res.set({ 'Cache-Control': 'no-store' });
     if (String(req.path).startsWith('/api/')) {
       return res.status(401).json({ success: false, error: 'Thiết bị chưa được duyệt', code: 'device_not_approved' });
