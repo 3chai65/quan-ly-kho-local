@@ -112,18 +112,32 @@ function ago(ms) {
 const pickCss = re => { const m = re.exec(APP_CSS); return m ? m[1] : ''; };
 export const AUTH_VARS = ':root{' + pickCss(/:root\{([^}]*)\}/) + ';' + pickCss(/html:is\(\.desktop,\.pt\)\[data-bg=navy\][^{]*\{([^}]*)\}/) + ';' +
   pickCss(/html:is\(\.desktop,\.pt\)\[data-bg\]\{([^}]*)\}/) + '}';
-const CSS = AUTH_VARS + 'html{background:var(--bt) fixed;min-height:100%}' +
+/* 2.41.17 (việc BY2): thẻ/nút/ô dùng ĐÚNG luật của app, chép nguyên văn từ style.css theo bộ chọn (trang mang class="desktop" data-bg="navy"
+   và class card/btn/inp như app): thẻ viền mảnh bo 20px nền trong suốt, nút và ô dạng viên viền sáng. Thiếu luật nào thì test báo. */
+/* Khóa = đầu luật tới hết '{' (thêm vài ký tự thân luật khi bộ chọn lặp lại); lấy lần xuất hiện ĐẦU ở đầu luật (sau '}' hoặc xuống dòng). */
+const pickRule = key => {
+  for (let i = APP_CSS.indexOf(key); i >= 0; i = APP_CSS.indexOf(key, i + 1)) {
+    if (i === 0 || '}\n'.includes(APP_CSS[i - 1])) return APP_CSS.slice(i, APP_CSS.indexOf('}', i) + 1).replace(/\r?\n/g, '');
+  }
+  return '';
+};
+export const AUTH_APP_RULES = ['.btn{', '.btn:hover{', '.btn--danger{', '.inp{', '.inp::placeholder{', '.inp:focus{', '.card{',
+  'html.desktop .card:not(.dlg__card){',
+  'html:is(.desktop,.pt) :is(.tab,.card__bar .inp,.note .inp),html:is(.desktop,.pt) .btn:not(.btn--primary,.btn--green,.btn--dark,.btn--danger,[aria-current]){',
+  'html.desktop .btn:not(.btn--primary,.btn--green,.btn--dark,.btn--danger,[aria-current]):hover{',
+  'html:is(.desktop,.pt) .btn--danger{', 'html.desktop :is(input,select).inp,html.desktop .btn{', 'html.desktop[data-bg]{--text2', 'html.desktop[data-bg]{--nb',
+  'html.desktop :is(.btn--green,.btn--primary,.btn--dark){', 'html.desktop :is(.btn--green,.btn--primary,.btn--dark):hover{',
+  'html.desktop[data-bg] .inp{', 'html.desktop[data-bg] .inp:focus{'].map(s => [s, pickRule(s)]);
+const CSS = AUTH_VARS + AUTH_APP_RULES.map(r => r[1]).join('') + 'html{background:var(--bt) fixed;min-height:100%}' +
   'body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",sans-serif;max-width:30rem;margin:12vh auto;padding:0 1rem;color:var(--text);-webkit-font-smoothing:antialiased}' +
   'h1{font-size:1.3rem}h2{font-size:1.1rem;margin-top:1.6rem}' +
-  'input,button,select{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin:.3rem 0;border-radius:var(--r-sm)}' +
-  'input,select{background:var(--surface2);color:var(--text);border:1px solid var(--border)}input[type=checkbox]{width:auto;accent-color:var(--brand)}input::placeholder{color:var(--muted);opacity:1}' +
-  'button{cursor:pointer;background:rgba(64,128,242,.5);color:#fff;font-weight:600;border:1px solid transparent}button:hover{background:rgba(64,128,242,.6)}' +
-  'button.danger{background:var(--red);color:#fff}button.danger:hover{background:var(--red);filter:brightness(1.12)}' +
+  '.inp,.btn{width:100%;box-sizing:border-box;margin:.3rem 0}input[type=checkbox]{accent-color:var(--brand)}' +
+  'html.desktop .btn--danger,html.desktop .btn--danger:hover{border-color:var(--red-text)}' +
   'a{color:var(--brand)}.err{color:var(--red-text)}.ok{color:var(--brand)}code{background:var(--sel-bg);padding:0 .3rem;border-radius:4px}' +
   'body.wide{max-width:44rem;margin-top:6vh}' +
-  '.dev{background:var(--pnl);border:1px solid var(--border);border-radius:var(--r);padding:.6rem .8rem;margin:.5rem 0}.dev form{margin-top:.4rem}' +
-  '.tag{font-size:.8rem;background:var(--sel-bg);border-radius:4px;padding:0 .4rem}.tag.me{background:var(--brand-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--brand);font-weight:600}' +
-  '.box{background:var(--pnl);border:2px solid var(--brand);border-radius:var(--r);padding:.4rem .9rem;margin:.8rem 0}' +
+  '.dev{padding:.6rem .9rem;margin:.5rem 0}.dev form{margin-top:.4rem}' +
+  '.tag{font-size:.8rem;border:1px solid var(--border);border-radius:999px;padding:0 .5rem}.tag.me{border-color:var(--brand);font-weight:600}' +
+  '.box{padding:.4rem .9rem;margin:.8rem 0}html.desktop .card.box{border-color:var(--brand)}' +
   '.code{font:700 1.6rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}small{color:var(--muted)}';
 
 function sendHtml(res, status, title, body, opts) {
@@ -138,7 +152,7 @@ function sendHtml(res, status, title, body, opts) {
        không lộ referrer ra ngoài nhưng giữ Origin thật cho request cùng nguồn. */
     'Referrer-Policy': 'same-origin',
     'X-Robots-Tag': 'noindex, nofollow'
-  }).send('<!doctype html><html lang="vi"><head><meta charset="utf-8">' +
+  }).send('<!doctype html><html lang="vi" class="desktop" data-bg="navy"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">' +
     '<title>' + title + '</title><style>' + CSS + '</style></head><body' + (opts && opts.wide ? ' class="wide"' : '') + '>' + body + '</body></html>');
 }
@@ -157,9 +171,9 @@ function setupPage(res, status, errorText) {
     '<p>Nhập mã thiết lập (xem trong <code>logs/server.out.log</code> của máy chủ) để thiết bị này trở thành thiết bị chủ.</p>' +
     (errorText ? '<p class="err">' + errorText + '</p>' : '') +
     '<form method="post" action="/auth/setup" autocomplete="off">' +
-    '<input name="code" placeholder="XXXX-XXXX-XXXX" required autocapitalize="characters" spellcheck="false">' +
-    '<input name="name" placeholder="Tên thiết bị (ví dụ: PC cửa hàng)" maxlength="60">' +
-    '<button type="submit">Xác nhận</button></form>');
+    '<input class="inp" name="code" placeholder="XXXX-XXXX-XXXX" required autocapitalize="characters" spellcheck="false">' +
+    '<input class="inp" name="name" placeholder="Tên thiết bị (ví dụ: PC cửa hàng)" maxlength="60">' +
+    '<button class="btn btn--primary" type="submit">Xác nhận</button></form>');
 }
 function joinPage(res, status, errorText) {
   sendHtml(res, status, 'Thêm thiết bị',
@@ -167,9 +181,9 @@ function joinPage(res, status, errorText) {
     '<p>Nhập mã mời do thiết bị chủ tạo (hiệu lực 5 phút, dùng một lần).</p>' +
     (errorText ? '<p class="err">' + esc(errorText) + '</p>' : '') +
     '<form method="post" action="/auth/join" autocomplete="off">' +
-    '<input name="code" placeholder="XXXX-XXXX" required autocapitalize="characters" spellcheck="false">' +
-    '<input name="name" placeholder="Tên thiết bị (ví dụ: Điện thoại)" maxlength="60">' +
-    '<button type="submit">Tham gia</button></form>');
+    '<input class="inp" name="code" placeholder="XXXX-XXXX" required autocapitalize="characters" spellcheck="false">' +
+    '<input class="inp" name="name" placeholder="Tên thiết bị (ví dụ: Điện thoại)" maxlength="60">' +
+    '<button class="btn btn--primary" type="submit">Tham gia</button></form>');
 }
 function forbiddenText(res) {
   res.status(403).set({ 'Cache-Control': 'no-store' }).type('text/plain').send('Forbidden');
@@ -389,35 +403,35 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
     let h = '<h1>Thiết bị được duyệt</h1>';
     if (o.notice) h += '<p class="' + (o.error ? 'err' : 'ok') + '">' + esc(o.notice) + '</p>';
     if (o.newInvite) {
-      h += '<div class="box"><p>Mã mời ' + (o.newInvite.role === 'owner' ? '(thiết bị chủ)' : '(thành viên)') +
+      h += '<div class="card box"><p>Mã mời ' + (o.newInvite.role === 'owner' ? '(thiết bị chủ)' : '(thành viên)') +
         ' — chỉ hiện một lần, còn hiệu lực ' + Math.round(INVITE_TTL_MS / 60000) + ' phút:</p>' +
         '<p class="code">' + esc(o.newInvite.code) + '</p>' +
         '<p>Trên thiết bị mới, mở <code>/auth/join</code> và nhập mã này.</p></div>';
     }
     for (const d of devs) {
       const self = d.id === req.device.id;
-      h += '<div class="dev"><div><strong>' + esc(d.name) + '</strong> <span class="tag">' +
+      h += '<div class="card dev"><div><strong>' + esc(d.name) + '</strong> <span class="tag">' +
         (d.role === 'owner' ? 'Chủ' : 'Thành viên') + '</span>' +
         (self ? ' <span class="tag me">thiết bị này</span>' : '') +
         '<br><small>Lần cuối: ' + esc(ago(t - Number(d.last_seen_at || d.created_at))) + '</small></div>';
       if (!self) {
         h += '<form method="post" action="/auth/devices/revoke"><input type="hidden" name="id" value="' + esc(d.id) + '">' +
-          (d.role === 'owner' ? '<label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> Tôi hiểu đây là thiết bị chủ</label>' : '') +
-          '<button type="submit" class="danger">Thu hồi</button></form>';
+          (d.role === 'owner' ? '<label><input type="checkbox" name="confirm" value="yes" required> Tôi hiểu đây là thiết bị chủ</label>' : '') +
+          '<button class="btn btn--danger" type="submit">Thu hồi</button></form>';
       }
       h += '</div>';
     }
-    h += '<h2>Mời thiết bị mới</h2><form method="post" action="/auth/devices/invite"><select name="role">' +
+    h += '<h2>Mời thiết bị mới</h2><form method="post" action="/auth/devices/invite"><select class="inp" name="role">' +
       '<option value="member">Thành viên (xem và sửa kho)</option>' +
       (owners < MAX_OWNERS ? '<option value="owner">Thiết bị chủ (duyệt được thiết bị khác)</option>' : '') +
-      '</select><button type="submit">Tạo mã mời</button></form>';
+      '</select><button class="btn btn--primary" type="submit">Tạo mã mời</button></form>';
     if (invs.length) {
       h += '<p><small>Mã mời chưa dùng: ' + invs.map(i => (i.role === 'owner' ? 'chủ' : 'thành viên') +
         ' (còn ' + Math.max(1, Math.ceil((Number(i.expires_at) - t) / 60000)) + ' phút)').join(', ') + '</small></p>';
     }
     if (t < joinLockedUntil) {
       h += '<p class="err">Đang khóa nhập mã mời do nhập sai nhiều lần (còn ' + Math.ceil((joinLockedUntil - t) / 60000) + ' phút).</p>' +
-        '<form method="post" action="/auth/devices/unlock"><button type="submit">Mở khóa nhập mã mời</button></form>';
+        '<form method="post" action="/auth/devices/unlock"><button class="btn btn--primary" type="submit">Mở khóa nhập mã mời</button></form>';
     }
     h += '<p><a href="/">Về kho</a></p>';
     sendHtml(res, status, 'Thiết bị được duyệt', h, { wide: true });

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { createAuth } from '../auth.js';
+import { createAuth, AUTH_APP_RULES } from '../auth.js';
 
 /* ---------- đồ giả req / res ---------- */
 
@@ -447,11 +447,19 @@ test('giao diện: nút Thu hồi có kiểu nguy hiểm; liên kết có màu �
     const owner = enrollOwner(s);
     join(s, invite(s, owner), 'Điện thoại');
     const page = String(call(s, 'GET', '/auth/devices', { cookie: owner }).body);
-    assert.match(page, /<button type="submit" class="danger">Thu hồi<\/button>/);
+    assert.match(page, /<button class="btn btn--danger" type="submit">Thu hồi<\/button>/);
+    /* 2.41.17 (BY2): trang mang class của app (desktop + navy, thẻ .card, nút .btn, ô .inp) và có đủ luật chép từ style.css */
+    assert.match(page, /<html lang="vi" class="desktop" data-bg="navy">/);
+    assert.match(page, /<div class="card dev">/);
+    assert.match(page, /<select class="inp" name="role">/);
+    assert.match(page, /<button class="btn btn--primary" type="submit">Tạo mã mời<\/button>/);
+    for (const [k, r] of AUTH_APP_RULES) { assert.ok(r.startsWith(k) && r.endsWith('}'), 'thiếu luật app: ' + k); assert.ok(page.includes(r), k); }
+    assert.ok(page.includes('html.desktop .card:not(.dlg__card){border-radius:20px;border:1px solid var(--border);background:none'), 'thẻ như app');
+    assert.doesNotMatch(page, /<(?:input|select|button)(?![^>]*class="(?:inp|btn))(?![^>]*type="(?:hidden|checkbox)")[^>]*>/, 'mọi ô/nút có class app');
     assert.doesNotMatch(page, /prefers-color-scheme/);
     assert.match(page, /<meta name="color-scheme" content="dark">/); /* 2.41.15: cùng tông tối navy của app (biến lấy từ style.css) */
     assert.match(page, /color-scheme:dark/);
-    assert.doesNotMatch(page, /<button type="submit" class="danger">Tạo mã mời/);
+    assert.doesNotMatch(page, /<button class="btn btn--danger" type="submit">Tạo mã mời/);
   } finally { s.cleanup(); }
 });
 

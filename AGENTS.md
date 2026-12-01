@@ -13,3 +13,7 @@
 
 ## Tauri
 - KHÔNG dừng Tauri bằng taskkill/Stop-Process (mất phiên/cookie). Chỉ đóng bằng nút X (WM_CLOSE; X chỉ ẩn xuống khay, thoát thật = khay "Thoát") và chờ tự thoát; cài đè NSIS thì thoát app trước.
+- Phiên agent trong gói MSIX (Claude desktop) bị ảo hóa `%LOCALAPPDATA%`: Tauri mở từ phiên đó dùng kho EBWebView ẢO, lệch cookie với kho THẬT → hub trả revoked. Vì vậy:
+  1. Worker KHÔNG cài, KHÔNG chạy, KHÔNG mở Tauri (kể cả NSIS tự mở app sau cài): chỉ build, ký, tạo bộ cài. Người dùng tự cài, mở từ Start/khay; app tự bật sau cài thì thoát qua khay "Thoát" rồi mở lại từ Start.
+  2. Kiểm Tauri chỉ qua Edge/Chromium hoặc kho thử riêng, không qua app thật.
+  3. Báo "mất phiên Tauri" → việc đầu tiên: so kho ảo và kho thật (`Get-CimInstance` msedgewebview2 → `--user-data-dir`; kho thật đọc qua `\\localhost\C$\...`).

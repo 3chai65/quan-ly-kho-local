@@ -36,6 +36,7 @@ Commit: `<version>: <tóm tắt không dấu>` cho bản có version; `docs: …
 
 ## Không được
 - KHÔNG dừng Tauri bằng taskkill/Stop-Process (mất phiên/cookie). Chỉ đóng bằng nút X (WM_CLOSE; X chỉ ẩn xuống khay, thoát thật = khay "Thoát") và chờ tự thoát; cài đè NSIS thì thoát app trước.
+- KHÔNG cài, chạy, mở Tauri từ phiên Claude: phiên Claude chạy trong gói MSIX (`Claude_pzs8sxrjxfjjc`), `%LOCALAPPDATA%` bị ảo hóa → Tauri dùng kho EBWebView ẢO (`...\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\...`), lệch cookie với kho THẬT → hub trả revoked (BZ2, 01/12/2026). Worker chỉ build, ký, tạo bộ cài; người dùng tự cài và mở từ Start/khay; NSIS tự bật app sau cài thì thoát qua khay "Thoát" rồi mở lại từ Start. Kiểm Tauri chỉ qua Edge/Chromium hoặc kho thử riêng. Báo "mất phiên Tauri" → việc đầu tiên: so kho ảo và kho thật (`Get-CimInstance` msedgewebview2 → `--user-data-dir`; đọc kho thật qua `\\localhost\C$\...`).
 - Đụng `~/kho/data`, `~/kho/Caddyfile.mac`, `~/kho/caddy-data`; `git clean -fdx`; sửa `Caddyfile` trong repo; chạy `auth-reset` khi không được yêu cầu.
 - Bật Docker kho trên Windows (bản lùi đóng băng từ 16/11/2026) cùng lúc với Mac.
 - Commit khi test chưa xanh; mở hai phiên ghi song song; đổi tiền/tồn mà không nêu rủi ro trước.

@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.17 | 2026-12-01 | Trang /auth/* dùng đúng thẻ/nút/ô của app (viền mảnh, dạng viên); luật không cài/mở Tauri từ phiên Claude |
 | 2.41.16 | 2026-12-01 | Hub ghi một dòng log cho mỗi lần từ chối 401 (lý do + tên cookie, không giá trị) để dò sự cố Tauri mất phiên |
 | 2.41.15 | 2026-12-01 | Trang Quản lý thiết bị / nhập mã / chưa duyệt cùng tông tối navy của app |
 | 2.41.14 | 2026-12-01 | iPhone: gợi ý tên ở Nhập hàng không còn bị cắt nửa dòng |
@@ -25,6 +26,16 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.17] - 2026-12-01
+
+### Giao diện (việc BY2, không đổi logic/CSP)
+- Trang `/auth/devices`, `/auth/join`, `/auth/setup`, trang "chưa được duyệt" mang `class="desktop" data-bg="navy"` và class của app (`card`, `btn btn--primary`, `btn btn--danger`, `inp`). 17 luật CSS của app (thẻ, nút, ô, biến desktop tối) chép NGUYÊN VĂN từ `src/style.css` theo bộ chọn lúc khởi động (`AUTH_APP_RULES` trong `auth.js`), không có bộ kiểu riêng.
+- Kết quả: thẻ nền trong suốt viền `--border` bo 20px như thẻ Nhập hàng (app không còn backdrop-filter từ 2.38.22); nút và ô/select dạng viên viền sáng chữ trắng như "Lưu đơn"/"Xóa hết"; Thu hồi chữ + viền `--red-text`; nhãn Chủ/Thành viên/thiết bị này dạng viên nhỏ; ô mã mời giữ viền `--brand`.
+- Đo Chromium 1280 và 390: chữ nhỏ nhất 5,46:1, placeholder 4,58–5,10:1 (như app), không tràn ngang. Test: trang có class app + đủ 17 luật (thiếu luật/class thì đỏ).
+
+### Tài liệu (việc BZ3)
+- `CLAUDE.md`, `AGENTS.md` (repo local và repo Tauri), `docs/handover.md`: KHÔNG cài/chạy/mở Tauri từ phiên Claude (gói MSIX ảo hóa `%LOCALAPPDATA%` → kho EBWebView ảo, cookie lệch kho thật → hub trả revoked); kiểm Tauri qua Edge/Chromium; "mất phiên Tauri" thì so `--user-data-dir` trước. Log 401 của 2.41.16 giữ nguyên.
 
 ## [2.41.16] - 2026-12-01
 
