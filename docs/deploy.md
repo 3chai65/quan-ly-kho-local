@@ -25,6 +25,11 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 - `app.db` hỏng: `sudo launchctl bootout system/vn.kho.server`; chép bản mới nhất trong `~/kho/data/backups/` thành `app.db` (xóa `-wal`/`-shm`); `sudo launchctl bootstrap system /Library/LaunchDaemons/vn.kho.server.plist`.
 - Khôi phục đầy đủ: xem `README-LOCAL.md` mục "Khôi phục từ bản sao lưu"; nên diễn tập trên thư mục thử, dùng cổng khác cổng thật.
 
+## Tauri (Windows) và đường lui giao diện
+- Cài đè Tauri: thoát app bằng khay "Thoát" (không taskkill), chạy `QuanLyKho_<bản>_x64-setup.exe /S` (repo quan-ly-kho-tauri, thư mục ban-cai), mở lại; identifier `local.quanlykho.desktop` không đổi nên phiên giữ nguyên.
+- Mac dùng web app Safari (Kho.app); app Swift (repo quan-ly-kho-mac) ngừng phát triển từ 30/11/2026, chỉ còn là đường lui nếu web app hỏng.
+- File phát sinh khi triển khai/đo: Windows `G:\quan-ly-kho-tam\`, Mac `~/kho-tam/`.
+
 ## Mac
 `pmset sleep 0`, `autorestart 1`, FileVault tắt (để hub tự lên lại sau mất điện), tường lửa bật (Caddy được phép). Node Homebrew mặc định (26) bị hỏng → luôn dùng node@22.
 

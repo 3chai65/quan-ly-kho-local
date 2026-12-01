@@ -19,6 +19,11 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Client tách `src/index.html` + `src/style.css` + `src/app.js` (từ 2.40.5); `src/page.js` chỉ ghép lại thành `PAGE`. Soi JS client ở `src/app.js`, HTML/SVG ở `src/index.html`.
 - Dữ liệu trên máy lưu ở IndexedDB (rớt về localStorage nếu lỗi); gửi nén gzip; trần 32 MB sau giải nén.
 
+## 4b. Trạng thái hiện tại (01/12/2026)
+- Hub Mac mini: **2.41.10** (thẻ `v2.41.10`). Mã đã soi nên lấy ở thẻ này hoặc `main`.
+- Thiết bị: Windows app Tauri 0.4.0 (Chủ); Mac mini app Swift (Chủ, ngừng phát triển từ 30/11/2026, là đường lui); Mac web app Safari (Kho.app, theo chuẩn `html.desktop`); iPhone PWA.
+- Giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
+
 ## 5. Đã quyết KHÔNG làm (đừng báo lại trừ khi có bằng chứng mới)
 - Ghi theo delta / bỏ snapshot 15 giây (chưa cần trước vài chục nghìn giao dịch).
 - Tải bản sao lưu `.db` từ giao diện.
@@ -37,7 +42,10 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Ký tự bidi trong tên thiết bị.
 - Log kích thước PUT.
 - Backup trước chốt sổ không tự dọn — cố ý, ~1 file/năm.
-- RAM WebKit khi chuyển tab (CHE_DO=tab300): chạm trần ~75 MB rồi phẳng — đã xem, không làm.
+- RAM WebKit khi chuyển tab (CHE_DO=tab300): chạm trần ~75 MB rồi phẳng, DOM không tăng — đã xem, không làm.
+- A2 (nghi rò bộ nhớ khi chuyển tab): không tái hiện ở Chromium (CDP, 20 vòng × 7 tab); chỉ giữ test chặn tái phát, không sửa mã.
+- Gửi lại op chưa xác nhận sau khi mất phản hồi (hướng sửa gốc cho lớp "xóa hiện lại"): bị loại vì đổi >60 dòng ở vùng đồng bộ; giữ cách ownLandedBase của 2.41.5.
+- Tauri "chưa duyệt" sau cài đè 01/12: thử cài đè lại đúng 0.4.0 (thoát bằng khay) vẫn giữ phiên, không tái hiện; nghi do chuỗi kill/cài đè liên tiếp trong ngày. Luật: không taskkill Tauri.
 
 ## 5b. Chờ gộp bản sau (từ bộ giả lập tests/sim, việc BA–BD)
 - ĐÃ SỬA 2.41.5 (ownLandedBase; hồi quy tests/sim/regress.test.mjs) — THẬT (P2): máy A lưu một dòng (PUT tới hub nhưng mất phản hồi), rồi XÓA đúng dòng đó trước khi gửi lại, máy B ghi xen → 409 → gộp: B (bản gốc) không có dòng, H có (do chính op đã tới hub), L không có ⇒ dòng "hiện lại" trên hub (ownConflict chỉ nhận 'self'/'landed' khi mọi op sau base là của máy mình). Kịch bản thu gọn (--ext sim): A bán 2, B nhập 1, A xóa 2 dòng, PUT đầu mất phản hồi.
@@ -46,6 +54,7 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - ĐÃ SỬA 2.41.5 — THẬT (P1/P2, cùng gốc với dòng đầu nhưng liên quan TIỀN): đơn thuốc 2 vị lưu (PUT tới hub, mất phản hồi), tải lại trang, rồi xóa một vị của đơn → máy chỉ một người dùng vẫn hiện hộp "Dòng này bị sửa ở cả máy này và máy khác", dòng đã xóa hiện lại và Σ tiền các dòng lệch tiền đơn (sim: 21000 ≠ 14000). Kịch bản thu gọn: rx(PA,PB; thang 2; 7k) → nhập PB 2 → PUT đầu mất phản hồi → tải lại → xóa dòng thứ 3.
 - CHƯA SỬA (Auditor 2.41.5, P3, chưa có kịch bản sim): guard 2.41.4 chỉ kiểm mốc chốt theo `bt.date` (phiếu B), không theo `best.date`; nếu L đã dời ngày phiếu về trước mốc thì guard có thể đưa lại dòng trước mốc.
 - CHƯA SỬA (Auditor 2.41.5, P3): toast lọc theo `r.clamped` — vị vừa bị từ chối khôi phục vừa bị kẹp 0 chỉ còn câu "tồn âm", phiếu đã xóa hiện lại không có giải thích.
+- CHƯA SỬA (P3, lớp đã biết): "xóa hiện lại" khi máy gửi thêm op trước lúc tải lại (op cũ đã tới hub nhưng mất phản hồi) — sim xếp vào lớp đã biết (isKnown, có thể kèm I7), chưa có bản sửa gọn.
 - Sim GIẢ LẬP đã sửa thêm (việc BD): bản app cũ sau "tải lại" còn ghi đè localStorage/IDB bằng dữ liệu cũ (sim nay vô hiệu hóa bản cũ); khóa chốt sổ khi tồn lệch hoặc không có gì để chốt không tính là lỗi; nháp thuốc chén cũng được dọn trước khi lắng.
 - Sim đã phân loại GIẢ LẬP (đã sửa trong sim): hộp sửa giao dịch mở sau lỗi chặn đồng bộ (đúng UI thật, sim nay bấm Hủy); form thuốc chén dùng chung nên hai lần lưu chồng nhau lấy theo ô nhập cuối (tiền đơn tính theo bản đã lưu).
 

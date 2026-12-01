@@ -2,7 +2,7 @@
 
 App quản lý kho dược liệu cá nhân (1 người dùng): nhập hàng, bán lẻ, đơn thuốc chén,
 tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng nội bộ**, dữ liệu là
-**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản hiện tại: xem `CHANGELOG.md`.
+**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản hiện tại: **2.41.10** (hub Mac mini, thẻ `v2.41.10`); lịch sử ở `CHANGELOG.md`.
 
 Hub thật chạy trên **Mac mini 192.168.2.46** (Node 22 + Caddy cài trực tiếp, **không Docker**).
 Windows (192.168.2.47) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
@@ -114,10 +114,11 @@ lưu hash hiện tại vào `~/kho/truoc-khi-bat.txt`, chạy `~/kho/sao-luu.sh`
 ## Chạy test
 
 ```bash
-node --test tests/client.test.mjs         # test client
+npm run test:client                       # test client (Edge headless cho ca đo bố cục)
 npm test                                  # test server (cần better-sqlite3, Node 22)
 npm run test:auth                         # test xác thực
-npm run lint                              # kiểm cú pháp
+npm run lint                              # kiểm cú pháp (+ npm run lint:client)
+node --test tests/sim/sim.test.mjs        # giả lập đồng bộ cố định
 ```
 
 Test server/auth dùng `DATA_DIR` tạm, không chạm dữ liệu thật; CI chạy chúng trong Docker.
@@ -127,6 +128,13 @@ Kiểm đồng bộ và WebKit: xem [`docs/kiem-thu.md`](docs/kiem-thu.md).
 - Giả lập đồng bộ (mã thật, nhiều máy ảo, mất/đảo/rớt phản hồi): `npm run sim -- --ext --n 5000` (`tests/sim/`).
 - Kiểm bố cục + RAM trên WebKit thật (chỉ macOS, Playwright): `tools/kiem-webkit/`.
 - Quy tắc sửa mã đồng bộ (ca hồi quy, phá thử, Auditor): cùng file.
+
+## Tài liệu
+
+- Reviewer: [`docs/review.md`](docs/review.md) (soi gì, việc đã quyết không làm, mẫu báo cáo).
+- Kiểm thử đồng bộ/WebKit: [`docs/kiem-thu.md`](docs/kiem-thu.md).
+- Triển khai, đường lui, vận hành Mac: [`docs/deploy.md`](docs/deploy.md); bàn giao/trạng thái: [`docs/handover.md`](docs/handover.md).
+- Chốt sổ năm: [`docs/chot-so.md`](docs/chot-so.md); gộp xung đột đồng bộ: [`docs/gop-xung-dot.md`](docs/gop-xung-dot.md).
 
 ## Logic cốt lõi — KHÔNG được phá vỡ khi sửa
 

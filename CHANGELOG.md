@@ -5,6 +5,21 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## Tóm tắt 2.41.x
+| Bản | Ngày | Nội dung |
+|---|---|---|
+| 2.41.10 | 2026-12-01 | Nút HD/FHD Tauri không khóa lại cửa sổ; favicon.ico từ icon-1024 |
+| 2.41.9 | 2026-12-01 | Nhập hàng: dòng đang gõ cân với dòng thường; test chống phình bộ nhớ khi chuyển tab |
+| 2.41.8 | 2026-12-01 | Dòng sửa đã lưu cùng lưới với dòng thường (cột thao tác 62px) |
+| 2.41.7 | 2026-11-30 | Bố cục desktop tự nhận (pointer:fine + ≥900px) |
+| 2.41.6 | 2026-11-30 | Icon app mới (khối lập phương trên nền navy) |
+| 2.41.5 | 2026-11-30 | Sửa "xóa hiện lại" sau PUT mất phản hồi (ownLandedBase) |
+| 2.41.4 | 2026-11-30 | Guard gộp phiếu nhập (đổi vị, hoa SL ưu tiên hub), toast gọn |
+| 2.41.3 | 2026-11-30 | Gộp 409 không áp lệnh xóa/giảm phiếu nhập làm tồn âm |
+| 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
+| 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
+| 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
 ## [2.41.10] - 2026-12-01
 
 ### Sửa (việc BM-C)

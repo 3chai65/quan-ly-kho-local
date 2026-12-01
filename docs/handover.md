@@ -1,10 +1,10 @@
 # Ghi chú bàn giao (cập nhật mỗi lần triển khai; xóa dòng đã hết đúng)
 
 ## Hiện tại
-- Hub: **2.38.25** (thẻ `v2.38.25`, commit c5b50bb, 24/11/2026). Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
+- Hub: **2.41.10** (thẻ `v2.41.10`, 01/12/2026). Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
 - 2.38.2–2.38.25: điện thoại (bàn phím iOS/`--vv-top`, ô tên vào dòng nhập, viền mỏng) và desktop/Tauri tối giản (nền trong suốt, chỉ viền `--border`); bỏ kính; bảng Kho tồn/Lịch sử dòng cố định 50px.
-- Mac là chuẩn giao diện/nhập liệu; app Mac SwiftUI (repo 3chai65/quan-ly-kho-mac) làm theo bản web desktop làm chuẩn; Mac chỉ dùng Safari; kính đã bỏ (2.38.22). App Mac, Tauri và PWA phải giống nhau tối đa.
-- Test (2.37.2): client 477 ca, server 45, auth 45.
+- Mac dùng web app Safari (Kho.app) theo chuẩn `html.desktop`; app Mac SwiftUI (repo 3chai65/quan-ly-kho-mac) ngừng phát triển từ 30/11/2026, giữ làm đường lui. Mọi đổi giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
+- Test (2.41.10): số ca ghi ở `docs/kiem-thu.md` §4. Giả lập đồng bộ: `docs/kiem-thu.md` §1.
 - 2.39.3: đã bỏ `migrateMoneyToDong` và đọc `truoc-lam-tron-*.json`. Dữ liệu kiểu cũ (tiền theo nghìn, không có `moneyUnit: "dong"`) bị TỪ CHỐI: server không khởi động khi DB có dữ liệu mà `app_meta.money_unit` khác `dong`; client không áp bản máy chủ/localStorage/file khôi phục kiểu cũ (không PUT).
 - **XÓA SAU 31/12/2026:** nhánh migration `kho_fix_upd_2408` (2.40.8, `src/app.js`: `FIX_UPD_KEY`, `rescueStuck`, `fixPending`/`resolveStuckFix`, biến `fixDone/stuck/fixWait` trong `init`, chặn `fixPending` trong `pushState`) cùng test "2.40.8 AV: lần mở đầu…" và khóa IDB `unsent2408`. Chỉ phục vụ máy kẹt do `dec()` làm tròn `updatedAt`; sau mốc này mọi máy đã mở bản ≥ 2.40.8. Giữ nguyên `num()` cho `updatedAt` và test sanitize/server. Biết trước (Auditor vòng 2, chưa sửa): hub lớn + GET khởi động lỗi + người dùng lưu đơn mới trong lúc chờ thì đơn mới cũng bị gỡ khỏi db cùng bản kẹt (chỉ còn file nháp/IDB, chưa có màn hình đọc lại `unsent2408`).
 
@@ -27,8 +27,11 @@
 - Quy tắc thường trực: mỗi bản có đổi giao diện desktop được triển khai thì chụp lại 8 ảnh mẫu desktop HD (1280x720) vào `kho-kenh/anh-mau-desktop/` (ghi đè), commit + push kênh, thêm 1 dòng kênh "Ảnh mẫu cập nhật theo v<x>". Lần gần nhất: v2.38.30.
 
 ## Tauri / PWA
-- exe nằm ở `C:\Users\Yellows\AppData\Local\QuanLyKho\`; giao diện tải từ hub (hub lùi bản thì giao diện lùi theo). Tắt bằng nút X, không dùng `Stop-Process -Force` (mất cookie thiết bị).
+- exe nằm ở `C:UsersYellowsAppDataLocalQuanLyKho`; giao diện tải từ `https://192.168.2.46/?desktop=1` (hub lùi bản thì giao diện lùi theo). Dữ liệu WebView2 (cookie thiết bị) ở `%LOCALAPPDATA%local.quanlykho.desktopEBWebView`; identifier không đổi.
+- Tauri 0.4.0: cửa sổ kéo giãn được, tối thiểu 900x600, mở lần đầu 1280x720, nhớ cỡ/vị trí (window-state).
+- **Thoát Tauri: chỉ bằng khay hệ thống → "Thoát" (nút X chỉ ẩn xuống khay). KHÔNG `taskkill`/`Stop-Process`; cài đè NSIS thì thoát bằng khay trước.** Cài đè đúng bản đã thử 01/12: vẫn giữ phiên.
+- File tạm/báo cáo/ảnh đo: `G:quan-ly-kho-tam` (phẳng, tên kèm ngày), không để trong repo.
 - PWA Edge phải cài từ `https://192.168.2.46`.
-- Nút HD/FHD (`div.szpick`) đã khôi phục từ 2.38.4, chỉ hiện khi có `__TAURI__`; Tauri 0.3.1 mở mặc định HD (không phải "bỏ từ 2.31.0").
+- Nút HD/FHD (`div.szpick`) chỉ hiện khi có `__TAURI__`; từ 2.41.10 không khóa lại cửa sổ sau khi đặt cỡ.
 - `4feffae` là commit của repo quan-ly-kho-mac (app SwiftUI, chỉ trên Mac); không liên quan quan-ly-kho-local, không cần hợp nhất.
 - Đơn ghi qua X-Force (ghi đè khi xung đột/khôi phục) không được đánh dấu chưa đọc — chấp nhận.

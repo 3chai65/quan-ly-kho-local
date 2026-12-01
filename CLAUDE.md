@@ -29,10 +29,10 @@ Commit: `<version>: <tóm tắt không dấu>` cho bản có version; `docs: …
 
 ## Vai trò
 - Giám sát = Haiku (`.claude/agents/giam-sat.md`, chỉ đọc): chạy test, tóm tắt log, kiểm sau triển khai.
-- Người làm = Sonnet (`.claude/agents/worker.md`): sửa mã/test. Trước khi thêm mã/CSS/id/test phải tự hỏi: cần thật không? đã có sẵn chưa (Grep)? rút được thành một dòng không? Báo cáo bằng file .md < 15 dòng (đường dẫn trong ~/.claude/CLAUDE.md của từng máy), dòng KÊNH cuối, chỉ patch ngắn, kèm dòng "đã tự kiểm 3 câu: …".
+- Người làm = Sonnet (`.claude/agents/worker.md`): sửa mã/test. Trước khi thêm mã/CSS/id/test phải tự hỏi: cần thật không? đã có sẵn chưa (Grep)? rút được thành một dòng không? Báo cáo bằng file .md ≤ 10 dòng (mẫu cuối file) (đường dẫn trong ~/.claude/CLAUDE.md của từng máy), dòng KÊNH cuối, chỉ patch ngắn, kèm dòng "đã tự kiểm 3 câu: …".
 - Người làm chỉ làm và báo cáo cho Người duyệt (file báo cáo + dòng KÊNH). Không giải thích, đề xuất hay hướng dẫn trực tiếp cho người dùng trong chat; chat chỉ gồm đường dẫn file báo cáo và dòng KÊNH. Câu hỏi hay việc người dùng phải tự làm (git tag, sudo, thử iPhone) ghi trong báo cáo; Người duyệt sẽ diễn giải lại. Ngoại lệ: phiên triển khai trên Mac vẫn hỏi "bật" và nhập sudo trực tiếp.
 - Người duyệt = phiên chính (Sonnet): lập kế hoạch, giao việc, duyệt; không tự viết mã; chỉ đọc phần được dán.
-- Opus = `.claude/agents/auditor.md` (chỉ đọc), khi chạm tiền/tồn/đồng bộ/xác thực, khi Sonnet không chắc, hoặc khi lỗi lặp lại. Một lượt trước "duyệt triển khai", báo cáo ≤15 dòng.
+- Opus = `.claude/agents/auditor.md` (chỉ đọc), khi chạm tiền/tồn/đồng bộ/xác thực, khi Sonnet không chắc, hoặc khi lỗi lặp lại. Một lượt trước "duyệt triển khai", báo cáo ≤10 dòng.
 
 ## Không được
 - KHÔNG dừng Tauri bằng taskkill/Stop-Process (mất phiên/cookie). Chỉ đóng bằng nút X (WM_CLOSE; X chỉ ẩn xuống khay, thoát thật = khay "Thoát") và chờ tự thoát; cài đè NSIS thì thoát app trước.
