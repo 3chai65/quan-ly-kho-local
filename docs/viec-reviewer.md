@@ -29,3 +29,9 @@ Một file .md đặt ở `G:\quan-ly-kho-tam\bao-cao-<YYYY-MM-DD>-soi-repo.md` 
 4. Chưa kiểm được và lý do.
 5. Kết luận: có chặn triển khai không (chỉ khi có P1/P2), nêu rõ giới hạn của báo cáo.
 Cuối cùng trả lời chat: đường dẫn file báo cáo + tóm tắt ≤ 5 dòng.
+
+## 6. Phiên bị giới hạn bước
+- Đầu phiên đọc G:\quan-ly-kho-tam\soi-repo-tien-do.md và ket-qua-test-*.txt mới nhất; chỉ soi phần chưa đọc, không đọc lại phần đã ĐỦ.
+- Ở 5 bước cuối PHẢI cập nhật file tiến độ (dòng đã đọc, ứng viên mới) rồi dừng.
+- Báo cáo cuối gộp từ các phiên (tiến độ + phát hiện đã kiểm), không báo lại mục đã có.
+- Chỉ báo code chết/thừa sau khi grep cả tên dựng động (xem mục 2).

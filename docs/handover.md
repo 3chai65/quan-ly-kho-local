@@ -27,10 +27,10 @@
 - Quy tắc thường trực: mỗi bản có đổi giao diện desktop được triển khai thì chụp lại 8 ảnh mẫu desktop HD (1280x720) vào `kho-kenh/anh-mau-desktop/` (ghi đè), commit + push kênh, thêm 1 dòng kênh "Ảnh mẫu cập nhật theo v<x>". Lần gần nhất: v2.38.30.
 
 ## Tauri / PWA
-- exe nằm ở `C:UsersYellowsAppDataLocalQuanLyKho`; giao diện tải từ `https://192.168.2.46/?desktop=1` (hub lùi bản thì giao diện lùi theo). Dữ liệu WebView2 (cookie thiết bị) ở `%LOCALAPPDATA%local.quanlykho.desktopEBWebView`; identifier không đổi.
+- exe nằm ở `C:\Users\Yellows\AppData\Local\QuanLyKho\`; giao diện tải từ `https://192.168.2.46/?desktop=1` (hub lùi bản thì giao diện lùi theo). Dữ liệu WebView2 (cookie thiết bị) ở `%LOCALAPPDATA%\local.quanlykho.desktop\EBWebView`; identifier không đổi.
 - Tauri 0.4.0: cửa sổ kéo giãn được, tối thiểu 900x600, mở lần đầu 1280x720, nhớ cỡ/vị trí (window-state).
 - **Thoát Tauri: chỉ bằng khay hệ thống → "Thoát" (nút X chỉ ẩn xuống khay). KHÔNG `taskkill`/`Stop-Process`; cài đè NSIS thì thoát bằng khay trước.** Cài đè đúng bản đã thử 01/12: vẫn giữ phiên.
-- File tạm/báo cáo/ảnh đo: `G:quan-ly-kho-tam` (phẳng, tên kèm ngày), không để trong repo.
+- File tạm/báo cáo/ảnh đo: `G:\quan-ly-kho-tam\` (phẳng, tên kèm ngày), không để trong repo.
 - PWA Edge phải cài từ `https://192.168.2.46`.
 - Nút HD/FHD (`div.szpick`) chỉ hiện khi có `__TAURI__`; từ 2.41.10 không khóa lại cửa sổ sau khi đặt cỡ.
 - `4feffae` là commit của repo quan-ly-kho-mac (app SwiftUI, chỉ trên Mac); không liên quan quan-ly-kho-local, không cần hợp nhất.
