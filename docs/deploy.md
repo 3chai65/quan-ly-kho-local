@@ -51,4 +51,20 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 - Cấu hình chạy thật: `/opt/homebrew/etc/Caddyfile` (bản gốc `~/kho/Caddyfile.mac`; sửa ở bản gốc rồi chép đè). Caddy cài bằng Homebrew, chạy dưới LaunchDaemon `sh.brew.caddy.plist`; khởi động lại: `sudo brew services restart caddy`.
 - Kiểm trước khi nạp: `caddy validate --config ~/kho/Caddyfile.mac`; nạp lại không ngắt: `caddy reload`. CA nội bộ ở `~/kho/caddy-data/caddy` (mất là phải cài lại chứng chỉ mọi thiết bị).
 - Repo KHÔNG còn `Caddyfile`/`docker-compose.yml` (bản Docker cũ: thiếu storage file_system, reverse_proxy kiểu container; bỏ ở 2.41.20). Hub thật chỉ dùng `~/kho/Caddyfile.mac`.
-- Nội dung nguyên văn `~/kho/Caddyfile.mac` (không có khóa/bí mật): CHỜ Mac gửi qua kênh (dòng BZ7), rồi dán vào đây trong khối ```caddyfile.
+- Nội dung `~/kho/Caddyfile.mac` (không có khóa/bí mật); bản tham chiếu từ hub ngày 02/12/2026; thay đổi trên hub thì cập nhật chỗ này:
+
+```caddyfile
+{
+	storage file_system {
+		root /Users/thangnt/kho/caddy-data/caddy
+	}
+	auto_https disable_redirects
+	default_sni 192.168.2.46
+}
+
+https://192.168.2.46, https://localhost {
+	tls internal
+	reverse_proxy 127.0.0.1:8787
+	encode zstd gzip
+}
+```
