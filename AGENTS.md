@@ -6,6 +6,7 @@
 ## File phát sinh (luật chung)
 - File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp, số đo, script dùng một lần, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (phẳng, không chia tháng). Tên file kèm ngày YYYY-MM-DD. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
 - Không xóa/sửa file tạm không phải của mình (dọn do Người dùng quyết).
+- Thư mục chính (repo) chỉ chứa mã nguồn và đúng một bản chạy/phát hành. Bản dựng thử, beta, test, gói cài thử, báo cáo, ảnh, script tạm, bản sao soi của reviewer chỉ ở G:\quan-ly-kho-tam\. Gói cài Tauri: giữ MỘT bản mới nhất ở đó, xóa bản cũ. Đầu ra dựng Tauri nằm ngoài repo (src-tauri/.cargo/config.toml của quan-ly-kho-tauri).
 
 ## Mẫu báo cáo của worker/Auditor (thay mọi mẫu cũ; không áp cho reviewer)
 - ≤ 10 dòng, mỗi dòng ≤ 25 từ, KHÔNG diễn giải lý do. Đúng mẫu: `Việc X → vN (hash, CI). Làm: … Chưa làm: … Auditor: có/không. Số liệu: … KÊNH: …`
