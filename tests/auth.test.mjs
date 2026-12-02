@@ -339,6 +339,20 @@ test('QLK_SETUP_CODE quá ngắn bị bỏ qua, tạo mã ngẫu nhiên', () => 
   } finally { s.cleanup(); }
 });
 
+/* 2.41.21 (R8): ranh giới đúng 12 ký tự (tài liệu ghi >= 12; đây là đường cứu hộ) */
+test('QLK_SETUP_CODE đúng 12 ký tự được dùng; 11 ký tự bị bỏ qua', () => {
+  const ok = setup({ env: { QLK_SETUP_CODE: '234567ABCDEF' } });
+  try {
+    assert.equal(ok.code, undefined);
+    assert.equal(postSetup(ok, '234567ABCDEF').statusCode, 303);
+  } finally { ok.cleanup(); }
+  const short = setup({ env: { QLK_SETUP_CODE: '234567ABCDE' } });
+  try {
+    assert.match(short.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    assert.equal(postSetup(short, '234567ABCDE').statusCode, 400);
+  } finally { short.cleanup(); }
+});
+
 /* ---------- tên cookie riêng theo bản cài ---------- */
 
 test('hai bản cài có tên cookie khác nhau; cookie của bản này không mở được bản kia', () => {

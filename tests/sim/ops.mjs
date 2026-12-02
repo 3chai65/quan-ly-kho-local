@@ -159,7 +159,7 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
     if (!settled) viol.push({ code: 'I3', msg: 'không lắng được: máy chưa hội tụ sau 40 vòng' });
     if (closeAtEnd && !viol.length) { const c = await doClose(sim); viol = viol.concat(c.v); viol = viol.concat(await checkInvariants(sim, { settled: true, solo })); }
     return { ok: !viol.length, violations: viol, trace };
-  } finally { sim.stop(); if (closeAtEnd) hub.stop(); }
+  } finally { sim.stop(); if (closeAtEnd) await hub.stop(); }
 }
 
 /* ---------- ngẫu nhiên ---------- */

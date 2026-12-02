@@ -9,7 +9,7 @@ const which = arg('mutant', null);
 async function one(m) {
   const o = { ...opts, stopAtFirst: true };
   if (m) { if (m.client) o.mutate = m.client; if (m.server) o.srcDir = makeServerDir(m); }
-  try { return await runAll(o); } finally { if (m && m.server) try { removeServerDir(o.srcDir); } catch {} }
+  try { return await runAll(o); } finally { if (m && m.server) try { removeServerDir(o.srcDir); } catch (e) { console.warn('[sim] không xóa được ' + o.srcDir + ': ' + e.message); } }
 }
 if (which) {
   const list = which === true || which === 'all' ? MUTANTS : MUTANTS.filter(m => m.id === which);

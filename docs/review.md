@@ -56,6 +56,9 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - A2 (nghi rò bộ nhớ khi chuyển tab): không tái hiện ở Chromium (CDP, 20 vòng × 7 tab); chỉ giữ test chặn tái phát, không sửa mã.
 - Gửi lại op chưa xác nhận sau khi mất phản hồi (hướng sửa gốc cho lớp "xóa hiện lại"): bị loại vì đổi >60 dòng ở vùng đồng bộ; giữ cách ownLandedBase của 2.41.5.
 - Tauri "chưa duyệt" sau cài đè 01/12: thử cài đè lại đúng 0.4.0 (thoát bằng khay) vẫn giữ phiên, không tái hiện; nghi do chuỗi kill/cài đè liên tiếp trong ngày. Luật: không taskkill Tauri.
+- R1 (soi 02/12, P3): vòng dọn Map `denyLogAt` trong logDeny không có test. CHẤP NHẬN: Map chỉ thêm tối đa 30 khóa/phút (trần chung) nên bị chặn; không lộ `denyLogAt.size` ra chỉ để test.
+- R11 (soi 02/12, P3): bảng tháng chốt sổ làm tròn từng tháng, dòng BÁN `cost` null (dữ liệu cũ) có thể lệch 1 đồng và chặn chốt. KHÔNG sửa: hub 02/12/2026 có 0 dòng BÁN thiếu giá vốn (docs/chot-so.md). Test R12 ghi lại hành vi hiện tại.
+- R12 (soi 02/12): khối "Dòng kiểm lệch" của closePlan không có test vì không tái hiện được: residual = sai số làm tròn ≤ tol (đã dò ngẫu nhiên 600 000 trạng thái, 0 ca). Giữ như lớp phòng thủ.
 
 ## 5b. Chờ gộp bản sau (từ bộ giả lập tests/sim, việc BA–BD)
 - ĐÃ SỬA 2.41.5 (ownLandedBase; hồi quy tests/sim/regress.test.mjs) — THẬT (P2): máy A lưu một dòng (PUT tới hub nhưng mất phản hồi), rồi XÓA đúng dòng đó trước khi gửi lại, máy B ghi xen → 409 → gộp: B (bản gốc) không có dòng, H có (do chính op đã tới hub), L không có ⇒ dòng "hiện lại" trên hub (ownConflict chỉ nhận 'self'/'landed' khi mọi op sau base là của máy mình). Kịch bản thu gọn (--ext sim): A bán 2, B nhập 1, A xóa 2 dòng, PUT đầu mất phản hồi.
@@ -85,6 +88,7 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - CT-T1..T9, CT-S10c-1..12 (S10c-12: walk *.md quét cả file chưa commit), 10d-1..4, 10d-11, 10d-13: test client yếu/thừa.
 - S7-1 (#txEditQty không max), P3-b (sanitize bỏ im lặng): giữ, xem trên.
 - Auditor 2.41.13 (sim, P3): SIM-C1 engine.mjs mergeNotes dò tên vị trong toast theo tên hub cuối → vị bị kẹp rồi đổi tên (pedit ext) / tên "(2)" báo I1 oan; nên lấy id từ r.clamped/r.refused. SIM-C2 toast mất khi tải lại trang (boot) → miễn trừ trước reload không còn. SIM-C3 refusedOk miễn theo vị, chưa theo phiếu/ngày. randomUUID dùng Math.random: seed đỏ/xanh thất thường thì nghi đây trước.
+- Soi 02/12 (R4, AUTH-B mở rộng; KHÔNG làm riêng): R4 tests/sim/engine.mjs ~277 mergeNotes, ~297 refusedOk: miễn trừ I1 theo vị tới hết lượt, I2 cho mọi phiếu NHAP của vị (cùng hướng SIM-C1: lấy id từ kết quả gộp). Đột biến auth.js còn sống (nhóm AUTH-B): `ago()` (99-105), biên ms (262, 264, 265, 297, 357, 391, 440, 491), dòng log, `req.secure`, `qInvPurge`, `journal_mode=WAL`.
 
 ## 6. Mẫu báo cáo
 - Mỗi mục xếp P1 / P2 / P3, kèm `file:dòng` và cách tái hiện.

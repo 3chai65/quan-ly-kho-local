@@ -738,6 +738,9 @@ test('server.js: placeholder SSR thay một lượt, giữ nguyên ký tự đ�
   const boot = JSON.parse(m[1]);
   assert.equal(boot.products[0].name, name);
   assert.equal(m[1].includes('$&'), true);
+  /* 2.41.21 (R10): boot JSON nhúng vào <script> không được còn '</script' thô (chèn script từ tên vị) */
+  assert.ok(!m[1].toLowerCase().includes('</script'), 'còn </script thô trong boot JSON');
+  assert.ok(m[1].includes(String.fromCharCode(92) + "u003c/script>"), "phải được escape thành u003c");
 });
 
 test('server.js: tên quá 200 ký tự bị 400, tên đúng 200 được nhận', async () => {
@@ -1404,6 +1407,9 @@ test('2.40.0 chốt sổ: quyền, xem trước, 409 base, gài lỗi từng bư
     assert.equal(dl.status, 200); assert.match(dl.headers.get('content-disposition'), /attachment/);
     assert.equal(dl.body.transactions.length, 4);
     assert.equal((await t.call('GET', '/api/close-archive/..%2Fapp.db')).status, 404);
+    /* 2.41.21 (R9): file CÓ THẬT trong DATA_DIR vẫn 404 vì tên không khớp ARCHIVE_RE (không chỉ vì thiếu file) */
+    assert.ok(fs.existsSync(path.join(dir, 'app.db')) && fs.existsSync(path.join(dir, 'auth.db')), 'điều kiện: hai file có thật');
+    for (const n of ['app.db', 'auth.db']) assert.equal((await t.call('GET', '/api/close-archive/' + n)).status, 404, n);
     const bk = await t.call('GET', '/api/backups');
     assert.ok(bk.body.backups.some(x => /-truoc-chot-2025-01-29\.db$/.test(x.name)));
 
@@ -1571,4 +1577,29 @@ test('2.41.0 chốt sổ: dry-run giả lập 2027-02-10 trên server gỡ hết
     assert.deepEqual(d.body.opening, [{ productId: 'A', name: 'Hoàng kỳ', qty: 7, price: 100 }]);
     assert.equal(d.body.summary.closeValue, 700);
   } finally { await s.stop(); }
+});
+
+/* ============================ 2.41.21 (R12): các khối chặn của closePlan, gọi trực tiếp ============================ */
+test('R12 closePlan: tồn âm tại mốc, lệch làm tròn, không có giao dịch trước mốc đều chặn chốt', async () => {
+  const { closePlan } = await import('../close.js');
+  const T = (id, date, type, pid, qty, price, total, cost = null) => ({ id, date, type, productId: pid, qty, price, total, cost });
+  const plan = (P, tx) => closePlan({ products: P, transactions: tx }, '2026-02-17', '2026-02-20', null, []);
+  /* Tồn âm tại mốc: bán 3 trước khi nhập 1 → chặn, KHÔNG sinh dòng tồn đầu kỳ cho vị âm; vị dương vẫn có. */
+  const neg = plan([{ id: 'A', name: 'Âm', stock: 0, costPrice: 10 }, { id: 'B', name: 'Dương', stock: 2, costPrice: 10 }], [
+    T('b', '2025-03-01', 'BAN', 'A', 3, 20, 60, 30), T('n', '2025-04-01', 'NHAP', 'A', 1, 10, 10), T('nb', '2025-04-02', 'NHAP', 'B', 2, 10, 20)]);
+  assert.equal(neg.blocks.length, 1);
+  assert.match(neg.blocks[0], /^Tồn tại mốc âm: Âm \(-2 kg\)$/);
+  assert.deepEqual(neg.opening.map(o => o.productId), ['B']);
+  /* Lệch làm tròn (ca R11: dữ liệu cũ cost null, mỗi tháng 100,4 đ): bảng tháng làm tròn từng tháng ≠ tổng; chặn, ghi nhận trong docs/chot-so.md. */
+  const rnd = plan([{ id: 'P', name: 'P', stock: 0, costPrice: 1000 }], [T('n', '2025-01-01', 'NHAP', 'P', 1, 1000, 1000),
+    T('b1', '2025-03-01', 'BAN', 'P', 0.1004, 2000, 201), T('b2', '2025-04-01', 'BAN', 'P', 0.1004, 2000, 201), T('b3', '2025-05-01', 'BAN', 'P', 0.1004, 2000, 201)]);
+  assert.deepEqual(rnd.months.map(m => m.cost), [0, 100, 100, 100]);
+  assert.equal(rnd.totals.cost, 301);
+  assert.deepEqual(rnd.blocks, ['Tổng gỡ khác bảng tóm tắt (lệch làm tròn), không chốt']);
+  /* Cùng dữ liệu nhưng cost lưu sẵn đã làm tròn: không chặn. */
+  assert.deepEqual(plan([{ id: 'P', name: 'P', stock: 0, costPrice: 1000 }], [T('n', '2025-01-01', 'NHAP', 'P', 1, 1000, 1000),
+    T('b1', '2025-03-01', 'BAN', 'P', 0.1004, 2000, 201, 100), T('b2', '2025-04-01', 'BAN', 'P', 0.1004, 2000, 201, 100), T('b3', '2025-05-01', 'BAN', 'P', 0.1004, 2000, 201, 100)]).blocks, []);
+  /* Không có giao dịch nào trước mốc. */
+  const none = plan([{ id: 'A', name: 'A', stock: 1, costPrice: 10 }], [T('n', '2026-03-01', 'NHAP', 'A', 1, 10, 10)]);
+  assert.deepEqual(none.blocks, ['Không có giao dịch nào trước mốc 2026-02-17']);
 });

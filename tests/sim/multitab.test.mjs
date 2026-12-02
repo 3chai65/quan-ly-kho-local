@@ -38,5 +38,5 @@ try {
   assert.equal(hs.transactions.some(t => xIds.includes(t.id)), true, 'phiếu của thẻ A bị mất khỏi hub');
   assert.equal(hs.products.find(p => p.id === 'PA').stock, 13);
   console.log('so tx hub', hs.transactions.map(t => t.productId + ':' + t.qty).join(' '));
-} finally { hub.stop(); }
+} finally { await hub.stop(); }
 });

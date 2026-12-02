@@ -558,3 +558,70 @@ test('auth-reset xóa cả thiết bị và mã mời', () => {
     db.close();
   } finally { s.cleanup(); }
 });
+
+/* ---------- 2.41.21 (BZ9): R5, R6, R7 ---------- */
+
+test('R5: thu hồi thiết bị chủ thì mã mời nó đã tạo cũng hết hiệu lực (không vào được kể cả còn hạn)', () => {
+  const s = setup();
+  try {
+    const a = enrollOwner(s);
+    const b = cookieOf(s, join(s, invite(s, a, 'owner'), 'Chủ B'));
+    const codeB = invite(s, b, 'member');
+    const idB = deviceIdOf(s, 'Chủ B');
+    assert.equal(call(s, 'POST', '/auth/devices/revoke', { cookie: a, form: { id: idB, confirm: 'yes' } }).statusCode, 200);
+    assert.equal(allowed(s, b), false);
+    assert.doesNotMatch(String(call(s, 'GET', '/auth/devices', { cookie: a }).body), /Mã mời chưa dùng/, 'mã của thiết bị đã thu hồi không được liệt kê');
+    s.clock.t += 4 * 60 * 1000; /* vẫn trong hạn 5 phút */
+    const res = join(s, codeB, 'Kẻ lạ');
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.cookies.length, 0);
+    assert.equal(deviceIdOf(s, 'Kẻ lạ'), undefined);
+    /* mã do chủ còn hiệu lực tạo vẫn dùng được */
+    assert.equal(join(s, invite(s, a, 'member'), 'Máy tốt').statusCode, 303);
+  } finally { s.cleanup(); }
+});
+
+test('R6: trang thiết bị: máy này không có nút Thu hồi; chủ khác có ô xác nhận; thành viên không; có dòng Mã mời chưa dùng', () => {
+  const s = setup();
+  try {
+    const a = enrollOwner(s);
+    join(s, invite(s, a, 'owner'), 'Chủ B');
+    join(s, invite(s, a, 'member'), 'Thành viên M');
+    const idA = deviceIdOf(s, 'PC cửa hàng'), idB = deviceIdOf(s, 'Chủ B'), idM = deviceIdOf(s, 'Thành viên M');
+    invite(s, a, 'member');
+    const page = String(call(s, 'GET', '/auth/devices', { cookie: a }).body);
+    const formOfId = id => {
+      const i = page.indexOf('name="id" value="' + id + '"');
+      return i < 0 ? '' : page.slice(i, page.indexOf('</form>', i));
+    };
+    assert.equal(formOfId(idA), '', 'máy đang dùng không có form thu hồi');
+    assert.ok(formOfId(idB).includes('name="confirm"'), 'chủ khác có ô xác nhận');
+    assert.ok(formOfId(idM) && !formOfId(idM).includes('name="confirm"'), 'thành viên: có form, không ô xác nhận');
+    assert.match(page, /Mã mời chưa dùng: thành viên \(còn 5 phút\)/);
+    s.clock.t += 6 * 60 * 1000;
+    assert.doesNotMatch(String(call(s, 'GET', '/auth/devices', { cookie: a }).body), /Mã mời chưa dùng/);
+  } finally { s.cleanup(); }
+});
+
+test('R7: POST /auth/join từ thiết bị đã duyệt về "/" và KHÔNG tiêu mã mời', () => {
+  const s = setup();
+  try {
+    const a = enrollOwner(s);
+    const code = invite(s, a, 'member');
+    const res = join(s, code, 'Máy thừa', { cookie: a });
+    assert.equal(res.statusCode, 303);
+    assert.equal(res.redirected, '/');
+    assert.equal(res.cookies.length, 0);
+    assert.equal(deviceIdOf(s, 'Máy thừa'), undefined);
+    assert.equal(join(s, code, 'Máy thật').statusCode, 303, 'mã vẫn chưa dùng');
+  } finally { s.cleanup(); }
+});
+
+test('R2: thân luật chép từ style.css khớp bản ghi cứng (không lọt luật nằm trong @media)', () => {
+  const r = Object.fromEntries(AUTH_APP_RULES);
+  assert.ok(r['.inp{'].startsWith('.inp{width:100%;min-height:42px;padding:9px 12px;border-radius:var(--r-sm);border:1px solid var(--border)'), r['.inp{']);
+  assert.ok(r['.btn{'].startsWith('.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 14px;'), r['.btn{']);
+  assert.equal(r['.btn--sm{'], '.btn--sm{min-height:34px;padding:5px 11px;font-size:13px}');
+  assert.equal(r['select.inp{'], 'select.inp{cursor:pointer}');
+  for (const [k, v] of AUTH_APP_RULES) assert.equal(v.split('{').length - 1, 1, 'luật lồng/trộn: ' + k);
+});

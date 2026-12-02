@@ -40,7 +40,7 @@ export async function runAll(opts = {}) {
       else if (!r.ok) { await fail('random', seed, steps, r, o); if (stopAtFirst || failures.length >= maxFailures) break; }
       if (onProgress && i % 500 === 499) onProgress(i + 1, failures.length);
     }
-  } finally { hub.stop(); }
+  } finally { await hub.stop(); }
   return { count, ms: Date.now() - t0, failures, known };
 }
 

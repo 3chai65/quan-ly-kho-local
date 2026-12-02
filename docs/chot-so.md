@@ -56,6 +56,9 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 - Server ~150 dòng (hàm thuần `closePlan(state, C)` dùng chung cho dryRun và chạy thật); client ~100 dòng; test ~250 dòng.
 - Chỗ rút gọn: dùng lại `snapshotBeforeForce` (thêm tham số tên file) và luồng 409 sẵn có; không cần `writeState`.
 
+## Đã kiểm hub (02/12/2026)
+- Bản sao sao lưu 02/12/2026 (Mac, chỉ đọc): 0 dòng BÁN thiếu giá vốn (`cost_vnd` NULL) trong 1279 dòng, nên lệch làm tròn từng tháng (docs/review.md R11) không xảy ra với dữ liệu hiện tại. Nếu sau này có dòng cũ thiếu giá vốn, closePlan chặn chốt với lời "lệch làm tròn" (test R12).
+
 ## Điểm mở
 1. Đối chiếu bảng Tết.
 2. Ô "Năm" ở thanh bên tính theo năm sổ âm (đề xuất: có).

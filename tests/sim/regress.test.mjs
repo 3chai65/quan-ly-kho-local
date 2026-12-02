@@ -17,6 +17,6 @@ for (const [name, steps] of Object.entries(CASES)) {
     try {
       const r = await runScenario(hub, steps, { seed: 1, machines: 2 });
       assert.equal(r.ok, true, r.violations.map(v => v.code + ': ' + v.msg).join('\n'));
-    } finally { hub.stop(); }
+    } finally { await hub.stop(); }
   });
 }

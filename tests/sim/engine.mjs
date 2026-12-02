@@ -54,7 +54,11 @@ export async function startHub({ srcDir = ROOT, today = '2027-02-10' } = {}) {
       const r = await hub.raw('PUT', '/api/state', { 'Content-Type': 'application/json', 'X-Force': '1' }, JSON.stringify({ moneyUnit: 'dong', ...st }));
       if (r.status !== 200) throw new Error('reset hub lỗi ' + r.status + ' ' + r.text.slice(0, 200));
     },
-    stop() { child.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* bỏ qua */ } }
+    /* 2.41.21 (R3): chờ tiến trình con THOÁT (Windows khóa file đang mở) rồi mới xóa thư mục dữ liệu; lỗi xóa thì cảnh báo, không nuốt. */
+    async stop() {
+      if (child.exitCode === null && child.signalCode === null) { const done = new Promise(r => child.once('exit', r)); child.kill(); await done; }
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); } catch (e) { console.warn('[sim] không xóa được ' + dir + ': ' + e.message); }
+    }
   };
   return hub;
 }

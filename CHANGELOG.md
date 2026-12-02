@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.21 | 2026-12-02 | Sửa: mã mời của thiết bị đã thu hồi hết hiệu lực (R5); bổ sung test R2, R6-R10, R12; sim chờ hub thoát rồi mới xóa thư mục tạm (R3) |
 | 2.41.20 | 2026-12-02 | Dọn thừa (BZ6/BZ7): bỏ GET /robots.txt, Caddyfile + docker-compose.yml (bản Docker cũ); 2 test báo lỗi có assert thật |
 | 2.41.19 | 2026-12-01 | /auth/devices: ô chọn vai trò dạng viên trên WebKit, mã /auth/join đủ tương phản |
 | 2.41.18 | 2026-12-01 | Trang /auth/devices bố cục như tab Thiết bị của app Mac: một thẻ, dòng gọn, nút viên bên phải, dòng mời inline |
@@ -29,6 +30,14 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.21] - 2026-12-02
+
+### Sửa (việc BZ9, từ báo cáo soi repo 02/12)
+- `auth.js` (R5, P2): `/auth/join` chỉ nhận mã mời do thiết bị còn hiệu lực tạo (`created_by` trỏ tới thiết bị `revoked_at IS NULL`). Trước đây thu hồi thiết bị chủ không hủy các mã mời nó đã tạo (≤5 phút), nên kẻ giữ máy chủ bị mất cắp tạo sẵn mã thành viên vẫn vào được sau khi bị thu hồi. Một chỗ sửa (cộng danh sách "Mã mời chưa dùng" cùng điều kiện); không thêm nút hủy mã. Auditor Opus: P2 (không P1), không thấy lỗ khác. Test hồi quy kịch bản của reviewer; phá thử bỏ điều kiện → đỏ. Rà các đường khác: thu hồi thành viên không tạo được mã (thành viên không có quyền mời); `auth-reset` xóa cả `devices` lẫn `invites`; mã chủ bị chặn khi đã đủ 2 chủ.
+- Test mới (mã đúng, chỉ thiếu test; mỗi cái có phá thử bỏ → đỏ): R6 (nút Thu hồi/ô xác nhận/Mã mời chưa dùng), R7 (thiết bị đã duyệt POST /auth/join không tiêu mã), R8 (QLK_SETUP_CODE đúng 12 ký tự), R2 (thân luật `.inp`, `.btn` chép từ style.css), R9 (/api/close-archive/app.db và auth.db → 404), R10 (boot JSON không còn `</script` thô), R12 (closePlan: tồn âm tại mốc, lệch làm tròn, không có giao dịch trước mốc).
+- Công cụ sim (R3): `hub.stop()` chờ tiến trình con thoát rồi mới xóa thư mục dữ liệu; lỗi xóa thì cảnh báo thay vì nuốt. Hết sót `%TEMP%qlk-mut-*`.
+- Docs: R1 chấp nhận, R11 chưa sửa (hub 0 dòng thiếu giá vốn, docs/chot-so.md), R4 và nhóm AUTH-B vào backlog docs/review.md.
 
 ## [2.41.20] - 2026-12-02
 

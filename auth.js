@@ -258,9 +258,9 @@ export function createAuth({ Database, dataDir, env = process.env, log = console
   const qDevGet = adb.prepare('SELECT id, role, name FROM devices WHERE id = ? AND revoked_at IS NULL');
   const qRevoke = adb.prepare('UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL');
   const qInvInsert = adb.prepare('INSERT INTO invites (id, code_hash, role, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)');
-  const qInvByHash = adb.prepare('SELECT id, role FROM invites WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?');
+  const qInvByHash = adb.prepare('SELECT i.id, i.role FROM invites i JOIN devices d ON d.id = i.created_by WHERE i.code_hash = ? AND i.used_at IS NULL AND i.expires_at > ? AND d.revoked_at IS NULL');
   const qInvUse = adb.prepare('UPDATE invites SET used_at = ? WHERE id = ? AND used_at IS NULL');
-  const qInvActive = adb.prepare('SELECT id, role, expires_at FROM invites WHERE used_at IS NULL AND expires_at > ? ORDER BY created_at DESC');
+  const qInvActive = adb.prepare('SELECT i.id, i.role, i.expires_at FROM invites i JOIN devices d ON d.id = i.created_by WHERE i.used_at IS NULL AND i.expires_at > ? AND d.revoked_at IS NULL ORDER BY i.created_at DESC');
   const qInvPurge = adb.prepare('DELETE FROM invites WHERE expires_at < ?');
 
   const activeOwners = () => Number(qOwners.get().n);
