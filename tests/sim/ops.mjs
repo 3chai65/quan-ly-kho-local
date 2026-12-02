@@ -164,7 +164,6 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
 
 /* ---------- ngẫu nhiên ---------- */
 export function randomSteps(seed, { n = 10, machines = 2, del = true, ext = false } = {}) {
-  const sim = { rand: null };
   // dùng PRNG riêng, độc lập engine
   let s = (seed * 2654435761) >>> 0 || 1;
   const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };

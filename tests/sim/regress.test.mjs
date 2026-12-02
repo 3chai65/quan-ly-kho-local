@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startHub } from './engine.mjs';
 import { runScenario } from './ops.mjs';
-import { describe } from './run.mjs';
 
 const CASES = {
   'don-thuoc: rx, nhap, rot phan hoi, tai lai, xoa vi': [

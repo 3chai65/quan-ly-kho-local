@@ -82,7 +82,7 @@ Mac mini 192.168.2.46 (máy chủ)                 iPhone / PC / app Tauri (cùn
 | `tools/kiem-tra-ngay.mjs`, `tools/doi-ngay-don.mjs` | Công cụ kiểm/đổi ngày đơn |
 | `Dockerfile`, `docker-compose.yml`, `Caddyfile` | **Bản Docker cũ, đóng băng**; CI vẫn dùng Dockerfile để chạy test server |
 | `.github/workflows/ci.yml`, `.nvmrc` | CI (Node 22) |
-| `README-LOCAL.md` | Hướng dẫn vận hành chi tiết (một phần còn mô tả Docker cũ) |
+| `README-LOCAL.md` | Hướng dẫn vận hành chi tiết (hub Mac mini, không Docker; Docker chỉ nhắc như bản lùi đóng băng) |
 | `CHANGELOG.md` | Lịch sử thay đổi (Keep a Changelog + SemVer) |
 | `BAO-CAO-REVIEW.md` | Lỗi reviewer đã báo: đã sửa/không sửa và lý do |
 

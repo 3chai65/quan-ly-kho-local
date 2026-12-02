@@ -2150,7 +2150,7 @@ test('todayISO đúng 00:30 giờ Việt Nam và saveNhap không đổi hành vi
   FakeDate.setTs(Date.UTC(2026, 10, 7, 16, 59));
   assert.equal(loadClient({ Date: FakeDate }).todayISO(), '2026-11-07', '23:59 VN vẫn là hôm trước');
   FakeDate.setTs(Date.UTC(2026, 10, 7, 17, 30));
-  const { doc, els } = dateDoc();
+  const { doc } = dateDoc();
   const client = loadClient({ document: doc, Date: FakeDate, setTimeout() { return 0; }, clearTimeout() {}, fetch: async () => ({ status: 200, json: async () => ({ success: true, updatedAt: 1 }) }) });
   assert.equal(client.todayISO(), '2026-11-08');
   client.initDates();
@@ -2335,7 +2335,7 @@ test('(e) phân trang: trang 3 mở rộng khi có hơn 20 đơn', () => {
 });
 
 test('(f) bindEvents chạy được khi DOM không có phần tử tháng của lịch sử nhập', () => {
-  const { doc, els } = dateDoc();
+  const { doc } = dateDoc();
   // dateDoc không có #impMonth, chỉ có #impSearch và #expMonth -> không lỗi
   const client = loadClient({ document: doc, Date: fakeClock(2026, 10, 8, 12), setTimeout() { return 0; }, clearTimeout() {} });
   assert.ok(client);
@@ -7877,7 +7877,7 @@ test('2.35.0 điện thoại: Thống kê mặc định Ngày + chọn sẵn hô
 });
 
 test('2.35.0 điện thoại: nhãn trục thưa khi ô hẹp (hàm thuần), cột vẫn đủ 30; desktop không thưa', () => {
-  const { c, calls } = phoneChart(DESK_TODAY, DESK_TX, 320);
+  const { calls } = phoneChart(DESK_TODAY, DESK_TX, 320);
   const ls = loadClient().chartLabelStep;
   assert.equal(ls(320 / 31, 'D'), 3); assert.equal(ls(320 / 12, 'M'), 1); assert.equal(ls(40, 'Y'), 2); assert.equal(ls(970 / 31, 'D'), 1);
   const labels = calls.filter(k => k[0] === 'fillText').map(k => k[1][0]);
