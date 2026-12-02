@@ -1,7 +1,7 @@
 # Ghi chú bàn giao (cập nhật mỗi lần triển khai; xóa dòng đã hết đúng)
 
 ## Hiện tại
-- Hub: **2.41.10** (thẻ `v2.41.10`, 01/12/2026). Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
+- Hub: bản đang chạy xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md` (không ghi số cố định ở đây). Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
 - 2.38.2–2.38.25: điện thoại (bàn phím iOS/`--vv-top`, ô tên vào dòng nhập, viền mỏng) và desktop/Tauri tối giản (nền trong suốt, chỉ viền `--border`); bỏ kính; bảng Kho tồn/Lịch sử dòng cố định 50px.
 - Mac dùng web app Safari (Kho.app) theo chuẩn `html.desktop`; app Mac SwiftUI (repo 3chai65/quan-ly-kho-mac) ngừng phát triển từ 30/11/2026, giữ làm đường lui. Mọi đổi giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
 - Test (2.41.13): số ca ghi ở `docs/kiem-thu.md` §4. Giả lập đồng bộ: `docs/kiem-thu.md` §1.

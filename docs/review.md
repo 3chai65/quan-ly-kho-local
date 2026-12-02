@@ -20,7 +20,7 @@ Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebu
 - Dữ liệu trên máy lưu ở IndexedDB (rớt về localStorage nếu lỗi); gửi nén gzip; trần 32 MB sau giải nén.
 
 ## 4b. Trạng thái hiện tại (01/12/2026)
-- Hub Mac mini: **2.41.10** (thẻ `v2.41.10`). Mã đã soi nên lấy ở thẻ này hoặc `main`.
+- Hub Mac mini: bản đang chạy xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md`. Mã đã soi nên lấy ở thẻ này hoặc `main`.
 - Thiết bị: Windows app Tauri 0.4.0 (Chủ); Mac mini app Swift (Chủ, ngừng phát triển từ 30/11/2026, là đường lui); Mac web app Safari (Kho.app, theo chuẩn `html.desktop`); iPhone PWA.
 - Giao diện làm trên web trước; Mac/Tauri/PWA giống nhau tối đa.
 
