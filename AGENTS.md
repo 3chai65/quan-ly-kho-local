@@ -4,7 +4,7 @@
 - Soi repo: đọc docs/viec-reviewer.md và làm theo; báo cáo là file .md ở G:\quan-ly-kho-tam\, trả lời chat bằng đường dẫn và tóm tắt ngắn.
 
 ## File phát sinh (luật chung)
-- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp, số đo, script dùng một lần, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (phẳng, không chia tháng). Tên file kèm ngày YYYY-MM-DD. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
+- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp, số đo, script dùng một lần, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (phẳng, không chia tháng). Tên file kèm ngày YYYY-MM-DD. Windows: mỗi lần làm việc ghi vào thư mục con theo ngày `G:\quan-ly-kho-tam\YYYY-MM-DD\`, không đổ phẳng ở gốc (gốc chỉ giữ cache `tauri-target` và gói cài Tauri mới nhất). Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
 - Không xóa/sửa file tạm không phải của mình (dọn do Người dùng quyết).
 - Thư mục chính (repo) chỉ chứa mã nguồn và đúng một bản chạy/phát hành. Bản dựng thử, beta, test, gói cài thử, báo cáo, ảnh, script tạm, bản sao soi của reviewer chỉ ở G:\quan-ly-kho-tam\. Gói cài Tauri: giữ MỘT bản mới nhất ở đó, xóa bản cũ. Đầu ra dựng Tauri nằm ngoài repo (src-tauri/.cargo/config.toml của quan-ly-kho-tauri).
 

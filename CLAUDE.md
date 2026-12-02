@@ -47,7 +47,7 @@ Commit: `<version>: <tóm tắt không dấu>` cho bản có version; `docs: …
 - Dán mã thiết lập thiết bị (nằm trong `server.out.log`) vào chat hay báo cáo.
 
 ## File phát sinh (luật chung, thay mọi đường dẫn báo cáo cũ)
-- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp/so sánh, số đo, script dùng một lần, bản xuất tay, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (một thư mục phẳng, không chia tháng/năm). Tên file kèm ngày YYYY-MM-DD để dò.
+- File KHÔNG phải mã nguồn/tài liệu của app (báo cáo, ảnh chụp/so sánh, số đo, script dùng một lần, bản xuất tay, log thử, bản build thử) ghi vào thư mục tạm NGOÀI repo và NGOÀI data/: Windows G:\quan-ly-kho-tam\ ; Mac ~/kho-tam/ (một thư mục phẳng, không chia tháng/năm). Tên file kèm ngày YYYY-MM-DD để dò. Windows: mỗi lần làm việc ghi vào thư mục con theo ngày `G:\quan-ly-kho-tam\YYYY-MM-DD\`, không đổ phẳng ở gốc.
 - Trong repo chỉ giữ thứ được commit. Không để file tạm ở gốc repo, ~/kho, Downloads, Documents.
 - Repo (thư mục chính) chỉ chứa mã nguồn + đúng một bản chạy/phát hành; bản dựng thử/beta/test, gói cài thử, báo cáo, ảnh, script tạm, bản sao soi của reviewer chỉ ở G:\quan-ly-kho-tam\. Gói cài Tauri: giữ MỘT bản mới nhất ở đó. Đầu ra dựng Tauri nằm ngoài repo (src-tauri/.cargo/config.toml).
 - Không xóa/sửa file tạm không phải của mình; việc dọn (theo ngày trong tên file) do Người dùng quyết.
