@@ -230,7 +230,7 @@ test('2.41.16 log 401: đúng một dòng mỗi lý do, chỉ tên cookie, khôn
     const cases = [
       ['no-cookie', undefined, 'khong', '-'],
       ['no-cookie', 'khac=1', 'co', '-'],
-      ['bad-length', N + '=abc', 'co', N],
+      ['bad-length', N + '=zq9', 'co', N],
       ['no-match', N + '=' + rac, 'co', N],
       ['no-cookie', 'qlk_dev_00000000=' + rac, 'co', 'qlk_dev_00000000'] /* tên lạ (khác cookieName của hub) */
     ];
@@ -246,7 +246,7 @@ test('2.41.16 log 401: đúng một dòng mỗi lý do, chỉ tên cookie, khôn
     }
     s.clock.t += 60_000;
     const b2 = s.lines.length;
-    runGate(s.auth, mkReq('GET', '/', { cookie: N + '=abc' }));
+    runGate(s.auth, mkReq('GET', '/', { cookie: N + '=zq9' }));
     assert.equal(s.lines.length, b2 + 1, 'hết 1 phút thì ghi lại');
     runGate(s.auth, mkReq('GET', '/', { cookie: 'qlk_dev_11111111=1' }));
     runGate(s.auth, mkReq('GET', '/', { cookie: 'qlk_dev_22222222=1' }));
@@ -269,7 +269,7 @@ test('2.41.16 log 401: đúng một dòng mỗi lý do, chỉ tên cookie, khôn
     assert.equal(s.lines.length, b3 + 1);
     assert.match(s.lines[b3], new RegExp(' GET / ly-do=revoked cookie-header=co ten=' + N + '$'));
     for (const l of s.lines) {
-      assert.ok(!l.includes(val) && !l.includes(rac) && !l.includes('abc'), 'không giá trị cookie: ' + l);
+      assert.ok(!l.includes(val) && !l.includes(rac) && !l.includes('zq9'), 'không giá trị cookie: ' + l);
       assert.ok(!l.includes(crypto.createHash('sha256').update(val).digest('hex')), 'không băm');
     }
   } finally { s.cleanup(); }
