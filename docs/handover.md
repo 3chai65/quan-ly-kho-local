@@ -26,6 +26,23 @@
 - Gợi ý đơn vị: "l" = lạng (chỉ trong gợi ý). Luật tìm kiếm trọn chữ dùng chung cho gợi ý tên, Kho tồn và Lịch sử.
 - Quy tắc thường trực: mỗi bản có đổi giao diện desktop được triển khai thì chụp lại 8 ảnh mẫu desktop HD (1280x720) vào `kho-kenh/anh-mau-desktop/` (ghi đè), commit + push kênh, thêm 1 dòng kênh "Ảnh mẫu cập nhật theo v<x>". Lần gần nhất: v2.38.30.
 
+## Mất hết thiết bị Chủ (cứu hộ, đã có sẵn từ 2.8: không cần công cụ mới)
+Dùng khi không còn thiết bị Chủ nào vào được (cookie hỏng, máy hỏng, bị thu hồi nhầm cả hai) nên không ai tạo được mã mời. Dữ liệu kho (`app.db`) KHÔNG bị đụng.
+- **Ai chạy:** người dùng, trực tiếp trên Mac mini (hub) hoặc qua SSH; cần `sudo`. Worker/agent KHÔNG tự chạy (CLAUDE.md: không chạy `auth-reset` khi không được yêu cầu).
+- **Lệnh** (trên hub):
+  ```bash
+  cd ~/kho/quan-ly-kho-local
+  DATA_DIR=$HOME/kho/data PATH=/opt/homebrew/opt/node@22/bin:$PATH node scripts/auth-reset.mjs
+  sudo launchctl kickstart -k system/vn.kho.server
+  grep "Mã thiết lập" ~/kho/logs/server.out.log | tail -1
+  ```
+  Lệnh đầu xóa bảng `devices` và `invites` (mã mời chưa dùng) trong `auth.db`; tên cookie `qlk_dev_…` giữ nguyên. Lệnh hai khởi động lại để server in mã thiết lập mới (hoặc dùng mã cố định `QLK_SETUP_CODE` ≥ 12 ký tự nếu đã đặt, khi đó không in ra log).
+- **Sau đó:** trên thiết bị muốn làm Chủ số 1, mở `https://192.168.2.46/auth/setup` bằng trình duyệt thường (Tauri: mở từ Start/khay, xem mục Tauri bên dưới), nhập mã, đặt tên. Rồi vào `/auth/devices` tạo mã mời cho thiết bị Chủ thứ 2 và các thiết bị thành viên.
+- **Hệ quả:** MỌI thiết bị (cả thành viên) bị đăng xuất và phải nhập lại bằng mã mời; chỉ dùng khi không còn Chủ nào. Còn một thiết bị Chủ vào được thì KHÔNG reset: tạo mã mời ở `/auth/devices`.
+- **Cửa sổ rủi ro:** từ lúc reset tới lúc có Chủ, ai vào được `/auth/setup` trong LAN và biết mã đều thành Chủ → chạy lệnh rồi thiết lập ngay, không để qua đêm.
+- **Cảnh báo:** KHÔNG dán mã thiết lập hay mã mời vào chat/báo cáo/kênh; đọc mã trên màn hình hub rồi nhập thẳng vào thiết bị.
+- Bản đầy đủ: `README-LOCAL.md` ("Mất thiết bị chủ / đổi máy: đặt lại"). Đề xuất chưa làm (cần Người duyệt quyết): công cụ chỉ tạo mã mời Chủ mà KHÔNG đăng xuất thành viên (giữ nguyên bảng `devices`).
+
 ## Tauri / PWA
 - exe nằm ở `C:\Users\Yellows\AppData\Local\QuanLyKho\`; giao diện tải từ `https://192.168.2.46/?desktop=1` (hub lùi bản thì giao diện lùi theo). Dữ liệu WebView2 (cookie thiết bị) ở `%LOCALAPPDATA%\local.quanlykho.desktop\EBWebView`; identifier không đổi.
 - Tauri 0.4.0: cửa sổ kéo giãn được, tối thiểu 900x600, mở lần đầu 1280x720, nhớ cỡ/vị trí (window-state).
