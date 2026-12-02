@@ -652,9 +652,6 @@ auth.mount(app, express.text({ type: '*/*', limit: '2kb' }));
 app.use(express.text({ type: '*/*', limit: MAX_BODY, inflate: true }));
 
 mountPwa(app);
-app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send('User-agent: *\nDisallow: /\n');
-});
 
 /* 2.40.9: ETag = source_updated_at (mọi lần ghi đều đổi nó). If-None-Match khớp → 304, KHÔNG gọi readState(). Chỉ GET; PUT không dùng ETag (xung đột vẫn theo X-Base-Updated). */
 function etagMatches(header, tag) {

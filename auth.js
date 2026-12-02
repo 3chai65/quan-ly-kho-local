@@ -46,7 +46,6 @@ const INVITE_KEEP_MS = 24 * 60 * 60 * 1000;
 const PUBLIC = {
   '/healthz': ['GET', 'HEAD'],
   '/favicon.ico': ['GET', 'HEAD'],
-  '/robots.txt': ['GET', 'HEAD'],
   '/manifest.webmanifest': ['GET', 'HEAD'],
   '/sw.js': ['GET', 'HEAD'],
   '/icon-192.png': ['GET', 'HEAD'],

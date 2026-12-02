@@ -46,3 +46,9 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 - Server nhận body gzip (`Content-Encoding: gzip`) và thường; trần 32 MB tính sau giải nén. Client lưu db bằng IndexedDB (rớt về localStorage nếu lỗi).
 - Caddy (ngoài repo): thêm `encode gzip` vào khối site trong `~/kho/Caddyfile.mac`, kiểm `caddy validate --config ~/kho/Caddyfile.mac`, nạp lại `caddy reload`. Quay lui: bỏ dòng đó rồi reload.
 - Quay lui về bản < 2.39: trước khi lùi, mọi máy phải đã đồng bộ hết (không còn bản nháp chưa gửi); bản cũ chỉ đọc localStorage nên bản nháp trong IndexedDB sẽ không thấy.
+
+## Caddy của hub
+- Cấu hình chạy thật: `/opt/homebrew/etc/Caddyfile` (bản gốc `~/kho/Caddyfile.mac`; sửa ở bản gốc rồi chép đè). Caddy cài bằng Homebrew, chạy dưới LaunchDaemon `sh.brew.caddy.plist`; khởi động lại: `sudo brew services restart caddy`.
+- Kiểm trước khi nạp: `caddy validate --config ~/kho/Caddyfile.mac`; nạp lại không ngắt: `caddy reload`. CA nội bộ ở `~/kho/caddy-data/caddy` (mất là phải cài lại chứng chỉ mọi thiết bị).
+- Repo KHÔNG còn `Caddyfile`/`docker-compose.yml` (bản Docker cũ: thiếu storage file_system, reverse_proxy kiểu container; bỏ ở 2.41.20). Hub thật chỉ dùng `~/kho/Caddyfile.mac`.
+- Nội dung nguyên văn `~/kho/Caddyfile.mac` (không có khóa/bí mật): CHỜ Mac gửi qua kênh (dòng BZ7), rồi dán vào đây trong khối ```caddyfile.

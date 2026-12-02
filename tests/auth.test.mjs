@@ -85,7 +85,7 @@ test('mã thiết lập: 12 ký tự từ bảng 31 ký tự, không trùng nhau
 test('chưa có cookie: /api và trang chủ đều bị chặn, không gọi next', () => {
   const s = setup();
   try {
-    for (const [m, p] of [['GET', '/api/state'], ['PUT', '/api/state'], ['GET', '/api/backups'], ['GET', '/'], ['GET', '/bat-ky-dau']]) {
+    for (const [m, p] of [['GET', '/api/state'], ['PUT', '/api/state'], ['GET', '/api/backups'], ['GET', '/'], ['GET', '/bat-ky-dau'], ['GET', '/robots.txt']]) { /* 2.41.20: robots.txt không còn công khai */
       const { passed, res } = runGate(s.auth, mkReq(m, p));
       assert.equal(passed, false, m + ' ' + p);
       assert.equal(res.statusCode, 401, m + ' ' + p);

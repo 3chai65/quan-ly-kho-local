@@ -1154,14 +1154,18 @@ test('AD localStorage kiểu cũ (thiếu moneyUnit) bị từ chối: readLocal
 test('AD bản máy chủ kiểu cũ: pullState + autoRefresh KHÔNG áp, KHÔNG PUT, báo đúng câu; bản mới áp bình thường', async () => {
   for (const [moneyUnit, applied] of [[undefined, false], ['k', false], ['dong', true]]) {
     const calls = [], toasts = [];
+    const { doc } = toastDoc(false);
+    Object.defineProperty(doc.querySelector('#toastMsg'), 'textContent', { get() { return toasts[toasts.length - 1] || ''; }, set(v) { toasts.push(v); } });
     const remote = { products: [{ id: 'r1', name: 'Từ máy chủ', stock: 1, costPrice: 85 }], transactions: [], prescriptions: [], updatedAt: 50, ...(moneyUnit ? { moneyUnit } : {}) };
-    const c = loadClient({ fetch: async (url, opts = {}) => { calls.push(opts.method || 'GET'); return { status: 200, json: async () => ({ success: true, data: remote, updatedAt: 50 }) }; }, setTimeout() { return 0; }, clearTimeout() {} });
+    const c = loadClient({ document: doc, fetch: async (url, opts = {}) => { calls.push(opts.method || 'GET'); return { status: 200, json: async () => ({ success: true, data: remote, updatedAt: 50 }) }; }, setTimeout() { return 0; }, clearTimeout() {} });
     c.setDb({ products: [{ id: 'l1', name: 'Máy này', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 10, moneyUnit: 'dong' });
     c.setBase(10); c.setDirty(false);
     await c.pullState(true);
     assert.equal(c.getDb().products[0].name, applied ? 'Từ máy chủ' : 'Máy này', String(moneyUnit));
     assert.equal(calls.filter(m => m === 'PUT').length, 0, 'không PUT');
     if (!applied) assert.ok(c.isServerRejected(), 'serverRejected bật');
+    /* 2.41.20: báo đúng câu khi từ chối bản kiểu cũ; bản mới áp thì không báo câu đó */
+    assert.equal(toasts.filter(t => t === LEGACY_MSG).length, applied ? 0 : 1, 'báo kiểu cũ: ' + String(moneyUnit) + ' → ' + JSON.stringify(toasts));
   }
   assert.ok(PAGE.includes(LEGACY_MSG));
 });
@@ -8712,11 +8716,11 @@ test('Z.2 pullState: bản máy chủ sạch (không drops) vẫn áp dụng bì
   assert.equal(client.getBase(), 500);
 });
 
-/* Z.2 P2-4: Docker/compose phải đặt HOST=0.0.0.0 (server mặc định chỉ nghe 127.0.0.1). Kiểm trên host vì image CI không chứa hai file này. */
-test('Z.2 Dockerfile + docker-compose.yml đặt HOST=0.0.0.0', async () => {
+/* Z.2 P2-4: Dockerfile phải đặt HOST=0.0.0.0 (server mặc định chỉ nghe 127.0.0.1). Kiểm trên host vì image CI không chứa Dockerfile. (2.41.20: docker-compose.yml đã bỏ.) */
+test('Z.2 Dockerfile đặt HOST=0.0.0.0', async () => {
   const fs = await import('node:fs');
   assert.match(fs.readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8'), /^ENV HOST=0\.0\.0\.0\s*$/m);
-  assert.match(fs.readFileSync(new URL('../docker-compose.yml', import.meta.url), 'utf8'), /^\s*- HOST=0\.0\.0\.0\s*$/m);
+  assert.ok(!fs.existsSync(new URL('../docker-compose.yml', import.meta.url)) && !fs.existsSync(new URL('../Caddyfile', import.meta.url)), 'bản Docker cũ đã bỏ');
 });
 
 /* Z.2 P2-6 (init): dữ liệu nhúng sẵn có drops thì init không áp, dùng bản máy. */
@@ -8954,14 +8958,19 @@ test('2.39.6: dòng tờ ghi desktop cao = biến tab thanh bên (--tab-h, kể 
 
 test('AC xóa vị: còn tồn / có giao dịch / nằm trong đơn thuốc → chặn (không hỏi, báo ngắn); vị trống xóa được', () => {
   const toasts = [], asks = [];
-  const c = loadClient({ confirm(m) { asks.push(m); return true; }, setTimeout() { return 0; }, clearTimeout() {}, fetch: async () => ({ status: 200, json: async () => ({ success: true, updatedAt: 1 }) }) });
+  const { doc } = toastDoc(false);
+  Object.defineProperty(doc.querySelector('#toastMsg'), 'textContent', { get() { return toasts[toasts.length - 1] || ''; }, set(v) { toasts.push(v); } });
+  const c = loadClient({ document: doc, confirm(m) { asks.push(m); return true; }, setTimeout() { return 0; }, clearTimeout() {}, fetch: async () => ({ status: 200, json: async () => ({ success: true, updatedAt: 1 }) }) });
   const mk = () => ({ products: [{ id: 'a', name: 'Còn tồn', stock: 5, costPrice: 1 }, { id: 'b', name: 'Có giao dịch', stock: 0, costPrice: 1 }, { id: 'c', name: 'Trong đơn', stock: 0, costPrice: 1 }, { id: 'd', name: 'Trống', stock: 0, costPrice: 1 }],
     transactions: [{ id: 't1', date: '2026-11-01', type: 'BAN', productId: 'b', qty: 1, price: 1, total: 1 }],
     prescriptions: [{ id: 'r1', name: 'Bài', items: [{ productId: 'c', grams: 10 }] }], updatedAt: 1, moneyUnit: 'dong' });
   c.setDb(mk()); c.setBase(1);
   for (const id of ['a', 'b', 'c']) { c.delProduct(id); assert.ok(c.getDb().products.some(p => p.id === id), 'bị chặn: ' + id); }
   assert.equal(asks.length, 0, 'bị chặn thì không hỏi xác nhận');
+  const MSG_DEL = 'Vị này còn tồn, đã có giao dịch hoặc nằm trong đơn thuốc, không xóa được.';
+  assert.deepEqual(toasts, [MSG_DEL, MSG_DEL, MSG_DEL], 'mỗi vị bị chặn báo đúng một câu ngắn');
   c.delProduct('d');
+  assert.equal(toasts.filter(t => t === MSG_DEL).length, 3, 'vị trống xóa được thì không báo chặn');
   assert.equal(asks.length, 1); assert.ok(!c.getDb().products.some(p => p.id === 'd'), 'vị trống xóa được');
   assert.ok(PAGE.includes('Vị này còn tồn, đã có giao dịch hoặc nằm trong đơn thuốc, không xóa được.'));
 });

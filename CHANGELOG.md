@@ -8,6 +8,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.20 | 2026-12-02 | Dọn thừa (BZ6/BZ7): bỏ GET /robots.txt, Caddyfile + docker-compose.yml (bản Docker cũ); 2 test báo lỗi có assert thật |
 | 2.41.19 | 2026-12-01 | /auth/devices: ô chọn vai trò dạng viên trên WebKit, mã /auth/join đủ tương phản |
 | 2.41.18 | 2026-12-01 | Trang /auth/devices bố cục như tab Thiết bị của app Mac: một thẻ, dòng gọn, nút viên bên phải, dòng mời inline |
 | 2.41.17 | 2026-12-01 | Trang /auth/* dùng đúng thẻ/nút/ô của app (viền mảnh, dạng viên); luật không cài/mở Tauri từ phiên Claude |
@@ -28,6 +29,14 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 | 2.41.2 | 2026-11-30 | Safari/WebKit: ô nhập, tab thanh bên, nút |
 | 2.41.1 | 2026-11-30 | Tab Sao lưu desktop cuộn dọc trong khung |
 | 2.41.0 | 2026-11-30 | Dòng kiểm tách chênh lệch đo giá nhập; chốt sổ năm âm |
+
+## [2.41.20] - 2026-12-02
+
+### Dọn thừa (việc BZ6/BZ7)
+- `server.js` + `auth.js`: bỏ route `GET /robots.txt` và mục PUBLIC tương ứng (hub chỉ trong LAN; trang vẫn có `<meta name="robots" content="noindex">` và `X-Robots-Tag`). Không cookie → 401 như mọi đường chưa mở; có cookie → 404 JSON như đường lạ. Test auth + server. Auditor Opus 1 vòng: DUYỆT (không mở đường vào, header/CSP các đường khác không đổi).
+- Bỏ `Caddyfile` và `docker-compose.yml` (bản Docker cũ, không khớp hub thật: Caddy chạy bằng `~/kho/Caddyfile.mac`). Giữ `Dockerfile` cho CI. Test Z.2 chỉ kiểm Dockerfile đặt `HOST=0.0.0.0` và hai file kia không còn. `docs/deploy.md` thêm mục "Caddy của hub" (đường dẫn, LaunchDaemon; nội dung Caddyfile.mac chờ Mac gửi). README, CLAUDE.md, docs/review.md sửa theo.
+- Test: "AD bản máy chủ kiểu cũ" nay kiểm lời báo (đúng 1 câu `LEGACY_MSG` khi từ chối, không có khi áp bản mới); "AC xóa vị" kiểm đúng 3 lời báo chặn và không báo khi xóa vị trống. Phá thử bỏ toast trong app.js → đỏ.
+- Giữ `tools/doi-ngay-don.mjs` (README còn liệt kê là công cụ).
 
 ## [2.41.19] - 2026-12-01
 

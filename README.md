@@ -2,7 +2,7 @@
 
 App quản lý kho dược liệu cá nhân (1 người dùng): nhập hàng, bán lẻ, đơn thuốc chén,
 tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng nội bộ**, dữ liệu là
-**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.19** (hub Mac mini chạy thẻ `v2.41.10` đến khi triển khai bản mới); lịch sử ở `CHANGELOG.md`.
+**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.20** (hub Mac mini chạy thẻ `v2.41.10` đến khi triển khai bản mới); lịch sử ở `CHANGELOG.md`.
 
 Hub thật chạy trên **Mac mini 192.168.2.46** (Node 22 + Caddy cài trực tiếp, **không Docker**).
 Windows (192.168.2.47) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
@@ -49,7 +49,7 @@ Mac mini 192.168.2.46 (máy chủ)                 iPhone / PC / app Tauri (cùn
 - **Server**: Node 22 + Express + better-sqlite3 (`server.js`), nghe `127.0.0.1:8787` (biến `HOST`; Docker đặt `0.0.0.0`), chạy
   bằng LaunchDaemon `vn.kho.server` (tự chạy lại, ghi log `~/kho/logs/`).
 - **Caddy (HTTPS)**: reverse proxy cổng 443, chứng chỉ `tls internal`; cấu hình chạy thật
-  là `~/kho/Caddyfile.mac` (ngoài repo). `Caddyfile` trong repo là bản Docker cũ, không dùng.
+  là `~/kho/Caddyfile.mac` (ngoài repo). Nội dung và cách nạp: `docs/deploy.md` mục "Caddy của hub".
 - **Client**: HTML `src/index.html`, CSS `src/style.css`, JS `src/app.js`; `src/page.js` ghép lại lúc khởi động, nhúng inline khi trả trang.
 - **Dữ liệu**: `~/kho/data/app.db` (kho) và `auth.db` (thiết bị), ngoài repo.
 - **Truy cập**: mọi thiết bị vào `https://192.168.2.46`; trên Mac có thêm `https://localhost`.
@@ -80,7 +80,7 @@ Mac mini 192.168.2.46 (máy chủ)                 iPhone / PC / app Tauri (cùn
 | `scripts/auth-reset.mjs` | Đặt lại danh sách thiết bị (xóa `devices`, `invites`, không đụng `app.db`) |
 | `scripts/lint-client.mjs`, `tools/kiem-cu-phap.mjs` | Lint client / kiểm cú pháp |
 | `tools/kiem-tra-ngay.mjs`, `tools/doi-ngay-don.mjs` | Công cụ kiểm/đổi ngày đơn |
-| `Dockerfile`, `docker-compose.yml`, `Caddyfile` | **Bản Docker cũ, đóng băng**; CI vẫn dùng Dockerfile để chạy test server |
+| `Dockerfile` | Chỉ để CI build image chạy test server (không chạy hub). `docker-compose.yml` và `Caddyfile` (bản Docker cũ) đã bỏ từ 2.41.20 |
 | `.github/workflows/ci.yml`, `.nvmrc` | CI (Node 22) |
 | `README-LOCAL.md` | Hướng dẫn vận hành chi tiết (hub Mac mini, không Docker; Docker chỉ nhắc như bản lùi đóng băng) |
 | `CHANGELOG.md` | Lịch sử thay đổi (Keep a Changelog + SemVer) |

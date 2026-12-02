@@ -994,6 +994,10 @@ test('2.21.1 đường không có thật: 404 JSON kèm header bảo mật (khô
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.match(r.headers.get('content-security-policy') || '', /default-src 'none'/);
   assert.equal((await r.json()).success, false);
+  /* 2.41.20: /robots.txt đã bỏ (hub chỉ trong LAN; trang đã có meta/X-Robots-Tag noindex): có cookie → 404 như đường lạ, không cookie → 401 */
+  const rb = await fetch(`${BASE}/robots.txt`, { headers: { Cookie: deviceCookie } });
+  assert.equal(rb.status, 404);
+  assert.equal((await fetch(`${BASE}/robots.txt`)).status, 401);
 });
 
 test('2.36.2 giao dịch: ts true/\'\'/[] → 400 (cùng isNumLike); thang lẻ được làm tròn như đơn thuốc (1.5 → 2, 1.4 → 1)', async () => {
