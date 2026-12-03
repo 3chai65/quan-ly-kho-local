@@ -9708,3 +9708,26 @@ test('2.41.25 chip trạng thái Kho tồn: .st-chip dùng chung, 7 nền + sán
   assert.ok(PAGE.includes(':root:root #invBox .btn.st-chip[data-n="0"]{color:var(--muted)}'));
   for (const m of PAGE.matchAll(/class="([^"]*)"/g)) assert.ok(!(m[1].includes('st-chip') && m[1].includes('btn--danger')), m[1]);
 });
+
+test('2.41.25 chấm chip Kho tồn: chấm/nền >= 3:1 mọi nền, cả khi chọn; số 0 chấm theo màu chữ mờ; dùng ::before, không thêm DOM', () => {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = c => { const v = c.map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const cr = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+  const sel = (f, bg, light) => f.map((v, i) => v * .16 + (light ? 255 * .504 + bg[i] * .336 : bg[i] * .546));
+  const one = re => { const m = PAGE.match(re); assert.ok(m, String(re)); return m.slice(1); };
+  const [ll, lo] = one(/html\{--dot-low:(#[0-9A-F]{6});--dot-out:(#[0-9A-F]{6})\}/);
+  const [dl, dout] = one(/\[data-bg\]\{--dot-low:(#[0-9A-F]{6});--dot-out:(#[0-9A-F]{6})\}/);
+  const [sl, so] = one(/html\{--st-low:(#[0-9A-F]{6});--st-out:(#[0-9A-F]{6});/);
+  const check = (name, dot, text, bgs, light) => { for (const bg of bgs) for (const c of [rgb(bg), sel(rgb(text), rgb(bg), light)]) assert.ok(cr(rgb(dot), c) >= 3, name + ' ' + dot + ' trên ' + bg + ' = ' + cr(rgb(dot), c).toFixed(2)); };
+  const bgs = [...PAGE.matchAll(/\.bgd\[data-bg=(\w+)\]\{--bt:linear-gradient\(135deg,(#[0-9A-F]{6}),(#[0-9A-F]{6})\)/g)];
+  assert.equal(bgs.length, 7);
+  for (const [, k, a, b] of bgs) {
+    const [low, out] = one(new RegExp('\\[data-bg=' + k + '\\]\\{--st-low:(#[0-9A-F]{6});--st-out:(#[0-9A-F]{6})\\}'));
+    const own = PAGE.match(new RegExp('\\[data-bg=' + k + '\\]\\{--dot-out:(#[0-9A-F]{6})\\}'));
+    check(k + ' vàng', dl, low, [a, b]); check(k + ' đỏ', own ? own[1] : dout, out, [a, b]);
+  }
+  check('sáng vàng', ll, sl, ['#DBBABF', '#B4C8B4'], true); check('sáng đỏ', lo, so, ['#DBBABF', '#B4C8B4'], true);
+  assert.ok(PAGE.includes('.st-chip::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}'));
+  assert.ok(PAGE.includes('.st-chip:not([data-n="0"])::before{background:var(--dot)}'));
+  assert.ok(PAGE.includes('.st-chip::before{position:absolute;left:3px;top:3px}'), 'điện thoại: chấm không làm nút rộng thêm');
+});

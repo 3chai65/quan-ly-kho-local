@@ -895,9 +895,21 @@ html:is(.desktop,.pt)[data-bg=emerald]{--st-low:#FFC105;--st-out:#FFBCA7}
 html:is(.desktop,.pt)[data-bg=gold]{--st-low:#F8BA00;--st-out:#FFB098}
 html:is(.desktop,.pt)[data-bg=rose]{--st-low:#E6AC00;--st-out:#FF8F6D}
 html:is(.desktop,.pt)[data-bg=graphite]{--st-low:#E6AC00;--st-out:#FF7348}
-.st-chip[data-st=low]{--st:var(--st-low)}.st-chip[data-st=out]{--st:var(--st-out)}
+/* chấm đặc 8px trước nhãn: màu bão hòa chung (#F5A700 | #E5322B), nền nào chấm/nền < 3:1 thì chỉnh riêng */
+html{--dot-low:#8C5F00;--dot-out:#C52B25}
+html:is(.desktop,.pt)[data-bg]{--dot-low:#F5A700;--dot-out:#E5322B}
+html:is(.desktop,.pt)[data-bg=prism]{--dot-out:#ED726D}
+html:is(.desktop,.pt)[data-bg=cyan]{--dot-out:#F29B97}
+html:is(.desktop,.pt)[data-bg=emerald]{--dot-out:#EF827E}
+html:is(.desktop,.pt)[data-bg=gold]{--dot-out:#EE7873}
+html:is(.desktop,.pt)[data-bg=rose]{--dot-out:#EA5751}
+html:is(.desktop,.pt)[data-bg=graphite]{--dot-out:#E63A33}
+.st-chip[data-st=low]{--st:var(--st-low);--dot:var(--dot-low)}.st-chip[data-st=out]{--st:var(--st-out);--dot:var(--dot-out)}
+.st-chip::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-chip:not([data-n="0"])::before{background:var(--dot)}
 :root:root #invBox .btn.st-chip:not([data-n="0"]){color:var(--st);border-color:var(--st);background:transparent}
 :root:root #invBox .btn.st-chip:not([data-n="0"]):hover{background:var(--act-hv)}
 :root:root #invBox .btn.st-chip.on:not([data-n="0"]){background:color-mix(in srgb,var(--st) 16%,var(--st-base))}
 :root:root #invBox .st-chip:not([data-n="0"]) .inv-chip__n{color:inherit}
 :root:root #invBox .btn.st-chip[data-n="0"]{color:var(--muted)}
+@media (max-width:600px){:root:root #invBox .btn.st-chip{position:relative}.st-chip::before{position:absolute;left:3px;top:3px}}

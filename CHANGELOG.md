@@ -7,7 +7,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [2.41.25] — 2026-12-03
 ### Giao diện
-- Chip lọc Kho tồn dùng class chung `.st-chip` (`data-st=low|out`): viền + chữ + số cùng màu, nền trong; đang chọn tô nhạt; số 0 mờ trung tính. Màu theo từng nền ở cuối `src/style.css`, chữ/nền ≥ 4,5. Kích thước, vị trí, hành vi lọc giữ nguyên.
+- Chip lọc Kho tồn dùng class chung `.st-chip` (`data-st=low|out`): viền + chữ + số cùng màu, nền trong; đang chọn tô nhạt; số 0 mờ trung tính. Màu theo từng nền ở cuối `src/style.css`, chữ/nền ≥ 4,5. Vị trí, hành vi lọc giữ nguyên. Chấm đặc 8px (`::before`) trước nhãn: vàng `#F5A700`, đỏ `#E5322B`, chỉnh riêng nền nào chấm/nền < 3:1; số 0 chấm mờ như chữ. Desktop chip rộng thêm 14 px; điện thoại chấm ở góc, nút giữ 44×38.
 
 ## [2.41.24] — 2026-12-03
 ### Giao diện
