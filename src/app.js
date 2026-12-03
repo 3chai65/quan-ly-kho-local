@@ -459,7 +459,7 @@ var syncRejected = false;
 var authLost = false;
 var pushing = false;
 var DIRTY_BADGE_MS = 4000;
-var SYNC_RETRY_MAX = 60000;
+var SYNC_RETRY_MAX = 30000; /* 2.41.22: trần hẹn lùi 30 s (trước 60 s): mạng/hub có lại thì chậm nhất ~30 s đã thử lại */
 var toastTimer = null;
 var lastStatsDay = '';
 
@@ -3651,17 +3651,29 @@ function apiFetch(url, opts){
   o.cache = 'no-store';
   var ac = new AbortController();
   o.signal = ac.signal;
+  var ent = { ac: ac, t: Date.now(), u: String(url) };
+  inflightReq.push(ent);
   var tm = setTimeout(function(){ ac.abort(); }, 15000);
+  var relInfl = function(){ var i = inflightReq.indexOf(ent); if (i >= 0) inflightReq.splice(i, 1); };
+  var rel = function(){ clearTimeout(tm); relInfl(); };
   /* Timer chạy tới khi đọc xong thân: json()/text() treo cũng bị ngắt sau 15 giây. */
   return fetch(url, o).then(function(r){
+    relInfl(); /* đã có phản hồi: không còn là kết nối chết; thân vẫn bị timer 15 s canh */
     var j = r && r.json, t = r && r.text;
-    if (typeof j !== 'function' && typeof t !== 'function') { clearTimeout(tm); return r; }
-    var done = function(v){ clearTimeout(tm); return v; };
-    var fail = function(e){ clearTimeout(tm); throw e; };
+    if (typeof j !== 'function' && typeof t !== 'function') { rel(); return r; }
+    var done = function(v){ rel(); return v; };
+    var fail = function(e){ rel(); throw e; };
     if (typeof j === 'function') r.json = function(){ return j.call(r).then(done, fail); };
     if (typeof t === 'function') r.text = function(){ return t.call(r).then(done, fail); };
     return r;
-  }, function(e){ clearTimeout(tm); throw e; });
+  }, function(e){ rel(); throw e; });
+}
+/* 2.41.22: yêu cầu đang bay. Sau khi máy ngủ/đổi mạng, kết nối cũ chết nhưng yêu cầu treo tới 15 s; syncKick ngắt sớm những cái đã treo lâu rồi thử lại. */
+var inflightReq = [];
+function abortStale(minAge){
+  var now = Date.now(), n = 0;
+  inflightReq.slice().forEach(function(e){ if (now - e.t >= minAge && /\/api\/(state|unread)/.test(e.u)) { /* chỉ yêu cầu đồng bộ/chưa đọc; không ngắt chốt sổ */ n++; try { e.ac.abort(); } catch (x) {} } });
+  return n;
 }
 /* ================= ĐỒNG BỘ ================= */
 /* ================= GỘP KHI 409 THẬT (2.40.7, docs/gop-xung-dot.md) =================
@@ -4213,19 +4225,34 @@ function freshThen(fn){
 /* 2.40.6: quay lại app (iPhone mở từ nền) mà còn thay đổi chưa gửi (PUT trước bị cắt khi khóa máy): gửi NGAY thay vì chờ hẹn lùi,
    để hub nhận/khớp trước khi người dùng lưu đơn mới (freshThen bỏ qua tải khi dirty). */
 function pushPendingNow(){
-  if (!dirty || pushing || conflictOpen || syncRejected || authLost || serverRejected || busyEditing()) return;
+  if ((!dirty && !syncErrorShown) || pushing || conflictOpen || syncRejected || authLost || serverRejected || fixPending || busyEditing()) return; /* 2.41.22: cả khi chỉ còn lỗi đang hiện (dirty đã tắt) */
   if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
   pushState(false);
 }
+/* 2.41.22: máy vừa tỉnh / mạng có lại / quay lại app / cửa sổ được focus / khoảng trống thời gian lớn: không chờ hẹn lùi.
+   Đặt lại hẹn lùi về 4 s, ngắt yêu cầu đã treo >= KICK_STALE_MS (kết nối chết), rồi gửi phần chưa gửi (hoặc xóa lỗi đang hiện) và tải bản mới ngay. */
+var KICK_STALE_MS = 5000, GAP_MS = 20000, lastBeat = Date.now();
+function kickAll(){ refreshAutoDates(); pushPendingNow(); autoRefresh(); refreshUnread(); }
+function syncKick(){
+  syncRetryDelay = DIRTY_BADGE_MS;
+  if (abortStale(KICK_STALE_MS)) setTimeout(kickAll, 50); /* chờ nhánh lỗi của yêu cầu bị ngắt chạy xong (pushing = false) */
+  else kickAll();
+}
+function beatCheck(){
+  var n = Date.now(), gap = n - lastBeat;
+  lastBeat = n;
+  if (gap > GAP_MS && !doc.hidden) syncKick();
+}
 function startAutoRefresh(){
   setInterval(autoRefresh, 15000);                      // định kỳ 15s
+  setInterval(beatCheck, 5000);                         // 2.41.22: nhịp 5s: lệch > 20 s = máy vừa tỉnh dậy
   setInterval(refreshUnread, 15000);                    // chưa đọc của Lịch sử, nhịp riêng (không chung snapshot)
   setInterval(refreshAutoDates, 60000);                 // làm mới ngày qua nửa đêm
   doc.addEventListener('visibilitychange', function(){  // quay lại tab
-    if (!doc.hidden) { refreshAutoDates(); pushPendingNow(); autoRefresh(); refreshUnread(); }
+    if (!doc.hidden) syncKick();
   });
-  window.addEventListener('focus', function(){ refreshAutoDates(); pushPendingNow(); autoRefresh(); refreshUnread(); }); // cửa sổ được focus
-  window.addEventListener('online', function(){ pushPendingNow(); autoRefresh(); refreshUnread(); }); // 2.39.10: mạng có lại
+  window.addEventListener('focus', function(){ syncKick(); }); // cửa sổ được focus
+  window.addEventListener('online', function(){ syncKick(); }); // 2.39.10: mạng có lại
 }
 
 /* ================= SAO LƯU / KHÔI PHỤC ================= */

@@ -5,9 +5,17 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.22] — 2026-12-03
+### Sửa
+- Client không tự đồng bộ lại sau khi mạng/hub có lại (chấm đỏ "Mất kết nối", banner "Máy chủ không phản hồi sau 15 giây"). Nguyên nhân: hẹn lùi tới 60 s; PC có dây không phát sự kiện `online` khi Wi-Fi rớt; yêu cầu treo trên kết nối chết chặn lần gửi kế; không đặt lại hẹn lùi khi máy tỉnh dậy; chỉ còn lỗi hiển thị (dirty đã tắt) thì không ai thử lại.
+- `syncKick` (khi `online`, `visibilitychange`, `focus`, hoặc nhịp 5 s thấy lệch giờ > 20 s): đặt lại hẹn lùi 4 s, ngắt yêu cầu `/api/state`/`/api/unread` đã treo ≥ 5 s, rồi gửi phần chưa gửi và tải bản mới ngay. Hẹn lùi trần 30 s (trước 60 s). Đơn chờ gửi giữ nguyên op id, không mất/trùng.
+- `apiFetch` theo dõi yêu cầu đang bay (`inflightReq`), giải phóng ngay khi có phản hồi.
+- Test B1–B9 (tests/client.test.mjs), phá thử 8 biến thể đều bị bắt.
+
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.22 | 2026-12-03 | Sửa: app tự đồng bộ lại ngay khi mạng/hub có lại (online, quay lại app, focus, máy vừa tỉnh dậy); hẹn lùi tối đa 30 s; ngắt yêu cầu đồng bộ treo do kết nối chết |
 | 2.41.21 | 2026-12-02 | Sửa: mã mời của thiết bị đã thu hồi hết hiệu lực (R5); bổ sung test R2, R6-R10, R12; sim chờ hub thoát rồi mới xóa thư mục tạm (R3) |
 | 2.41.20 | 2026-12-02 | Dọn thừa (BZ6/BZ7): bỏ GET /robots.txt, Caddyfile + docker-compose.yml (bản Docker cũ); 2 test báo lỗi có assert thật |
 | 2.41.19 | 2026-12-01 | /auth/devices: ô chọn vai trò dạng viên trên WebKit, mã /auth/join đủ tương phản |

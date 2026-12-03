@@ -91,6 +91,9 @@ globalThis.__test = {
   getSyncDetail: function(){ return syncDetail; },
   getQuotaNote: function(){ return quotaNote; },
   hasSyncRetry: function(){ return !!syncRetryTimer; },
+  syncKick: (typeof syncKick === 'function' ? syncKick : null), beatCheck: (typeof beatCheck === 'function' ? beatCheck : null), abortStale: (typeof abortStale === 'function' ? abortStale : null),
+  inflightCount: function(){ return typeof inflightReq !== 'undefined' ? inflightReq.length : -1; }, isPushing: function(){ return pushing; }, getSyncErrorShown: function(){ return syncErrorShown; },
+  getSyncRetryMax: function(){ return SYNC_RETRY_MAX; }, setLastBeat: function(v){ lastBeat = v; },
   getSyncRetryDelay: function(){ return syncRetryDelay; },
   isSyncRejected: function(){ return syncRejected; },
   setSyncRejected: function(v){ syncRejected = !!v; },
@@ -954,7 +957,8 @@ test('2.40.6 AU H3: quay lại app (visible/focus/online) còn thay đổi chưa
   ip.c.pushPendingNow();
   await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
   assert.equal(hub.puts.length, 1);
-  assert.ok(/visibilitychange[\s\S]{0,160}pushPendingNow\(\)/.test(PAGE) && /addEventListener\('focus', function\(\)\{[^}]*pushPendingNow\(\)/.test(PAGE));
+  assert.ok(/visibilitychange[\s\S]{0,160}syncKick\(\)/.test(PAGE) && PAGE.includes("window.addEventListener('focus', function(){ syncKick(); });"));
+  assert.ok(PAGE.includes('function kickAll(){ refreshAutoDates(); pushPendingNow(); autoRefresh();'));
 });
 
 test('2.40.6 AU H1 (sai): lưu 2 đơn liên tiếp khi PUT đầu còn treo → PUT thứ hai chờ, gửi sau với base = updatedAt hub trả về (không tự tính)', async () => {
@@ -1524,8 +1528,8 @@ test('2.39.10 nút lưu Bán lẻ/Thuốc chén/Nhập hàng đi qua freshThen; 
   assert.ok(PAGE.includes("case 'save-retail': freshThen(saveRetail); break;") && PAGE.includes("case 'save-remedy': freshThen(saveRemedy); break;"));
   assert.ok(PAGE.includes("nf.addEventListener('submit', function(e){ e.preventDefault(); freshThen(saveNhap); });"));
   assert.ok(!/addEventListener\('submit', saveNhap\)/.test(PAGE));
-  assert.ok(PAGE.includes("window.addEventListener('online', function(){ pushPendingNow(); autoRefresh();"));
-  assert.ok(/visibilitychange[\s\S]{0,120}autoRefresh\(\)/.test(PAGE) && /addEventListener\('focus', function\(\)\{[^}]*autoRefresh\(\)/.test(PAGE));
+  assert.ok(PAGE.includes("window.addEventListener('online', function(){ syncKick(); });"));
+  assert.ok(/visibilitychange[\s\S]{0,120}syncKick\(\)/.test(PAGE) && PAGE.includes('function kickAll(){ refreshAutoDates(); pushPendingNow(); autoRefresh();'));
   assert.ok(/function autoRefresh\(\)\{\n  renderSyncLine\(\);[^\n]*\n  if \(refreshing \|\| authLost \|\| dirty \|\| conflictOpen \|\| doc\.hidden\) return/.test(PAGE), 'autoRefresh không còn bị busyEditing chặn');
   assert.ok(/\.syncm\[data-st=warn\] \.syncm__d\{background:#FEBC2E\}/.test(PAGE) && /\.sbs\[data-st=warn\]::before\{background:#FEBC2E\}/.test(PAGE));
 });
@@ -9497,4 +9501,140 @@ test('2.41.9 chuyển tab 20 vòng × 7 tab: nút DOM, listener, heap không ph�
     await within(exited, 10000, 'Edge thoát').catch(() => { try { edge.kill('SIGKILL'); } catch { /* đã thoát */ } });
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   }
+});
+
+/* ============================ 2.41.22 (BZ11): tự đồng bộ lại khi mạng/hub có lại ============================ */
+function syncEnv(opts = {}) {
+  const timers = []; let mode = opts.mode || 'err'; const puts = []; const aborts = []; let gets = 0;
+  const fetchStub = (url, o) => {
+    const isPut = o && o.method === 'PUT';
+    if (isPut) puts.push(mode);
+    else gets++;
+    if (mode === 'hang') return new Promise((res, rej) => { if (o && o.signal) o.signal.addEventListener('abort', () => { aborts.push(1); const e = new Error('abort'); e.name = 'AbortError'; rej(e); }); });
+    if (mode === 'err') return Promise.reject(new TypeError('Failed to fetch'));
+    return Promise.resolve({ status: 200, json: async () => isPut ? { success: true, updatedAt: 100 + puts.length } : { success: true, data: { moneyUnit: 'dong', products: [], transactions: [], prescriptions: [], updatedAt: 100 + puts.length } } });
+  };
+  const c = loadClient({ fetch: fetchStub, setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {} });
+  c.setDb({ products: [], transactions: [], prescriptions: [], updatedAt: 1 });
+  c.setBase(1);
+  return { c, timers, puts, aborts, setMode(m) { mode = m; }, gets: () => gets };
+}
+const tickN = async (n = 10) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };
+
+test('2.41.22 B1: hẹn lùi có trần 30 s (không còn 60 s)', async () => {
+  const e = syncEnv();
+  assert.equal(e.c.getSyncRetryMax(), 30000);
+  await e.c.pushState(false, false);
+  for (let i = 0; i < 8; i++) { const t = e.timers.filter(x => x.ms >= 4000 && x.ms <= 30000).pop(); assert.ok(t); e.timers.length = 0; t.fn(); await tickN(); }
+  assert.equal(e.c.getSyncRetryDelay(), 30000, 'sau nhiều lần lỗi, hẹn lùi dừng ở 30 s');
+  assert.ok(e.timers.every(x => x.ms <= 30000 || x.ms === 15000), 'không có hẹn nào > 30 s: ' + e.timers.map(x => x.ms));
+});
+
+test('2.41.22 B2: online/visible/focus/khoảng trống: syncKick đặt lại hẹn lùi và gửi NGAY phần chưa gửi (không chờ hẹn)', async () => {
+  const e = syncEnv();
+  e.c.setDirty(true);
+  await e.c.pushState(false, false);
+  for (let i = 0; i < 4; i++) { const t = e.timers.filter(x => x.ms >= 4000).pop(); e.timers.length = 0; t.fn(); await tickN(); }
+  assert.ok(e.c.getSyncRetryDelay() >= 16000);
+  e.setMode('ok');
+  const before = e.puts.length;
+  e.c.syncKick(); await tickN();
+  assert.equal(e.puts.length, before + 1, 'gửi ngay khi có sự kiện');
+  assert.equal(e.c.isDirty(), false);
+  assert.equal(e.c.getSyncRetryDelay(), 4000);
+  assert.equal(e.c.getSyncErrorShown(), false);
+});
+
+test('2.41.22 B3: kết nối chết (yêu cầu treo): syncKick ngắt yêu cầu đã treo >= 5 s rồi gửi lại, không chờ 15 s', async () => {
+  const e = syncEnv({ mode: 'hang' });
+  e.c.setDirty(true);
+  const p = e.c.pushState(false, false);
+  await tickN();
+  assert.equal(e.c.isPushing(), true);
+  assert.equal(e.c.inflightCount(), 1);
+  const t0 = Date.now(); const realNow = Date.now;
+  Date.now = () => t0 + 6000; /* yêu cầu đã treo 6 s */
+  try {
+    e.setMode('ok');
+    e.c.syncKick();
+    assert.equal(e.aborts.length, 1, 'đã ngắt yêu cầu treo');
+    await p; await tickN();
+    const kick = e.timers.filter(x => x.ms === 50).pop();
+    assert.ok(kick, 'hẹn kickAll sau 50 ms');
+    kick.fn(); await tickN();
+  } finally { Date.now = realNow; }
+  assert.equal(e.puts.filter(m => m === 'ok').length, 1, 'gửi lại ngay sau khi ngắt');
+  assert.equal(e.c.isDirty(), false);
+  assert.equal(e.c.inflightCount(), 0, 'không rò yêu cầu đang bay');
+});
+
+test('2.41.22 B4: yêu cầu mới (< 5 s) không bị syncKick ngắt', async () => {
+  const e = syncEnv({ mode: 'hang' });
+  e.c.setDirty(true);
+  e.c.pushState(false, false);
+  await tickN();
+  e.c.syncKick();
+  assert.equal(e.aborts.length, 0);
+  assert.equal(e.c.inflightCount(), 1);
+});
+
+test('2.41.22 B5: nhịp 5 s phát hiện máy vừa tỉnh (lệch > 20 s) và đẩy ngay; lệch nhỏ thì không', async () => {
+  const e = syncEnv({ mode: 'ok' });
+  e.c.setDirty(true);
+  const realNow = Date.now; const t0 = realNow.call(Date);
+  try {
+    Date.now = () => t0; e.c.setLastBeat(t0);
+    Date.now = () => t0 + 5000; e.c.beatCheck(); await tickN();
+    assert.equal(e.puts.length, 0, 'nhịp bình thường: không đẩy');
+    Date.now = () => t0 + 5000 + 3 * 3600 * 1000; e.c.beatCheck(); await tickN(); /* ngủ 3 giờ */
+    assert.equal(e.puts.length, 1, 'tỉnh dậy: đẩy ngay');
+  } finally { Date.now = realNow; }
+});
+
+test('2.41.22 B6: đơn chờ gửi không mất: lỗi nhiều lần rồi có mạng thì vẫn gửi đủ', async () => {
+  const e = syncEnv();
+  e.c.setDb({ products: [{ id: 'A', name: 'A', stock: 5, costPrice: 1000 }], transactions: [{ id: 'tx1', date: '2026-12-03', type: 'BAN', productId: 'A', qty: 1, price: 2000, total: 2000, cost: 1000 }], prescriptions: [], updatedAt: 1 });
+  e.c.setDirty(true);
+  for (let i = 0; i < 5; i++) { await e.c.pushState(false, false); }
+  assert.equal(e.c.isDirty(), true);
+  assert.equal(e.c.getDb().transactions.length, 1, 'đơn vẫn nằm trên máy');
+  e.setMode('ok');
+  e.c.syncKick(); await tickN();
+  assert.equal(e.c.isDirty(), false);
+  assert.equal(e.puts.filter(m => m === 'ok').length, 1);
+  assert.equal(e.c.getDb().transactions.length, 1);
+});
+
+test('2.41.22 B7: chỉ còn lỗi đang hiện (dirty đã tắt): sự kiện mạng vẫn thử lại và xóa chấm đỏ', async () => {
+  const e = syncEnv();
+  await e.c.pushState(false, false);
+  e.c.setDirty(false);
+  assert.equal(e.c.getSyncErrorShown(), true);
+  e.setMode('ok');
+  e.c.syncKick(); await tickN();
+  assert.equal(e.c.getSyncErrorShown(), false);
+});
+
+test('2.41.22 B8: syncKick đặt lại hẹn lùi về 4 s: kick lúc hub vẫn chết thì lần hẹn kế tiếp chỉ ~4 s, không phải 30 s', async () => {
+  const e = syncEnv();
+  e.c.setDirty(true);
+  await e.c.pushState(false, false);
+  for (let i = 0; i < 6; i++) { const t = e.timers.filter(x => x.ms >= 4000).pop(); e.timers.length = 0; t.fn(); await tickN(); }
+  assert.equal(e.c.getSyncRetryDelay(), 30000);
+  e.timers.length = 0;
+  e.c.syncKick(); await tickN();
+  const next = e.timers.filter(x => x.ms >= 4000 && x.ms <= 30000).pop();
+  assert.ok(next && next.ms <= 8000, 'hẹn sau kick: ' + (next && next.ms));
+});
+
+test('2.41.22 B9: phản hồi không đọc thân (304) không làm rò inflightReq; syncKick không ngắt yêu cầu ngoài /api/state|unread', async () => {
+  const e = syncEnv({ mode: 'ok' });
+  const c2 = loadClient({ fetch: (u) => String(u).includes('close-year') ? new Promise(() => {}) : Promise.resolve({ status: 304, json: async () => ({}) }), setTimeout() { return 1; }, clearTimeout() {} });
+  c2.setDb({ products: [], transactions: [], prescriptions: [], updatedAt: 1 });
+  c2.apiFetch('/api/state'); await tickN();
+  assert.equal(c2.inflightCount(), 0, '304 không để lại mục');
+  c2.apiFetch('/api/close-year', { method: 'POST' }); await tickN();
+  assert.equal(c2.inflightCount(), 1);
+  const realNow = Date.now; Date.now = () => realNow() + 9000;
+  try { assert.equal(c2.abortStale(5000), 0, 'không ngắt chốt sổ'); } finally { Date.now = realNow; }
 });
