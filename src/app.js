@@ -2078,7 +2078,7 @@ function renderInventory(){
   [['low', 'Low', 'Gần hết'], ['out', 'Out', 'Hết hàng']].forEach(function(f){
     var b = $('#inv' + f[1] + 'Btn'), n = $('#inv' + f[1] + 'N');
     if (n) n.textContent = nk[f[0]];
-    if (b) { b.classList.toggle('on', invFilter === f[0]); b.setAttribute('aria-pressed', invFilter === f[0] ? 'true' : 'false'); b.setAttribute('aria-label', f[2] + ': ' + nk[f[0]] + ' vị thuốc'); }
+    if (b) { b.classList.toggle('on', invFilter === f[0]); b.setAttribute('aria-pressed', invFilter === f[0] ? 'true' : 'false'); b.setAttribute('aria-label', f[2] + ': ' + nk[f[0]] + ' vị thuốc'); b.setAttribute('data-n', nk[f[0]]); }
   });
   var nr = reconcileList().length, rb = $('#invRecBtn'), rd = $('#invRecN');
   if (rd) { rd.textContent = nr; rd.hidden = !nr; }

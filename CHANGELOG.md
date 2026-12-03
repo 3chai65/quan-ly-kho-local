@@ -5,6 +5,10 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.25] — 2026-12-03
+### Giao diện
+- Chip lọc Kho tồn dùng class chung `.st-chip` (`data-st=low|out`): viền + chữ + số cùng màu, nền trong; đang chọn tô nhạt; số 0 mờ trung tính. Màu theo từng nền ở cuối `src/style.css`, chữ/nền ≥ 4,5. Kích thước, vị trí, hành vi lọc giữ nguyên.
+
 ## [2.41.24] — 2026-12-03
 ### Giao diện
 - `--act-b` (Lưu đơn/Sửa đơn/Lưu nhập): navy, rose, graphite `#7AA7FF`; prism `#95B9FF`; cyan `#C2D7FF`; emerald `#A7C5FF`; gold `#9BBDFF`; sáng `#1E40AF` (thay `#1D4ED8`, chỉ đạt 3,76 ở chỗ nền ửng hồng). Test tính tương phản mọi nền.
@@ -27,6 +31,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.25 | 2026-12-03 | Giao diện: chip Kho tồn "Gần hết" vàng hổ phách, "Hết hàng" đỏ, theo từng nền; số 0 mờ |
 | 2.41.24 | 2026-12-03 | Giao diện: xanh Lưu/Sửa đơn riêng theo nền, chữ/nền >= 4,5 trên mọi nền |
 | 2.41.23 | 2026-12-03 | Giao diện: màu nút hành động: Bán đơn xanh lá đặc, Lưu/Sửa đơn viền + chữ xanh dương, mọi nút xóa viền + chữ đỏ (một class `btn--danger`) |
 | 2.41.22 | 2026-12-03 | Sửa: app tự đồng bộ lại ngay khi mạng/hub có lại (online, quay lại app, focus, máy vừa tỉnh dậy); hẹn lùi tối đa 30 s; ngắt yêu cầu đồng bộ treo do kết nối chết |

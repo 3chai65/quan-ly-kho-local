@@ -9685,3 +9685,26 @@ test('2.41.24: xanh Lưu/Sửa đơn đạt tương phản >= 4,5 trên MỌI n�
   assert.ok(cr(lr, '#DBBABF') >= 4.5, 'sáng đỏ ' + cr(lr, '#DBBABF').toFixed(2));
   assert.ok(PAGE.includes(':root:root :is(.btn.btn--blue,.btn.btn--danger):hover:not(:disabled){background:var(--act-hv)}'), 'hover tối đi (nền tối) / sáng lên (nền sáng): không giảm tương phản');
 });
+
+test('2.41.25 chip trạng thái Kho tồn: .st-chip dùng chung, 7 nền + sáng đủ màu, chữ/nền >= 4,5 cả khi chọn; số 0 trung tính; không dùng btn--danger', () => {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = c => { const v = c.map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const cr = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+  /* color-mix(fg 16%, base) rồi đè lên nền: nền tối base đen .35, nền sáng base trắng .6 */
+  const sel = (f, bg, light) => f.map((v, i) => v * .16 + (light ? 255 * .504 + bg[i] * .336 : bg[i] * .546));
+  const bgs = [...PAGE.matchAll(/\.bgd\[data-bg=(\w+)\]\{--bt:linear-gradient\(135deg,(#[0-9A-F]{6}),(#[0-9A-F]{6})\);--muted:[^;]*;--red-text:(#[0-9A-F]{6})\}/g)];
+  const own = [...PAGE.matchAll(/\[data-bg=(\w+)\]\{--st-low:(#[0-9A-F]{6});--st-out:(#[0-9A-F]{6})\}/g)];
+  assert.equal(bgs.length, 7); assert.equal(own.length, 7);
+  const check = (name, fg, list, light) => { for (const bg of list) for (const c of [rgb(bg), sel(rgb(fg), rgb(bg), light)]) assert.ok(cr(rgb(fg), c) >= 4.5, name + ' ' + fg + ' trên ' + bg + ' = ' + cr(rgb(fg), c).toFixed(2)); };
+  for (const [, k, low, out] of own) {
+    const [, , a, b, del] = bgs.find(x => x[1] === k);
+    check(k + ' vàng', low, [a, b]); check(k + ' đỏ', out, [a, b]);
+    assert.notEqual(out, del, k + ': đỏ hết hàng khác đỏ xóa'); assert.notEqual(low.toUpperCase(), b);
+  }
+  const m = PAGE.match(/html\{--st-low:(#[0-9A-F]{6});--st-out:(#[0-9A-F]{6});/);
+  check('sáng vàng', m[1], ['#DBBABF', '#B4C8B4'], true); check('sáng đỏ', m[2], ['#DBBABF', '#B4C8B4'], true);
+  assert.ok(/inv-chip st-chip" data-st="low" data-n="0"/.test(PAGE) && /inv-chip st-chip" data-st="out" data-n="0"/.test(PAGE));
+  assert.ok(PAGE.includes("b.setAttribute('data-n', nk[f[0]]); }"));
+  assert.ok(PAGE.includes(':root:root #invBox .btn.st-chip[data-n="0"]{color:var(--muted)}'));
+  for (const m of PAGE.matchAll(/class="([^"]*)"/g)) assert.ok(!(m[1].includes('st-chip') && m[1].includes('btn--danger')), m[1]);
+});

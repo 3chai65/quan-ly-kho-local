@@ -885,3 +885,19 @@ html:is(.desktop,.pt)[data-bg=gold]{--act-b:#9BBDFF}
 :root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}
 :root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}
 :root:root :is(.btn.btn--blue,.btn.btn--danger):hover:not(:disabled){background:var(--act-hv)}
+/* 2.41.25 chip trạng thái (.st-chip, data-st=low|out): viền + chữ + số cùng màu, nền trong; đang chọn tô nhạt cùng màu; số 0 mờ trung tính. Bảng màu một chỗ; đỏ "hết hàng" khác đỏ nút xóa. */
+html{--st-low:#5C3D00;--st-out:#A10000;--st-base:rgba(255,255,255,.6)}
+html:is(.desktop,.pt)[data-bg]{--st-base:rgba(0,0,0,.35)}
+html:is(.desktop,.pt)[data-bg=navy]{--st-low:#E6AC00;--st-out:#FF6536}
+html:is(.desktop,.pt)[data-bg=prism]{--st-low:#F5B800;--st-out:#FFAB92}
+html:is(.desktop,.pt)[data-bg=cyan]{--st-low:#FFDB6D;--st-out:#FFD2E0}
+html:is(.desktop,.pt)[data-bg=emerald]{--st-low:#FFC105;--st-out:#FFBCA7}
+html:is(.desktop,.pt)[data-bg=gold]{--st-low:#F8BA00;--st-out:#FFB098}
+html:is(.desktop,.pt)[data-bg=rose]{--st-low:#E6AC00;--st-out:#FF8F6D}
+html:is(.desktop,.pt)[data-bg=graphite]{--st-low:#E6AC00;--st-out:#FF7348}
+.st-chip[data-st=low]{--st:var(--st-low)}.st-chip[data-st=out]{--st:var(--st-out)}
+:root:root #invBox .btn.st-chip:not([data-n="0"]){color:var(--st);border-color:var(--st);background:transparent}
+:root:root #invBox .btn.st-chip:not([data-n="0"]):hover{background:var(--act-hv)}
+:root:root #invBox .btn.st-chip.on:not([data-n="0"]){background:color-mix(in srgb,var(--st) 16%,var(--st-base))}
+:root:root #invBox .st-chip:not([data-n="0"]) .inv-chip__n{color:inherit}
+:root:root #invBox .btn.st-chip[data-n="0"]{color:var(--muted)}
