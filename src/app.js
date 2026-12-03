@@ -4244,8 +4244,7 @@ function beatCheck(){
   if (gap > GAP_MS && !doc.hidden) syncKick();
 }
 function startAutoRefresh(){
-  setInterval(autoRefresh, 15000);                      // định kỳ 15s
-  setInterval(beatCheck, 5000);                         // 2.41.22: nhịp 5s: lệch > 20 s = máy vừa tỉnh dậy
+  setInterval(function(){ beatCheck(); autoRefresh(); }, 15000); // định kỳ 15s; beatCheck: lệch > 20 s so với nhịp trước = máy vừa tỉnh dậy (2.41.23: gộp vào nhịp 15 s, không thêm timer)
   setInterval(refreshUnread, 15000);                    // chưa đọc của Lịch sử, nhịp riêng (không chung snapshot)
   setInterval(refreshAutoDates, 60000);                 // làm mới ngày qua nửa đêm
   doc.addEventListener('visibilitychange', function(){  // quay lại tab

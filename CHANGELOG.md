@@ -8,12 +8,13 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## [2.41.23] — 2026-12-03
 ### Giao diện
 - Màu nút hành động, một nguồn ở cuối `src/style.css` (`:root:root .btn.btn--…`): `btn--green` = Bán đơn (Bán lẻ, Thuốc chén): nền #047857, chữ #fff đậm, hover #065f46; `btn--blue` = Lưu đơn/Sửa đơn (Thuốc chén), Lưu nhập hàng/Lưu đơn (Nhập): nền trong, viền + chữ `--act-b` (sáng #1d4ed8, nền tối #7AA7FF); `btn--danger` = Xóa đơn, Xóa hết (Bán lẻ, Nhập), nút xóa dòng: nền trong, viền + chữ `--red-text` (sáng #be123c; nền tối #FF7373, tùy chủ đề nền). Hover = màu chữ 16% trên nền trong. Không đổi kích thước/hành vi; disabled vẫn mờ.
+- Sửa 2.41.22: kiểm tra "máy vừa tỉnh" (lệch > 20 s) gộp vào nhịp 15 s sẵn có, bỏ `setInterval` 5 s riêng: nhịp 5 s làm `test:sim` chậm 67 s → 115 s (sát trần 120 s, CI rớt); nay 64 s.
 - Bỏ luật `--ctl-c` đỏ lặp của điện thoại; hai luật nền `.btn--danger` cũ GIỮ lại vì `auth.js` (AUTH_APP_RULES) chép chúng cho trang /auth/*, khối `:root:root` đè lên trong app. Test cập nhật + test mới, phá thử 2 biến thể bị bắt.
 
 ## [2.41.22] — 2026-12-03
 ### Sửa
 - Client không tự đồng bộ lại sau khi mạng/hub có lại (chấm đỏ "Mất kết nối", banner "Máy chủ không phản hồi sau 15 giây"). Nguyên nhân: hẹn lùi tới 60 s; PC có dây không phát sự kiện `online` khi Wi-Fi rớt; yêu cầu treo trên kết nối chết chặn lần gửi kế; không đặt lại hẹn lùi khi máy tỉnh dậy; chỉ còn lỗi hiển thị (dirty đã tắt) thì không ai thử lại.
-- `syncKick` (khi `online`, `visibilitychange`, `focus`, hoặc nhịp 5 s thấy lệch giờ > 20 s): đặt lại hẹn lùi 4 s, ngắt yêu cầu `/api/state`/`/api/unread` đã treo ≥ 5 s, rồi gửi phần chưa gửi và tải bản mới ngay. Hẹn lùi trần 30 s (trước 60 s). Đơn chờ gửi giữ nguyên op id, không mất/trùng.
+- `syncKick` (khi `online`, `visibilitychange`, `focus`, hoặc nhịp 15 s thấy lệch giờ > 20 s): đặt lại hẹn lùi 4 s, ngắt yêu cầu `/api/state`/`/api/unread` đã treo ≥ 5 s, rồi gửi phần chưa gửi và tải bản mới ngay. Hẹn lùi trần 30 s (trước 60 s). Đơn chờ gửi giữ nguyên op id, không mất/trùng.
 - `apiFetch` theo dõi yêu cầu đang bay (`inflightReq`), giải phóng ngay khi có phản hồi.
 - Test B1–B9 (tests/client.test.mjs), phá thử 8 biến thể đều bị bắt.
 

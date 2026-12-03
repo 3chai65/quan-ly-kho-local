@@ -9655,3 +9655,8 @@ test('2.41.23 màu nút: Bán đơn xanh lá đặc (btn--green) ở Bán lẻ +
   ]) assert.ok(PAGE.includes(r), r);
   assert.ok(!/\.btn\.btn--(green|blue|danger)[^{]*\{[^}]*opacity/.test(PAGE), 'disabled vẫn do .btn[disabled] làm mờ');
 });
+
+test('2.41.23: beatCheck nằm trong nhịp 15 s sẵn có (không thêm setInterval 5 s làm chậm sim: 115 s → 64 s)', () => {
+  assert.ok(PAGE.includes('setInterval(function(){ beatCheck(); autoRefresh(); }, 15000);'));
+  assert.ok(!PAGE.includes('setInterval(beatCheck'));
+});
