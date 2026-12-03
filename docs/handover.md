@@ -1,9 +1,11 @@
 # Ghi chú bàn giao (cập nhật mỗi lần triển khai; xóa dòng đã hết đúng)
 
 ## Hiện tại
-- Hub: bản đang chạy xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md` (không ghi số cố định ở đây). Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
+- Hub: v2.41.25 (`24832cd`), đường lui `e171c1e` (03/12/2026); mới hơn thì theo dòng "Triển khai"/dòng Mac trong `kho-kenh/kenh.md`. Chi tiết: `CHANGELOG.md`. Trước khi triển khai, kiểm hash đường lui trong `~/kho/truoc-khi-bat.txt`.
 - 2.38.2–2.38.25: điện thoại (bàn phím iOS/`--vv-top`, ô tên vào dòng nhập, viền mỏng) và desktop/Tauri tối giản (nền trong suốt, chỉ viền `--border`); bỏ kính; bảng Kho tồn/Lịch sử dòng cố định 50px.
 - App Swift (repo 3chai65/quan-ly-kho-mac) là app chính trên Mac, PWA Safari (Kho.app) là phụ, Tauri là bản Windows. Swift và Tauri phải khớp web (chuẩn `html.desktop`); mọi đổi giao diện làm trên web trước.
+- App Swift đang chạy `34aff75`, bản lùi `4199782` (repo quan-ly-kho-mac).
+- Màu nút hành động (v2.41.23–24) và chip Kho tồn (v2.41.25): bảng mã theo từng nền nằm ở cuối `src/style.css` (`--act-b`, `--red-text`, `--st-*`, `--dot-*`), không chép ở đây; số đo trong báo cáo v2.41.23–25.
 - Test (2.41.13): số ca ghi ở `docs/kiem-thu.md` §4. Giả lập đồng bộ: `docs/kiem-thu.md` §1.
 - 2.39.3: đã bỏ `migrateMoneyToDong` và đọc `truoc-lam-tron-*.json`. Dữ liệu kiểu cũ (tiền theo nghìn, không có `moneyUnit: "dong"`) bị TỪ CHỐI: server không khởi động khi DB có dữ liệu mà `app_meta.money_unit` khác `dong`; client không áp bản máy chủ/localStorage/file khôi phục kiểu cũ (không PUT).
 - **XÓA SAU 31/12/2026:** nhánh migration `kho_fix_upd_2408` (2.40.8, `src/app.js`: `FIX_UPD_KEY`, `rescueStuck`, `fixPending`/`resolveStuckFix`, biến `fixDone/stuck/fixWait` trong `init`, chặn `fixPending` trong `pushState`) cùng test "2.40.8 AV: lần mở đầu…" và khóa IDB `unsent2408`. Chỉ phục vụ máy kẹt do `dec()` làm tròn `updatedAt`; sau mốc này mọi máy đã mở bản ≥ 2.40.8. Giữ nguyên `num()` cho `updatedAt` và test sanitize/server. Biết trước (Auditor vòng 2, chưa sửa): hub lớn + GET khởi động lỗi + người dùng lưu đơn mới trong lúc chờ thì đơn mới cũng bị gỡ khỏi db cùng bản kẹt (chỉ còn file nháp/IDB, chưa có màn hình đọc lại `unsent2408`).
