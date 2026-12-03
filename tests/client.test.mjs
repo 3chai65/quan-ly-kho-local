@@ -4218,7 +4218,7 @@ test('2.14.0 Nhập hàng: dòng đang nhập (nhapQty, nhapPrice, nhap-add) n�
   assert.match(note, /<tfoot id="nhapListFoot" hidden>[\s\S]*?id="nhapListTotal"/, '2.17.3: Tổng là hàng cuối bảng');
   assert.doesNotMatch(foot.replace(/<span class="nhap-foot__tot">[\s\S]*?<\/span>/, ''), /Tổng/, '2.17.3: chân Nhập hàng chỉ còn nút (2.30.3: thêm dòng tổng riêng cho desktop)');
   assert.doesNotMatch(PAGE, /nhap-pend__tot">Thành tiền/);
-  assert.match(foot, /<button class="btn btn--dark" type="submit"[^>]*>[\s\S]*?id="nhapSaveLabel"/);
+  assert.match(foot, /<button class="btn btn--blue" type="submit"[^>]*>[\s\S]*?id="nhapSaveLabel"/);
   assert.equal((PAGE.match(/id="nhapTotal"/g) || []).length, 1);
   assert.match(PAGE, /renumber\(pendTb, nhapList\.length\);/);
 });
@@ -4452,7 +4452,7 @@ test('2.13.0 N1 nút + / Lưu nhập / Lưu bán lẻ / Lưu thuốc chén có d
     const tag = PAGE.match(new RegExp('<button[^>]*' + sel + '[^>]*>'))[0];
     assert.match(tag, /data-keep-focus/, sel + ' thiếu data-keep-focus');
   }
-  const submit = PAGE.match(/<button class="btn btn--dark" type="submit"[^>]*>/)[0];
+  const submit = PAGE.match(/<button class="btn btn--blue" type="submit"[^>]*>/)[0];
   assert.match(submit, /data-keep-focus/, 'nút Lưu nhập hàng thiếu data-keep-focus');
   assert.match(PAGE, /doc\.addEventListener\('pointerdown', keepFocusDown, true\);/);
   assert.match(PAGE, /doc\.addEventListener\('mousedown', keepFocusDown, true\);/);
@@ -8285,7 +8285,7 @@ test('2.38.12 điện thoại: một bộ biến --ctl-* theo ô "Đơn mới" (
   assert.ok(parseInt(blk.match(/--ctl-fs:(\d+)px/)[1], 10) >= 16, 'ô nhập iOS >= 16px');
   assert.ok(parseInt(blk.match(/--ctl-h:(\d+)px/)[1], 10) === 40, 'cao đúng 40 (người dùng chấp nhận <44)');
   assert.match(blk, /\.btn:not\(\.pager__num\)\{height:var\(--ctl-h\);min-height:var\(--ctl-h\);border-radius:var\(--ctl-r\);font-size:var\(--ctl-tx\)\}/);
-  assert.ok(PAGE.includes('html:not(.desktop) .btn--danger{--ctl-c:var(--red-text)}'), 'Xóa đơn chữ đỏ');
+  assert.ok(PAGE.includes(':root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}'), 'Xóa đơn viền + chữ đỏ (2.41.23, một nguồn)');
   assert.match(blk, /:is\(input,select\)\.inp\{height:var\(--ctl-h\);padding-top:var\(--ctl-py\);padding-bottom:var\(--ctl-py\);border-radius:var\(--ctl-r\)\}/);
   assert.ok(!/#[0-9a-f]{3,6}|rgba?\(/i.test(blk.replace(/^\/\*[\s\S]*?\*\/\n/, '')), 'không màu mới');
   assert.ok(!deskBlock().includes('--ctl-') && !/html\.desktop[^{]*--ctl-/.test(PAGE), 'khối desktop không dùng --ctl-');
@@ -9637,4 +9637,21 @@ test('2.41.22 B9: phản hồi không đọc thân (304) không làm rò infligh
   assert.equal(c2.inflightCount(), 1);
   const realNow = Date.now; Date.now = () => realNow() + 9000;
   try { assert.equal(c2.abortStale(5000), 0, 'không ngắt chốt sổ'); } finally { Date.now = realNow; }
+});
+
+test('2.41.23 màu nút: Bán đơn xanh lá đặc (btn--green) ở Bán lẻ + Thuốc chén; Lưu/Sửa đơn viền xanh dương (btn--blue); mọi nút xóa dùng MỘT class btn--danger', () => {
+  assert.ok(/<button class="btn btn--green" type="button" data-action="save-retail"/.test(PAGE));
+  assert.ok(/<button class="btn btn--green" type="button" data-action="save-remedy"/.test(PAGE));
+  assert.ok(/<button class="btn btn--sm btn--blue" type="button" data-action="save-preset"/.test(PAGE));
+  assert.ok(/<button class="btn btn--blue" type="submit" data-keep-focus>/.test(PAGE), 'Lưu nhập hàng/Lưu đơn Nhập');
+  assert.ok(PAGE.includes("b.className = 'btn bx' + (ico === 'trash' ? ' btn--danger' : '');"), 'Xóa hết Bán lẻ/Nhập dùng btn--danger');
+  assert.ok(/del-preset" id="remedyDelPreset"/.test(PAGE) && /btn--sm btn--danger" type="button" data-action="del-preset"/.test(PAGE));
+  assert.ok(!PAGE.includes('html:not(.desktop) .btn--danger{--ctl-c'), 'bỏ luật --ctl-c đỏ lặp');
+  for (const r of [
+    ':root:root .btn.btn--green{background:#047857;border-color:#047857;color:#fff;font-weight:700;box-shadow:none}',
+    ':root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}',
+    ':root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}',
+    'html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}', 'html{--act-b:var(--blue-text)}'
+  ]) assert.ok(PAGE.includes(r), r);
+  assert.ok(!/\.btn\.btn--(green|blue|danger)[^{]*\{[^}]*opacity/.test(PAGE), 'disabled vẫn do .btn[disabled] làm mờ');
 });

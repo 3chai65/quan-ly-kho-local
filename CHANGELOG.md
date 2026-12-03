@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.23] — 2026-12-03
+### Giao diện
+- Màu nút hành động, một nguồn ở cuối `src/style.css` (`:root:root .btn.btn--…`): `btn--green` = Bán đơn (Bán lẻ, Thuốc chén): nền #047857, chữ #fff đậm, hover #065f46; `btn--blue` = Lưu đơn/Sửa đơn (Thuốc chén), Lưu nhập hàng/Lưu đơn (Nhập): nền trong, viền + chữ `--act-b` (sáng #1d4ed8, nền tối #7AA7FF); `btn--danger` = Xóa đơn, Xóa hết (Bán lẻ, Nhập), nút xóa dòng: nền trong, viền + chữ `--red-text` (sáng #be123c; nền tối #FF7373, tùy chủ đề nền). Hover = màu chữ 16% trên nền trong. Không đổi kích thước/hành vi; disabled vẫn mờ.
+- Bỏ luật `--ctl-c` đỏ lặp của điện thoại; hai luật nền `.btn--danger` cũ GIỮ lại vì `auth.js` (AUTH_APP_RULES) chép chúng cho trang /auth/*, khối `:root:root` đè lên trong app. Test cập nhật + test mới, phá thử 2 biến thể bị bắt.
+
 ## [2.41.22] — 2026-12-03
 ### Sửa
 - Client không tự đồng bộ lại sau khi mạng/hub có lại (chấm đỏ "Mất kết nối", banner "Máy chủ không phản hồi sau 15 giây"). Nguyên nhân: hẹn lùi tới 60 s; PC có dây không phát sự kiện `online` khi Wi-Fi rớt; yêu cầu treo trên kết nối chết chặn lần gửi kế; không đặt lại hẹn lùi khi máy tỉnh dậy; chỉ còn lỗi hiển thị (dirty đã tắt) thì không ai thử lại.
@@ -15,6 +20,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.23 | 2026-12-03 | Giao diện: màu nút hành động: Bán đơn xanh lá đặc, Lưu/Sửa đơn viền + chữ xanh dương, mọi nút xóa viền + chữ đỏ (một class `btn--danger`) |
 | 2.41.22 | 2026-12-03 | Sửa: app tự đồng bộ lại ngay khi mạng/hub có lại (online, quay lại app, focus, máy vừa tỉnh dậy); hẹn lùi tối đa 30 s; ngắt yêu cầu đồng bộ treo do kết nối chết |
 | 2.41.21 | 2026-12-02 | Sửa: mã mời của thiết bị đã thu hồi hết hiệu lực (R5); bổ sung test R2, R6-R10, R12; sim chờ hub thoát rồi mới xóa thư mục tạm (R3) |
 | 2.41.20 | 2026-12-02 | Dọn thừa (BZ6/BZ7): bỏ GET /robots.txt, Caddyfile + docker-compose.yml (bản Docker cũ); 2 test báo lỗi có assert thật |

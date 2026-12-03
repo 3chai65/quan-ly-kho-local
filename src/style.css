@@ -772,7 +772,6 @@ html:not(.desktop) :is(input,select,textarea).inp:focus{border-color:var(--sel-b
 html:not(.desktop) :is(input,select,textarea,.btn):disabled{opacity:.5}
 html.pt:not(.desktop) .inp::placeholder{color:rgba(255,255,255,.5);opacity:1}
 html:not(.desktop) .btn:not([data-action=unread-all],[aria-current],[aria-pressed=true],.on){background:transparent;border:1px solid var(--border);color:var(--ctl-c,var(--text));box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-html:not(.desktop) .btn--danger{--ctl-c:var(--red-text)}
 html:not(.desktop) .top .tabs .tab.is-active{background:none;border-color:var(--text);box-shadow:none}
 /* 2.38.16 (điện thoại): tờ ghi cột thẳng hàng. Tiêu đề "TỜ GHI" + nhãn cột (SL, Giá) cùng lưới --cols với dòng đã ghi (bảng, colgroup) và dòng đang nhập (1 hàng: STT | tên | SL | giá | +). Tên dài cắt "…". "Trang x / y" chỉ hiện khi > 1 trang. Desktop: nhãn cột ẩn, tiêu đề đủ chữ. */
 .nh-q,.nh-m{display:none}
@@ -872,3 +871,12 @@ html.pt .note{background:var(--glass);border-color:var(--kb)}
 html.pt .note__head{color:var(--muted)}
 html.pt .bgdots{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0;margin-top:14px}
 html.pt .bgdots::before{content:"Nền";flex:0 0 100%;margin-bottom:4px;font-size:11px;color:var(--muted)}
+/* 2.41.23 màu nút hành động (MỘT nguồn, ngoài khối desktop): .btn--green = Bán đơn (xanh lá đặc); .btn--blue = Lưu/Sửa đơn (viền + chữ xanh dương); .btn--danger = mọi nút xóa (viền + chữ đỏ). :root:root thắng mọi luật desktop/điện thoại; không đổi kích thước/hành vi; disabled vẫn mờ theo .btn[disabled]. */
+html{--act-b:var(--blue-text)}
+html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}
+:root:root .btn.btn--green{background:#047857;border-color:#047857;color:#fff;font-weight:700;box-shadow:none}
+:root:root .btn.btn--green:hover:not(:disabled){background:#065f46;border-color:#065f46}
+:root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}
+:root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}
+:root:root .btn.btn--blue:hover:not(:disabled){background:color-mix(in srgb,var(--act-b) 16%,transparent)}
+:root:root .btn.btn--danger:hover:not(:disabled){background:color-mix(in srgb,var(--red-text) 16%,transparent)}

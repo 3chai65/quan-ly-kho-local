@@ -83,7 +83,7 @@
       var obd = document.querySelector('[data-action="open-backup-dir"]'); if (obd && window.__TAURI__) obd.hidden = false, obd.parentNode.hidden = false; /* 2.20.11; 2.22.0: ngoài Tauri ẩn cả dòng thư mục */
       ['.top', '.top .bar'].forEach(function(q){ var e = document.querySelector(q); if (e) e.setAttribute('data-tauri-drag-region', ''); }); /* vùng trống quanh logo kéo được cửa sổ (nút con không kéo) */
       /* 2.26.1: nút viên ở thanh đầu (chỉ desktop, tạo bằng JS nên điện thoại không có): Đơn mới (Thuốc chén; 2.31.0 nút + tròn), Xóa hết (Bán lẻ trái nút ngày, Nhập hàng cuối hàng) */
-      var bx = function(act, ico, txt){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn bx'; b.setAttribute('data-action', act); b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-' + ico + '"/></svg>' + txt; return b; };
+      var bx = function(act, ico, txt){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn bx' + (ico === 'trash' ? ' btn--danger' : ''); b.setAttribute('data-action', act); b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-' + ico + '"/></svg>' + txt; return b; };
       if (D) [['retailSearch', 'Nhập tên'], ['nhapSearch', 'Nhập tên'], ['nhapQty', 'SL'], ['nhapPrice', 'Giá (nghìn)']].forEach(function(p){ var n = document.getElementById(p[0]); if (n) n.placeholder = p[1]; }); /* 2.30.4 desktop theo Mac; aria-label giữ nguyên */
       var rbar = document.querySelector('#retailBox .card__bar'), nbar = document.querySelector('#nhapBox .card__bar');
       if (rbar) rbar.insertBefore(bx('clear-retail', 'trash', 'Xóa hết'), rbar.querySelector('.card__bar-date'));
@@ -307,10 +307,10 @@
               <button class="btn btn--sm btn--danger" type="button" data-action="del-preset" id="remedyDelPreset" hidden>
                 <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>Xóa đơn
               </button>
-              <button class="btn btn--sm" type="button" data-action="save-preset" id="remedySavePreset">
+              <button class="btn btn--sm btn--blue" type="button" data-action="save-preset" id="remedySavePreset">
                 <svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><span id="remedySaveLabel">Lưu đơn</span>
               </button>
-              <button class="btn btn--primary" type="button" data-action="save-remedy" data-keep-focus>
+              <button class="btn btn--green" type="button" data-action="save-remedy" data-keep-focus>
                 <svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg>Bán đơn
               </button>
             </div>
@@ -374,7 +374,7 @@
         </div>
         <div class="note__foot">
           <span class="nhap-foot__tot">Tổng tiền nhập (nghìn): <b id="nhapFootTot">0</b></span>
-          <button class="btn btn--dark" type="submit" data-keep-focus>
+          <button class="btn btn--blue" type="submit" data-keep-focus>
             <svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><span id="nhapSaveLabel">Lưu nhập hàng</span>
           </button>
         </div>
