@@ -600,7 +600,7 @@ html:is(.desktop,.pt)[data-bg=emerald],html:is(.desktop,.pt) .bgd[data-bg=emeral
 html:is(.desktop,.pt)[data-bg=gold],html:is(.desktop,.pt) .bgd[data-bg=gold]{--bt:linear-gradient(135deg,#381F05,#6B420A);--muted:rgba(255,255,255,.73);--red-text:#FFBFBF}
 html:is(.desktop,.pt)[data-bg=rose],html:is(.desktop,.pt) .bgd[data-bg=rose]{--bt:linear-gradient(135deg,#3D0D1F,#701A3D);--muted:rgba(255,255,255,.64);--red-text:#FF9A9A}
 html:is(.desktop,.pt)[data-bg=graphite],html:is(.desktop,.pt) .bgd[data-bg=graphite]{--bt:linear-gradient(135deg,#141417,#2E2E33);--muted:rgba(255,255,255,.58);--red-text:#FF8484}
-html:is(.desktop,.pt)[data-bg]{color-scheme:dark;--text:#f8fafc;--text2:rgba(255,255,255,.85);--brand:#34d399;--brand-soft:rgba(52,211,153,.18);--red-text:#FF7373;--surface:#141c3c;--surface2:#1b264f;--border:rgba(255,255,255,.14);--border2:rgba(255,255,255,.07);--vien:rgba(255,255,255,.14);--glass:rgba(255,255,255,.07);--pnl:rgba(255,255,255,.07);--ring:0 0 0 2px rgba(255,255,255,.35);--kb:rgba(255,255,255,.10);--chart-imp:#44DAFE;--chart-exp:#FFA33D;--nb:rgba(255,255,255,.07);--hv:rgba(255,255,255,.13);--sel-bg:rgba(255,255,255,.14);--sel-bd:rgba(255,255,255,.32);--sel-fg:#f8fafc}
+html:is(.desktop,.pt)[data-bg]{color-scheme:dark;--text:#f8fafc;--text2:rgba(255,255,255,.85);--brand:#34d399;--brand-soft:rgba(52,211,153,.18);--surface:#141c3c;--surface2:#1b264f;--border:rgba(255,255,255,.14);--border2:rgba(255,255,255,.07);--vien:rgba(255,255,255,.14);--glass:rgba(255,255,255,.07);--pnl:rgba(255,255,255,.07);--ring:0 0 0 2px rgba(255,255,255,.35);--kb:rgba(255,255,255,.10);--chart-imp:#44DAFE;--chart-exp:#FFA33D;--nb:rgba(255,255,255,.07);--hv:rgba(255,255,255,.13);--sel-bg:rgba(255,255,255,.14);--sel-bd:rgba(255,255,255,.32);--sel-fg:#f8fafc}
 html.desktop[data-bg]{--text2:var(--text);--brand-text:var(--text);--green-text:var(--text);--blue-text:var(--text)}
 html.desktop .linkbtn{text-decoration-color:rgba(255,255,255,.3)}
 html.desktop .linkbtn:hover{color:var(--text)}
@@ -872,8 +872,9 @@ html.pt .note__head{color:var(--muted)}
 html.pt .bgdots{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0;margin-top:14px}
 html.pt .bgdots::before{content:"Nền";flex:0 0 100%;margin-bottom:4px;font-size:11px;color:var(--muted)}
 /* 2.41.23 màu nút hành động (MỘT nguồn, ngoài khối desktop): .btn--green = Bán đơn (xanh lá đặc); .btn--blue = Lưu/Sửa đơn (viền + chữ xanh dương); .btn--danger = mọi nút xóa (viền + chữ đỏ). :root:root thắng mọi luật desktop/điện thoại; không đổi kích thước/hành vi; disabled vẫn mờ theo .btn[disabled]. */
-html{--act-b:#1E40AF}
-html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}
+html{--act-b:#1E40AF;--act-hv:rgba(255,255,255,.5)}
+html:not([data-bg]){--red-text:#951136}
+html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF;--act-hv:rgba(0,0,0,.2)}
 /* 2.41.24: xanh riêng cho nền sáng hơn để chữ/nền >= 4,5 (navy, rose, graphite giữ #7AA7FF) */
 html:is(.desktop,.pt)[data-bg=prism]{--act-b:#95B9FF}
 html:is(.desktop,.pt)[data-bg=cyan]{--act-b:#C2D7FF}
@@ -883,5 +884,4 @@ html:is(.desktop,.pt)[data-bg=gold]{--act-b:#9BBDFF}
 :root:root .btn.btn--green:hover:not(:disabled){background:#065f46;border-color:#065f46}
 :root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}
 :root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}
-:root:root .btn.btn--blue:hover:not(:disabled){background:color-mix(in srgb,var(--act-b) 16%,transparent)}
-:root:root .btn.btn--danger:hover:not(:disabled){background:color-mix(in srgb,var(--red-text) 16%,transparent)}
+:root:root :is(.btn.btn--blue,.btn.btn--danger):hover:not(:disabled){background:var(--act-hv)}

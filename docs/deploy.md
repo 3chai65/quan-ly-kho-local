@@ -26,7 +26,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 - Khôi phục đầy đủ: xem `README-LOCAL.md` mục "Khôi phục từ bản sao lưu"; nên diễn tập trên thư mục thử, dùng cổng khác cổng thật.
 
 ## Tauri (Windows) và đường lui giao diện
-- Cài đè Tauri: thoát app bằng khay "Thoát" (không taskkill), chạy `QuanLyKho_<bản>_x64-setup.exe /S` (repo quan-ly-kho-tauri, thư mục ban-cai), mở lại; identifier `local.quanlykho.desktop` không đổi nên phiên giữ nguyên.
+- Cài đè Tauri: thoát app bằng khay "Thoát" (không taskkill), chạy `QuanLyKho_<bản>_x64-setup.exe /S` (bản mới nhất ở `G:\quan-ly-kho-tam\`; dựng từ repo quan-ly-kho-tauri, đầu ra `G:\quan-ly-kho-tam\tauri-target\release\bundle\nsis\`), mở lại; identifier `local.quanlykho.desktop` không đổi nên phiên giữ nguyên.
 - App Swift (repo quan-ly-kho-mac) là app chính trên Mac; PWA Safari (Kho.app) là phụ, dùng được khi app Swift hỏng. Tauri là bản Windows.
 - File phát sinh khi triển khai/đo: Windows `G:\quan-ly-kho-tam\`, Mac `~/kho-tam/`.
 

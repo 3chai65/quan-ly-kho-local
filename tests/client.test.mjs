@@ -6303,7 +6303,7 @@ test('2.20.0 chế độ html.desktop: CSS chỉ dưới html.desktop, ≤8 KB, 
   assert.ok(PAGE.includes("dk === '1' || (dk !== '0'"));
   // vòng 2: kính trong hơn (.50-.58), tab chọn xanh lá thay indigo, --muted đậm để giữ tương phản >= 4,5
   assert.ok(block.includes('--glass:rgba(255,255,255,.07)') && block.includes('--kb:rgba(255,255,255,.10)') && !block.includes('--spec') && !block.includes('--k3d'), '2.38.22: không còn token bóng/vệt sáng');
-  assert.ok(block.includes('--muted:rgba(255,255,255,.58)') && block.includes('--red-text:#FF7373'));
+  assert.ok(block.includes('--muted:rgba(255,255,255,.58)') && block.includes('--red-text:#FF7676'));
   assert.ok(block.includes('--sel-fg:#f8fafc') && !block.includes('#4f46e5'), 'tab chọn: nền .14 viền .32, chữ sáng');
 });
 
@@ -6564,7 +6564,7 @@ test('2.20.8 desktop: số liệu/icon một màu chữ chung (không xanh lục
   const nv = /html\.desktop\[data-bg]{([^}]*)\}/.exec(block)[1];
   assert.ok(!/--brand-text|--green-text|--blue-text/.test(nv), 'navy không đặt lại màu xanh cho số');
   // nút đỏ/số âm giữ nghĩa cảnh báo (--red-text không bị đổi)
-  assert.ok(/--red-text:#FF7373/.test(nv) && !block.includes('--red-text:var(--text)'));
+  assert.ok(!/--red-text/.test(nv) && !block.includes('--red-text:var(--text)'), '2.41.24: luật chung không đè đỏ riêng của theme');
   // hộp thoại: thân có lề 16px, tờ ghi trong hộp thoại không thụt thêm → dòng phụ, tờ ghi, tham số cùng lề
   assert.ok(block.includes('html.desktop .dlg__card .card__body{padding:0 16px 16px}') && block.includes('html.desktop .note{margin:0;'), '.note margin 0 chung (cả trong hộp thoại)');
   assert.ok(!PAGE.slice(0, PAGE.indexOf('/* 2.23.0 chế độ desktop')).includes('padding:0 16px 16px'));
@@ -9651,7 +9651,7 @@ test('2.41.23 màu nút: Bán đơn xanh lá đặc (btn--green) ở Bán lẻ +
     ':root:root .btn.btn--green{background:#047857;border-color:#047857;color:#fff;font-weight:700;box-shadow:none}',
     ':root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}',
     ':root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}',
-    'html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}', 'html{--act-b:#1E40AF}'
+    'html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF;--act-hv:rgba(0,0,0,.2)}', 'html{--act-b:#1E40AF;--act-hv:rgba(255,255,255,.5)}'
   ]) assert.ok(PAGE.includes(r), r);
   assert.ok(!/\.btn\.btn--(green|blue|danger)[^{]*\{[^}]*opacity/.test(PAGE), 'disabled vẫn do .btn[disabled] làm mờ');
 });
@@ -9664,15 +9664,24 @@ test('2.41.23: beatCheck nằm trong nhịp 15 s sẵn có (không thêm setInte
 test('2.41.24: xanh Lưu/Sửa đơn đạt tương phản >= 4,5 trên MỌI nền (đầu sáng nhất của gradient; nền sáng: điểm xấu nhất đo được #dbbabf)', () => {
   const lum = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   const cr = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
-  const all = PAGE.match(/html:is\(\.desktop,\.pt\)\[data-bg\]\{--act-b:(#[0-9A-F]{6})\}/)[1];
+  const all = PAGE.match(/html:is\(\.desktop,\.pt\)\[data-bg\]\{--act-b:(#[0-9A-F]{6});/)[1];
   const bgs = [...PAGE.matchAll(/html:is\(\.desktop,\.pt\)\[data-bg=(\w+)\],[^{]*\{--bt:linear-gradient\(135deg,(#[0-9A-F]{6}),(#[0-9A-F]{6})\)/g)];
   assert.equal(bgs.length, 7);
   for (const [, k, a, b] of bgs) {
     const own = PAGE.match(new RegExp('html:is\\(\\.desktop,\\.pt\\)\\[data-bg=' + k + '\\]\\{--act-b:(#[0-9A-F]{6})\\}'));
     const fg = own ? own[1] : all;
-    if (own) assert.ok(PAGE.indexOf(own[0]) > PAGE.indexOf('{--act-b:' + all + '}'), k + ': luật riêng phải đứng sau luật chung');
+    if (own) assert.ok(PAGE.indexOf(own[0]) > PAGE.indexOf('{--act-b:' + all + ';'), k + ': luật riêng phải đứng sau luật chung');
     for (const bg of [a, b]) assert.ok(cr(fg, bg) >= 4.5, k + ' ' + fg + ' trên ' + bg + ' = ' + cr(fg, bg).toFixed(2));
   }
-  const light = PAGE.match(/html\{--act-b:(#[0-9A-F]{6})\}/)[1];
+  const light = PAGE.match(/html\{--act-b:(#[0-9A-F]{6});/)[1];
   assert.ok(cr(light, '#DBBABF') >= 4.5, 'sáng ' + cr(light, '#DBBABF').toFixed(2));
+  /* đỏ: mỗi theme một --red-text, không luật chung nào đứng sau đè lên */
+  const reds = [...PAGE.matchAll(/\.bgd\[data-bg=(\w+)\]\{--bt:linear-gradient\(135deg,(#[0-9A-F]{6}),(#[0-9A-F]{6})\);--muted:[^;]*;--red-text:(#[0-9A-F]{6})\}/g)];
+  assert.equal(reds.length, 7);
+  assert.equal(new Set(reds.map(r => r[4])).size, 7, 'bảy mã đỏ riêng');
+  for (const [, k, a, b, red] of reds) for (const bg of [a, b]) assert.ok(cr(red, bg) >= 4.5, k + ' đỏ ' + cr(red, bg).toFixed(2));
+  assert.ok(!/\[data-bg\]\{[^}]*--red-text:/.test(PAGE), 'luật chung [data-bg] không đặt --red-text');
+  const lr = PAGE.match(/html:not\(\[data-bg\]\)\{--red-text:(#[0-9A-F]{6})\}/)[1];
+  assert.ok(cr(lr, '#DBBABF') >= 4.5, 'sáng đỏ ' + cr(lr, '#DBBABF').toFixed(2));
+  assert.ok(PAGE.includes(':root:root :is(.btn.btn--blue,.btn.btn--danger):hover:not(:disabled){background:var(--act-hv)}'), 'hover tối đi (nền tối) / sáng lên (nền sáng): không giảm tương phản');
 });

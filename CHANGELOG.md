@@ -8,6 +8,8 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## [2.41.24] — 2026-12-03
 ### Giao diện
 - `--act-b` (Lưu đơn/Sửa đơn/Lưu nhập): navy, rose, graphite `#7AA7FF`; prism `#95B9FF`; cyan `#C2D7FF`; emerald `#A7C5FF`; gold `#9BBDFF`; sáng `#1E40AF` (thay `#1D4ED8`, chỉ đạt 3,76 ở chỗ nền ửng hồng). Test tính tương phản mọi nền.
+- Đỏ theo nền nay chạy thật: bỏ `--red-text:#FF7373` ở luật chung `[data-bg]` (đứng sau, đè 7 mã riêng); mọi chữ đỏ theo nền. Sáng (không `data-bg`): `#951136`.
+- Hover nút xanh/đỏ: nền tối đi 20% đen (nền tối) / sáng lên 50% trắng (nền sáng), thay lớp pha màu chữ làm giảm tương phản.
 
 ## [2.41.23] — 2026-12-03
 ### Giao diện
