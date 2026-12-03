@@ -8,8 +8,8 @@ Phạm vi: các repo quan-ly-kho-local, quan-ly-kho-tauri, quan-ly-kho-mac và h
 - Tự động hóa kiểm tra (test, chụp ảnh, đo); không bắt người dùng đo tay.
 
 ## 2. Báo cáo
-- Ghi file .md ≤ 8 dòng vào thư mục ngày (Windows G:\quan-ly-kho-tam\YYYY-MM-DD\, Mac ~/kho-tam/YYYY-MM-DD/), không để trong repo.
-- Nội dung: việc đã làm (commit), số đo/test, rủi ro, trạng thái chờ ("bật"/thẻ), dòng "đã tự kiểm 3 câu: cần thiết? dùng lại được gì? thêm ít mã nhất?", dòng cuối "KÊNH: → <bên cần đọc>".
+- Ghi file .md ≤ 10 dòng, mỗi dòng ≤ 25 từ, không diễn giải lý do, vào thư mục ngày (Windows G:\quan-ly-kho-tam\YYYY-MM-DD\, Mac ~/kho-tam/YYYY-MM-DD/), không để trong repo.
+- Mẫu: `Việc X → vN (hash, CI). Làm: … Chưa làm: … Auditor: có/không. Số liệu: …` (gồm test, rủi ro/việc còn lại, trạng thái chờ "bật"/thẻ; việc chưa làm/bỏ ghi ở "Chưa làm"). Thêm dòng "đã tự kiểm 3 câu: cần thiết? dùng lại được gì? thêm ít mã nhất?", dòng cuối "KÊNH: → <bên cần đọc>".
 - Gửi người duyệt: ghi vào kho-kenh/kenh.md nếu làm được; không được thì người dùng chuyển file.
 - Việc worker không làm được (quyền, GUI, tài khoản): gom MỘT khối "VIỆC CỦA NGƯỜI DÙNG" cuối báo cáo, lệnh sao chép nguyên văn chạy được, kèm kết quả mong đợi. Không yêu cầu người dùng suy luận.
 
@@ -22,7 +22,7 @@ Sửa mã trong repo của mình; chạy test/lint/CI; push nhánh chính khi Đ
 - Thay app đang chạy, triển khai hub, gắn thẻ vX.Y.Z (chỉ người dùng gắn; thay app/bật chỉ khi người dùng nhắn "bật" và tờ ghi trống).
 
 ## 5. Không bao giờ
-- Dán token, mật khẩu, mã mời, giá trị cookie, hash vào chat/kênh/log.
+- Dán token, mật khẩu, mã mời, giá trị cookie, hash bí mật (băm mật khẩu, token, cookie, mã mời) vào chat/kênh/log; hash commit thì ghi được.
 - Đụng data/, backups, auth.db(+.truoc-reset), LaunchDaemon, Caddy, thẻ git.
 - Mac: sửa/commit quan-ly-kho-local và ~/kho/data (chỉ đọc); đọc hub sống bằng cookie.
 - Windows: taskkill/Stop-Process Tauri; cài/mở Tauri từ phiên Claude.

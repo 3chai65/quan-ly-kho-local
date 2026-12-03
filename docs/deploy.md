@@ -27,7 +27,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 
 ## Tauri (Windows) và đường lui giao diện
 - Cài đè Tauri: thoát app bằng khay "Thoát" (không taskkill), chạy `QuanLyKho_<bản>_x64-setup.exe /S` (repo quan-ly-kho-tauri, thư mục ban-cai), mở lại; identifier `local.quanlykho.desktop` không đổi nên phiên giữ nguyên.
-- Mac dùng web app Safari (Kho.app); app Swift (repo quan-ly-kho-mac) ngừng phát triển từ 30/11/2026, chỉ còn là đường lui nếu web app hỏng.
+- App Swift (repo quan-ly-kho-mac) là app chính trên Mac; PWA Safari (Kho.app) là phụ, dùng được khi app Swift hỏng. Tauri là bản Windows.
 - File phát sinh khi triển khai/đo: Windows `G:\quan-ly-kho-tam\`, Mac `~/kho-tam/`.
 
 ## Mac

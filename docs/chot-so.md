@@ -47,7 +47,7 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 - Auditor Opus soi: endpoint, luật Bảo vệ, `validateState`/`sanitize`, Thống kê.
 
 ## 7. App Mac và thứ tự triển khai
-- (Lịch sử) App Mac SwiftUI ngừng phát triển từ 30/11/2026; Mac dùng web app Safari (Kho.app), nên các ý dưới chỉ còn giá trị khi phải lùi về app Swift.
+- App Swift là app chính trên Mac (PWA Safari phụ), nên các ý dưới áp dụng cho app Swift.
 - App Mac cần: giữ cờ `open`; ẩn dòng `open` ở Lịch sử, Nhập tháng, chưa đọc và chặn sửa/xóa; cộng `closed.months` vào Thống kê; hiểu lỗi 409 "Sổ đã chốt".
 - Thứ tự: (1) hub + web có cờ `open`, luật Bảo vệ, summary, nút chốt còn ẩn; (2) cập nhật app Mac; (3) mở nút chốt.
 - App Mac cũ làm rơi cờ thì PUT bị chặn: dữ liệu không hỏng, chỉ chưa ghi được tới khi cập nhật.

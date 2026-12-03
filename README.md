@@ -5,7 +5,7 @@ tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng n�
 **file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.23** (bản hub đang chạy: xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md`); lịch sử ở `CHANGELOG.md`.
 
 Hub thật chạy trên **Mac mini 192.168.2.46** (Node 22 + Caddy cài trực tiếp, **không Docker**).
-Windows (192.168.2.47) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
+Mac mini đi dây. Windows (Wi-Fi 192.168.2.41; dây 192.168.1.4 chỉ ra internet) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
 16/11/2026, đừng bật cùng lúc với Mac.
 
 ## Phạm vi
