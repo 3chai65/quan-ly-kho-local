@@ -5,6 +5,10 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.24] — 2026-12-03
+### Giao diện
+- `--act-b` (Lưu đơn/Sửa đơn/Lưu nhập): navy, rose, graphite `#7AA7FF`; prism `#95B9FF`; cyan `#C2D7FF`; emerald `#A7C5FF`; gold `#9BBDFF`; sáng `#1E40AF` (thay `#1D4ED8`, chỉ đạt 3,76 ở chỗ nền ửng hồng). Test tính tương phản mọi nền.
+
 ## [2.41.23] — 2026-12-03
 ### Giao diện
 - Màu nút hành động, một nguồn ở cuối `src/style.css` (`:root:root .btn.btn--…`): `btn--green` = Bán đơn (Bán lẻ, Thuốc chén): nền #047857, chữ #fff đậm, hover #065f46; `btn--blue` = Lưu đơn/Sửa đơn (Thuốc chén), Lưu nhập hàng/Lưu đơn (Nhập): nền trong, viền + chữ `--act-b` (sáng #1d4ed8, nền tối #7AA7FF); `btn--danger` = Xóa đơn, Xóa hết (Bán lẻ, Nhập), nút xóa dòng: nền trong, viền + chữ `--red-text` (sáng #be123c; nền tối #FF7373, tùy chủ đề nền). Hover = màu chữ 16% trên nền trong. Không đổi kích thước/hành vi; disabled vẫn mờ.
@@ -21,6 +25,7 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 ## Tóm tắt 2.41.x
 | Bản | Ngày | Nội dung |
 |---|---|---|
+| 2.41.24 | 2026-12-03 | Giao diện: xanh Lưu/Sửa đơn riêng theo nền, chữ/nền >= 4,5 trên mọi nền |
 | 2.41.23 | 2026-12-03 | Giao diện: màu nút hành động: Bán đơn xanh lá đặc, Lưu/Sửa đơn viền + chữ xanh dương, mọi nút xóa viền + chữ đỏ (một class `btn--danger`) |
 | 2.41.22 | 2026-12-03 | Sửa: app tự đồng bộ lại ngay khi mạng/hub có lại (online, quay lại app, focus, máy vừa tỉnh dậy); hẹn lùi tối đa 30 s; ngắt yêu cầu đồng bộ treo do kết nối chết |
 | 2.41.21 | 2026-12-02 | Sửa: mã mời của thiết bị đã thu hồi hết hiệu lực (R5); bổ sung test R2, R6-R10, R12; sim chờ hub thoát rồi mới xóa thư mục tạm (R3) |

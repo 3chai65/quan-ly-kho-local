@@ -872,8 +872,13 @@ html.pt .note__head{color:var(--muted)}
 html.pt .bgdots{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0;margin-top:14px}
 html.pt .bgdots::before{content:"Nền";flex:0 0 100%;margin-bottom:4px;font-size:11px;color:var(--muted)}
 /* 2.41.23 màu nút hành động (MỘT nguồn, ngoài khối desktop): .btn--green = Bán đơn (xanh lá đặc); .btn--blue = Lưu/Sửa đơn (viền + chữ xanh dương); .btn--danger = mọi nút xóa (viền + chữ đỏ). :root:root thắng mọi luật desktop/điện thoại; không đổi kích thước/hành vi; disabled vẫn mờ theo .btn[disabled]. */
-html{--act-b:var(--blue-text)}
+html{--act-b:#1E40AF}
 html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}
+/* 2.41.24: xanh riêng cho nền sáng hơn để chữ/nền >= 4,5 (navy, rose, graphite giữ #7AA7FF) */
+html:is(.desktop,.pt)[data-bg=prism]{--act-b:#95B9FF}
+html:is(.desktop,.pt)[data-bg=cyan]{--act-b:#C2D7FF}
+html:is(.desktop,.pt)[data-bg=emerald]{--act-b:#A7C5FF}
+html:is(.desktop,.pt)[data-bg=gold]{--act-b:#9BBDFF}
 :root:root .btn.btn--green{background:#047857;border-color:#047857;color:#fff;font-weight:700;box-shadow:none}
 :root:root .btn.btn--green:hover:not(:disabled){background:#065f46;border-color:#065f46}
 :root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}

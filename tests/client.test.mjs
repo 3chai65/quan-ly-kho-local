@@ -9651,7 +9651,7 @@ test('2.41.23 màu nút: Bán đơn xanh lá đặc (btn--green) ở Bán lẻ +
     ':root:root .btn.btn--green{background:#047857;border-color:#047857;color:#fff;font-weight:700;box-shadow:none}',
     ':root:root .btn.btn--blue{background:transparent;border-color:var(--act-b);color:var(--act-b);box-shadow:none}',
     ':root:root .btn.btn--danger{background:transparent;border-color:var(--red-text);color:var(--red-text);box-shadow:none}',
-    'html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}', 'html{--act-b:var(--blue-text)}'
+    'html:is(.desktop,.pt)[data-bg]{--act-b:#7AA7FF}', 'html{--act-b:#1E40AF}'
   ]) assert.ok(PAGE.includes(r), r);
   assert.ok(!/\.btn\.btn--(green|blue|danger)[^{]*\{[^}]*opacity/.test(PAGE), 'disabled vẫn do .btn[disabled] làm mờ');
 });
@@ -9659,4 +9659,20 @@ test('2.41.23 màu nút: Bán đơn xanh lá đặc (btn--green) ở Bán lẻ +
 test('2.41.23: beatCheck nằm trong nhịp 15 s sẵn có (không thêm setInterval 5 s làm chậm sim: 115 s → 64 s)', () => {
   assert.ok(PAGE.includes('setInterval(function(){ beatCheck(); autoRefresh(); }, 15000);'));
   assert.ok(!PAGE.includes('setInterval(beatCheck'));
+});
+
+test('2.41.24: xanh Lưu/Sửa đơn đạt tương phản >= 4,5 trên MỌI nền (đầu sáng nhất của gradient; nền sáng: điểm xấu nhất đo được #dbbabf)', () => {
+  const lum = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const cr = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+  const all = PAGE.match(/html:is\(\.desktop,\.pt\)\[data-bg\]\{--act-b:(#[0-9A-F]{6})\}/)[1];
+  const bgs = [...PAGE.matchAll(/html:is\(\.desktop,\.pt\)\[data-bg=(\w+)\],[^{]*\{--bt:linear-gradient\(135deg,(#[0-9A-F]{6}),(#[0-9A-F]{6})\)/g)];
+  assert.equal(bgs.length, 7);
+  for (const [, k, a, b] of bgs) {
+    const own = PAGE.match(new RegExp('html:is\\(\\.desktop,\\.pt\\)\\[data-bg=' + k + '\\]\\{--act-b:(#[0-9A-F]{6})\\}'));
+    const fg = own ? own[1] : all;
+    if (own) assert.ok(PAGE.indexOf(own[0]) > PAGE.indexOf('{--act-b:' + all + '}'), k + ': luật riêng phải đứng sau luật chung');
+    for (const bg of [a, b]) assert.ok(cr(fg, bg) >= 4.5, k + ' ' + fg + ' trên ' + bg + ' = ' + cr(fg, bg).toFixed(2));
+  }
+  const light = PAGE.match(/html\{--act-b:(#[0-9A-F]{6})\}/)[1];
+  assert.ok(cr(light, '#DBBABF') >= 4.5, 'sáng ' + cr(light, '#DBBABF').toFixed(2));
 });
