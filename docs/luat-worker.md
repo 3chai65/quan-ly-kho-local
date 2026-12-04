@@ -14,7 +14,7 @@ Phạm vi: các repo quan-ly-kho-local, quan-ly-kho-tauri, quan-ly-kho-mac và h
 - Việc worker không làm được (quyền, GUI, tài khoản): gom MỘT khối "VIỆC CỦA NGƯỜI DÙNG" cuối báo cáo, lệnh sao chép nguyên văn chạy được, kèm kết quả mong đợi. Không yêu cầu người dùng suy luận.
 
 ## 3. Tự làm, không hỏi
-Sửa mã trong repo của mình; chạy test/lint/CI; push nhánh chính khi ĐỦ lint, lint:client, client, server, auth, sim (Mac: swift test) và CI xanh; tạo/dọn thư mục ngày; đọc log, đọc repo khác (chỉ đọc); cài vào thư mục tạm của chính mình.
+Sửa mã trong repo của mình; chạy test/lint/CI; tự commit và push thẳng nhánh chính khi ĐỦ lint, lint:client, client, server, auth, sim (Mac: swift test) xanh (đẩy thẻ, deploy: chờ Người duyệt); tạo/dọn thư mục ngày; đọc log, đọc repo khác (chỉ đọc); cài vào thư mục tạm của chính mình.
 
 ## 4. Hỏi trước (nêu: cái gì, vì sao, lệnh, cách lùi — trong báo cáo/kênh; chờ người duyệt trả lời)
 - Cài thêm app, công cụ, gói (kể cả npm/pip/brew/cargo) nếu thiếu.
