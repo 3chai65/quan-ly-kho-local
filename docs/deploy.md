@@ -10,7 +10,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
 
 ## Các bước
 - Windows: dùng Node 22 (nvm use 22); nếu better-sqlite3 lỗi thì xóa node_modules + npm ci (không dùng npm rebuild). Trước mỗi commit chạy đủ `npm run lint`, `npm run test:client`, `npm test`, `npm run test:auth`.
-- Windows (người dùng tự chạy): `git tag vX.Y.Z <hash>`, `git push origin-local main`, `git push origin-local vX.Y.Z`.
+- Windows: Người làm được tự commit + push thẳng `main` (`git push origin-local main`) khi test trên Windows xanh; không force-push. Đẩy thẻ và deploy chờ Người duyệt đồng ý; thẻ chỉ người dùng gắn: `git tag vX.Y.Z <hash>`, `git push origin-local vX.Y.Z`.
 - Mac (Người làm chạy, người dùng nhập `sudo`), trong `~/kho/quan-ly-kho-local`:
   1. `git rev-parse --short HEAD > ~/kho/truoc-khi-bat.txt` (đường lui);
   2. `~/kho/sao-luu.sh` (phải ra "xong", không CẢNH BÁO);
@@ -18,7 +18,7 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
   4. `PATH=/opt/homebrew/opt/node@22/bin:$PATH npm ci --omit=dev`;
   5. `sudo launchctl kickstart -k system/vn.kho.server` (gặp `Input/output error` thì chờ vài giây rồi thử lại);
   6. kiểm: `healthz` ok ở `127.0.0.1:8787` và `https://192.168.2.46`; từ máy Windows `curl http://192.168.2.46:8787/healthz` PHẢI thất bại (server chỉ nghe 127.0.0.1 từ 2.38.36; LaunchDaemon và `~/kho/Caddyfile.mac` không được đặt `HOST` khác, Caddy proxy tới `127.0.0.1:8787`/`localhost:8787`) còn `https://192.168.2.46/healthz` phải ok; `package.json` đúng version; `pragma integrity_check` ok; số sản phẩm không đổi; `/` chưa đăng nhập trả 401; `~/kho/logs/server.err.log` không có lỗi mới.
-- Sau đó Giám sát (Haiku) kiểm lại. Báo cáo của Người làm ≤8 dòng, kèm hash trước/sau và "đã tự kiểm 3 câu". Cập nhật mục "Hiện tại" trong `docs/handover.md`.
+- Sau đó Giám sát (Haiku) kiểm lại. Báo cáo của Người làm ≤10 dòng, kèm hash trước/sau và "đã tự kiểm 3 câu". Cập nhật mục "Hiện tại" trong `docs/handover.md`.
 
 ## Đường lui
 - Mã: `git checkout --detach $(cat ~/kho/truoc-khi-bat.txt)`, `npm ci --omit=dev`, `kickstart`.
