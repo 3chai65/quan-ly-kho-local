@@ -3758,8 +3758,8 @@ test('2.13.2 statImport/statStock nằm trong summary đầu thẻ #chartBox (id
 test('2.13.2 hai ô màu dùng đúng biến màu của cột và chữ tương phản token; canvas cũng đọc cùng biến', () => {
   assert.match(PAGE, /\.chart-chip--imp \.chart-chip__sw\{background:var\(--chart-imp\)\}/);
   assert.match(PAGE, /\.chart-chip--exp \.chart-chip__sw\{background:var\(--chart-exp\)\}/);
-  assert.match(PAGE, /<span class="chart-chip chart-chip--imp" id="chartImpChip"/);
-  assert.match(PAGE, /<span class="chart-chip chart-chip--exp" id="chartExpChip"/);
+  assert.match(PAGE, /<span class="chart-chip chart-chip--imp" aria-hidden="true"/);
+  assert.match(PAGE, /<span class="chart-chip chart-chip--exp" aria-hidden="true"/);
   assert.match(PAGE, /getPropertyValue\('--chart-imp'\)/);
   assert.match(PAGE, /getPropertyValue\('--chart-exp'\)/);
 });
@@ -5168,9 +5168,9 @@ test('2.15.0 Thống kê: (2.37.0 bỏ #chartYear) chú giải tháng "[ô màu]
   const sum = PAGE.match(/<summary class="card__head chart-head">[\s\S]*?<\/summary>/)[0];
   assert.ok(sum.includes('Thống kê'));
   assert.ok(!/id="chartYear"|\bchartYear\b|chart-year|autoChartYear|lastChartYear/.test(PAGE), '2.37.0: cụm ô Năm cũ đã xóa, 0 tham chiếu');
-  assert.match(PAGE, /id="chartImpChip"[^>]*><i class="chart-chip__sw"><\/i><span class="chart-chip__k">Nhập<\/span><b class="chart-chip__v" id="chartImpVal">/);
-  assert.match(PAGE, /id="chartExpChip"[^>]*><i class="chart-chip__sw"><\/i><span class="chart-chip__k">Bán<\/span><b class="chart-chip__v" id="chartExpVal">/);
-  assert.ok(PAGE.indexOf('id="chartImpChip"') < PAGE.indexOf('id="chartExpChip"'));
+  assert.match(PAGE, /chart-chip--imp"[^>]*><i class="chart-chip__sw"><\/i><span class="chart-chip__k">Nhập<\/span><b class="chart-chip__v" id="chartImpVal">/);
+  assert.match(PAGE, /chart-chip--exp"[^>]*><i class="chart-chip__sw"><\/i><span class="chart-chip__k">Bán<\/span><b class="chart-chip__v" id="chartExpVal">/);
+  assert.ok(PAGE.indexOf('chart-chip--imp"') < PAGE.indexOf('chart-chip--exp"'));
 });
 
 test('2.15.0 thanh tiêu đề điện thoại: ô tìm/ô chọn đơn không chiếm cả hàng riêng (flex 100%)', () => {
@@ -6885,7 +6885,7 @@ function deskChart(today, txs, hoverX) {
   const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => { calls.push([k, a, t.fillStyle, t.strokeStyle]); return { width: 0 }; }), set: (t, k, v) => { t[k] = v; return true; } });
   const mk = () => ({ value: '', textContent: '', style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] || null; }, classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} }, focus() {}, select() {} });
   const cv = { offsetParent: {}, offsetLeft: 0, offsetTop: 0, clientWidth: 970, clientHeight: 400, parentNode: { clientWidth: 970 }, width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 970, height: 400 }) };
-  const els = { '#syncLine': mk(), '#statsChart': cv, '#chartMonth': mk(), '#chartImpChip': mk(), '#chartExpChip': mk(), '#chartImpVal': mk(), '#chartExpVal': mk(), '#chartPrfVal': mk(), '#chartTipSr': mk(), '#chartTip': mk(), '#chartYrL': mk(), '#chartPrev': mk(), '#chartNext': mk() };
+  const els = { '#syncLine': mk(), '#statsChart': cv, '#chartMonth': mk(), '#chartImpVal': mk(), '#chartExpVal': mk(), '#chartPrfVal': mk(), '#chartTipSr': mk(), '#chartTip': mk(), '#chartYrL': mk(), '#chartPrev': mk(), '#chartNext': mk() };
   const FakeDate = fakeClock(...today);
   const R = makeEl(); R.classList = { contains: k => k === 'desktop', add() {}, remove() {}, toggle() {} };
   const doc = { readyState: 'loading', hidden: false, activeElement: null, documentElement: R, body: makeEl(), querySelector(s) { return els[s] || null; }, querySelectorAll() { return []; }, createElement() { return makeEl(); }, createElementNS() { return makeEl(); }, addEventListener() {}, removeEventListener() {} };
@@ -7043,8 +7043,8 @@ test('2.34.0 giao diện: 3 nút Năm|Tháng|Ngày (Ngày chọn sẵn), không 
   assert.ok(PAGE.includes('html.desktop .thk__m{display:inline-flex;height:26px;') && PAGE.includes('.thk__m button.on{background:rgba(255,255,255,.18)'));
   assert.ok(!deskBlock().includes('thk__m') && !/thk__n|thk__g/.test(PAGE));
   const tip = PAGE.slice(PAGE.indexOf('id="chartTip"'), PAGE.indexOf('id="chartTipSr"'));
-  const ids = [...tip.matchAll(/id="(chart\w+Chip)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ['chartImpChip', 'chartExpChip', 'chartPrfChip', 'chartStkChip'], 'Nhập · Bán · Lợi nhuận · (trống) · Tồn kho');
+  const ids = [...tip.matchAll(/chart-chip--(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids, ['imp', 'exp', 'prf', 'stk'], 'Nhập · Bán · Lợi nhuận · (trống) · Tồn kho');
   assert.ok(/^\.chart-chip--prf,\.chart-chip--stk\{display:none\}$/m.test(PAGE), 'gốc ẩn 2 chip mới; 2.35.0 điện thoại bật lại bằng html:not(.desktop)');
   assert.ok(PAGE.includes('html.desktop #chartTip .chart-chip--stk{margin-left:auto}') && PAGE.includes('.chart-chip--prf .chart-chip__sw{background:#4ade80}') && PAGE.includes('.chart-chip--stk .chart-chip__sw{background:#a78bfa}'));
   assert.ok(!/chartMonths|data-s4/.test(PAGE));
@@ -9730,4 +9730,55 @@ test('2.41.25 chấm chip Kho tồn: chấm/nền >= 3:1 mọi nền, cả khi c
   assert.ok(PAGE.includes('.st-chip::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}'));
   assert.ok(PAGE.includes('.st-chip:not([data-n="0"])::before{background:var(--dot)}'));
   assert.ok(PAGE.includes('.st-chip::before{position:absolute;left:3px;top:3px}'), 'điện thoại: chấm không làm nút rộng thêm');
+});
+
+/* F1: tiến trình chết sau khi IDB commit, trước khi ghi cờ dirty/base vào localStorage */
+const F1_BOOT = async (data, lsEntries) => {
+  const b = idbEnv({ data }, lsEntries);
+  return b.client.loadLocalBundle();
+};
+async function f1Crash() {
+  const a = idbEnv({}, {}, []);
+  await a.client.loadLocalBundle();
+  a.client.setDb(IDB_DB('Đã đồng bộ', 40)); a.client.setBase(40); a.client.setDirty(false);
+  a.client.saveLocalFn(); await a.client.getIdbChain();
+  const before = Object.fromEntries(a.store); /* localStorage còn dirty=0, base cũ */
+  a.client.setDb(IDB_DB('Chưa gửi', 41)); a.client.setBase(40); a.client.setDirty(true);
+  a.client.saveLocalFn(); await a.client.getIdbChain();
+  return { data: a.state.data, before };
+}
+
+test('F1: chết giữa IDB commit và ghi cờ → mở lại vẫn thấy thay đổi chưa gửi (dirty + base đúng), init không lấy hub đè', async () => {
+  const { data, before } = await f1Crash();
+  assert.equal(before.kho_db_dirty_v1, '0');
+  const bun = await F1_BOOT(data, before);
+  assert.equal(bun.local.products[0].name, 'Chưa gửi');
+  assert.equal(bun.wasDirty, true); assert.equal(bun.savedBase, 40);
+  const e = bootEnv({ ...before, kho_fix_upd_2408: '1' }, { indexedDB: fakeIdb({ data, puts: 0 }), __DB__: IDB_DB('Hub mới', 50) });
+  await tick();
+  assert.equal(JSON.parse(data.get('db')).products[0].name, 'Chưa gửi', 'bản chưa gửi không bị bản hub đè');
+  assert.ok(e.calls.includes('PUT'), 'gửi thay đổi lên (hub tự trả 409 nếu lệch base)');
+});
+
+test('F1: bản sạch không bị nhận nhầm là dirty; bản do bản app cũ ghi (không cập nhật cờ IDB) theo cờ localStorage', async () => {
+  const { data, before } = await f1Crash();
+  const c = idbEnv({ data }, before);
+  await c.client.loadLocalBundle();
+  c.client.setDb(IDB_DB('Đã gửi', 41)); c.client.setBase(41); c.client.setDirty(false);
+  c.client.saveLocalFn(); await c.client.getIdbChain();
+  const clean = await F1_BOOT(data, { ...before, kho_db_dirty_v1: '1' }); /* chết trước khi ghi cờ sạch */
+  assert.equal(clean.wasDirty, false); assert.equal(clean.savedBase, 41);
+  data.set('db', JSON.stringify(IDB_DB('Bản cũ ghi', 77))); /* lùi về bản app trước rồi nâng lại */
+  const old = await F1_BOOT(data, { kho_db_dirty_v1: '1', kho_cloud_base_v1: '60' });
+  assert.equal(old.wasDirty, true); assert.equal(old.savedBase, 60);
+});
+
+test('F1: di trú lại từ localStorage ghi cờ IDB theo localStorage (không giữ cờ IDB cũ)', async () => {
+  const { data } = await f1Crash();
+  const m = await F1_BOOT(data, { kho_db_local_v1: JSON.stringify(IDB_DB('Từ LS', 41)), kho_db_dirty_v1: '0', kho_cloud_base_v1: '45' });
+  assert.equal(m.wasDirty, false); assert.equal(m.savedBase, 45);
+  const again = await F1_BOOT(data, {});
+  assert.equal(again.wasDirty, false); assert.equal(again.savedBase, 45);
+  await F1_BOOT(data, { kho_db_local_v1: JSON.stringify(IDB_DB('LS bẩn', 46)), kho_db_dirty_v1: '1', kho_cloud_base_v1: '45' });
+  assert.equal((await F1_BOOT(data, {})).wasDirty, true, 'di trú giữ cờ dirty');
 });

@@ -828,7 +828,7 @@ function idbTx(mode, run){
   });
 }
 function idbGetRaw(){ return idbTx('readonly', function(st, set){ var r = st.get(IDB_REC); r.onsuccess = function(){ set(r.result); }; }); }
-function idbPutRaw(str){ return idbTx('readwrite', function(st){ st.put(str, IDB_REC); }); }
+function idbPutRaw(str, f){ return idbTx('readwrite', function(st){ st.put(str, IDB_REC); st.put(f, 'flags'); }); } /* F1: cờ dirty/base cùng transaction với raw; u = updatedAt của raw, lệch u (bản app cũ ghi raw) thì theo localStorage */
 /* Cờ "db từng nằm trong IndexedDB" (localStorage). Nếu IndexedDB hỏng/treo mà KHÔNG còn KEY localStorage thì bản trên máy không đọc được (idbLost): tuyệt đối không ghi KEY/cờ dirty (sẽ mất bản nháp chưa gửi), chỉ xem bản máy chủ. */
 var IDB_FLAG = 'kho_idb_v1', idbLost = false;
 function localBundleLS(){
@@ -841,19 +841,24 @@ function loadLocalBundle(){
   if (!idbAvailable()) return null;
   var lsRaw = null;
   try { lsRaw = localStorage.getItem(KEY) || null; } catch (e) {}
+  var flags = null;
   return idbOpen().then(function(h){
     idbHandle = h;
     return idbTx('readonly', function(st, set){ var r = st.get('base'); r.onsuccess = function(){ set(r.result); }; })
       .then(function(v){ if (v && typeof v.s === 'string') baseSnap = { u: num(v.u), s: v.s }; }, function(){})
       .then(function(){ return idbTx('readonly', function(st, set){ var r = st.get('sent'); r.onsuccess = function(){ set(r.result); }; }); })
       .then(function(v){ if (v && typeof v.s === 'string' && typeof v.i === 'string') noteSentBodyMem(v.i, v.s); }, function(){})
+      .then(function(){ return idbTx('readonly', function(st, set){ var r = st.get('flags'); r.onsuccess = function(){ set(r.result); }; }); })
+      .then(function(v){ flags = v; }, function(){})
       .then(idbGetRaw).then(function(idbRaw){
       if (typeof idbRaw !== 'string' || !idbRaw) idbRaw = null;
       var fromLS = !!lsRaw; /* KEY localStorage chỉ còn khi chưa di trú hoặc IDB từng lỗi giữa chừng: luôn mới hơn bản IDB */
       var raw = fromLS ? lsRaw : idbRaw;
       var bundle = { local: raw ? parseLocalRaw(raw) : null, wasDirty: readDirty(), savedBase: readBase() };
+      var u = num(bundle.local && bundle.local.updatedAt);
+      if (!fromLS && bundle.local && flags && flags.u === u) { bundle.wasDirty = !!flags.d; bundle.savedBase = num(flags.b); }
       if (!fromLS) { idbMode = true; try { localStorage.setItem(IDB_FLAG, '1'); } catch (e) {} return bundle; }
-      return idbPutRaw(lsRaw).then(function(){ return idbGetRaw(); }).then(function(back){
+      return idbPutRaw(lsRaw, { u: u, d: bundle.wasDirty, b: bundle.savedBase }).then(function(){ return idbGetRaw(); }).then(function(back){
         if (back === lsRaw) { var removed = false; try { localStorage.removeItem(KEY); removed = true; } catch (e) {} idbMode = removed; /* KEY còn mà idbMode=true sẽ làm bản cũ đè bản mới ở lần mở sau */ if (removed) { try { localStorage.setItem(IDB_FLAG, '1'); } catch (e) {} } } else idbMode = false;
         return bundle;
       }, function(){ idbMode = false; return bundle; });
@@ -883,12 +888,12 @@ function saveLocalLS(str, dirtyV, baseV){
   }
   if (keyOk && quotaNote) { quotaNote = ''; quotaWarned = false; renderSyncBadge(); }
 }
-/* IndexedDB: chụp chuỗi + cờ NGAY (đồng bộ, nhất quán), ghi tuần tự, bản mới nhất thắng; cờ dirty/base chỉ ghi vào localStorage SAU khi IDB đã commit (giữ nguyên bất biến "base đi cùng bản đã lưu"). IDB lỗi → rớt về localStorage với đúng bản đó, không mất dữ liệu. */
+/* IndexedDB: chụp chuỗi + cờ NGAY (đồng bộ, nhất quán), ghi tuần tự, bản mới nhất thắng; cờ dirty/base nằm cùng transaction IDB, bản sao localStorage chỉ ghi SAU khi IDB đã commit (giữ nguyên bất biến "base đi cùng bản đã lưu"). IDB lỗi → rớt về localStorage với đúng bản đó, không mất dữ liệu. */
 function idbDrain(){
   var snap = idbPending; idbPending = null;
   if (!snap) { idbBusy = false; return Promise.resolve(); }
   if (!idbMode) { try { saveLocalLS(snap.s, snap.d, snap.b); } catch (e) {} return idbDrain(); }
-  return idbPutRaw(snap.s).then(function(){
+  return idbPutRaw(snap.s, { u: snap.u, d: snap.d, b: snap.b }).then(function(){
     try { localStorage.setItem(DIRTY_KEY, snap.d ? '1' : '0'); } catch (e) {}
     try { localStorage.setItem(BASE_KEY, String(snap.b || 0)); } catch (e) {}
     if (quotaNote) { quotaNote = ''; quotaWarned = false; renderSyncBadge(); }
@@ -899,7 +904,7 @@ function idbDrain(){
 }
 function saveLocal(){
   if (idbMode) {
-    idbPending = { s: JSON.stringify(db), d: dirty, b: cloudBase };
+    idbPending = { s: JSON.stringify(db), u: num(db.updatedAt), d: dirty, b: cloudBase };
     if (!idbBusy) { idbBusy = true; idbChain = idbDrain(); }
     return;
   }

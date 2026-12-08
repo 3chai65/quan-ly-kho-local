@@ -7,7 +7,7 @@
  * Thời điểm tạo lấy từ trường ts; nếu thiếu thì suy ra từ mã (id):
  *   - TX_1793519408528_...  : 13 chữ số thập phân sau dấu gạch dưới = mili-giây
  *   - OD_mw77m3ci8nn9e, TX_mvyqgzfv4idsb : 8 ký tự đầu (hệ 36) = mili-giây
- * Kiểm tra cả giao dịch lẫn đơn thuốc. Chỉ đọc, không sửa gì.
+ * Chỉ kiểm giao dịch (đơn thuốc mẫu không có trường ngày). Chỉ đọc, không sửa gì.
  * Lưu ý: bản ghi cố ý chọn ngày cũ (ghi bù) cũng sẽ hiện ra; hãy tự xem từng dòng.
  */
 import fs from 'node:fs';
