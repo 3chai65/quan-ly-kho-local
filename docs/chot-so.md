@@ -37,7 +37,7 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 - Máy có thay đổi chưa gửi nhận 409 vì base cũ, đi theo luồng 409 hiện có (giữ bản nháp, hỏi Tải lại). Đơn đang soạn giữ nguyên; giao dịch chưa gửi mất như mọi lần 409 hiện nay.
 
 ## 5. Hoàn tác
-- Dừng `vn.kho.server` → đưa `backup-…-truoc-chot-<C>.db` về làm `app.db` theo quy trình khôi phục trong `docs/deploy.md` → khởi động lại → mọi máy bấm Tải lại.
+- Dừng `vn.kho.server` → đưa `backup-…-truoc-chot-<C>.db` về làm `app.db` theo quy trình khôi phục trong `README-LOCAL.md` → khởi động lại → mọi máy bấm Tải lại.
 - Backup mang `close_cutoff` cũ nên luật Bảo vệ tự về như trước. File `luu-tru` để lại cũng không sao.
 
 ## 6. Test và phá thử
@@ -46,22 +46,12 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 - Phá thử (mỗi lỗi phải bị test bắt): `<=` thay `<`; sanitize làm rơi cờ `open`; gỡ luật Bảo vệ; quên tăng `updatedAt`; ghi file lưu trữ sau commit.
 - Auditor Opus soi: endpoint, luật Bảo vệ, `validateState`/`sanitize`, Thống kê.
 
-## 7. App Mac và thứ tự triển khai
-- App Swift là app chính trên Mac (PWA Safari phụ), nên các ý dưới áp dụng cho app Swift.
+## 7. App Mac
 - App Mac cần: giữ cờ `open`; ẩn dòng `open` ở Lịch sử, Nhập tháng, chưa đọc và chặn sửa/xóa; cộng `closed.months` vào Thống kê; hiểu lỗi 409 "Sổ đã chốt".
-- Thứ tự: (1) hub + web có cờ `open`, luật Bảo vệ, summary, nút chốt còn ẩn; (2) cập nhật app Mac; (3) mở nút chốt.
-- App Mac cũ làm rơi cờ thì PUT bị chặn: dữ liệu không hỏng, chỉ chưa ghi được tới khi cập nhật.
-
-## 8. Khối lượng ước tính
-- Server ~150 dòng (hàm thuần `closePlan(state, C)` dùng chung cho dryRun và chạy thật); client ~100 dòng; test ~250 dòng.
-- Chỗ rút gọn: dùng lại `snapshotBeforeForce` (thêm tham số tên file) và luồng 409 sẵn có; không cần `writeState`.
 
 ## Đã kiểm hub (02/12/2026)
-- Bản sao sao lưu 02/12/2026 (Mac, chỉ đọc): 0 dòng BÁN thiếu giá vốn (`cost_vnd` NULL) trong 1279 dòng, nên lệch làm tròn từng tháng (docs/review.md R11) không xảy ra với dữ liệu hiện tại. Nếu sau này có dòng cũ thiếu giá vốn, closePlan chặn chốt với lời "lệch làm tròn" (test R12).
+- 0 dòng BÁN thiếu giá vốn (R11, docs/review.md §5).
 
 ## Điểm mở
 1. Đối chiếu bảng Tết.
-2. Ô "Năm" ở thanh bên tính theo năm sổ âm (đề xuất: có).
-3. Có bắt mọi máy đồng bộ xong mới cho chốt không (đề xuất: không, luật Bảo vệ đủ an toàn).
-4. Đổi nhãn "Đã bán" cho rõ phạm vi (từ mốc chốt C).
-5. Dòng `open` có hiện mờ trong Lịch sử nhập không (đề xuất: ẩn).
+2. Đổi nhãn "Đã bán" cho rõ phạm vi (từ mốc chốt C).

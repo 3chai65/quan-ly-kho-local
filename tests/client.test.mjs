@@ -9782,3 +9782,31 @@ test('F1: di trú lại từ localStorage ghi cờ IDB theo localStorage (không
   await F1_BOOT(data, { kho_db_local_v1: JSON.stringify(IDB_DB('LS bẩn', 46)), kho_db_dirty_v1: '1', kho_cloud_base_v1: '45' });
   assert.equal((await F1_BOOT(data, {})).wasDirty, true, 'di trú giữ cờ dirty');
 });
+
+/* Luật trước đây chỉ viết bằng chữ cho agent. */
+const repoText = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const PKG = () => JSON.parse(repoText('package.json'));
+
+test('luật: `npm run kiem` và CI chạy đủ 6 bộ test', () => {
+  const { kiem, ...scripts } = PKG().scripts, ci = repoText('.github/workflows/ci.yml');
+  for (const name of ['lint', 'lint:client', 'test:client', 'test', 'test:auth', 'test:sim']) {
+    const cmd = name === 'test' ? 'npm test' : 'npm run ' + name;
+    assert.ok(kiem.split(' && ').includes(cmd), 'kiem thiếu ' + cmd);
+    assert.ok(ci.split(/\r?\n/).some(l => l.endsWith(' ' + cmd) || l.endsWith(' ' + scripts[name])), 'CI thiếu ' + cmd);
+  }
+});
+
+test('luật: không thêm thư viện khi chưa được duyệt', () => {
+  assert.deepEqual(Object.keys(PKG().dependencies).sort(), ['better-sqlite3', 'express']);
+  assert.deepEqual(Object.keys(PKG().devDependencies), ['eslint']);
+});
+
+test('luật: trang và manifest không tải tài nguyên ngoài', async () => {
+  const { MANIFEST } = await import('../pwa.js');
+  assert.deepEqual((PAGE + MANIFEST).match(/(?:\b(?:src|href)\s*=\s*|url\(\s*|@import\s+|"src"\s*:\s*)["']?(?:https?:)?\/\/[^\s"')>]+/gi) || [], []);
+});
+
+test('luật: phiên bản khớp ở package.json, package-lock, README, CHANGELOG', () => {
+  const v = PKG().version, lock = JSON.parse(repoText('package-lock.json'));
+  assert.deepEqual([lock.version, lock.packages[''].version, repoText('README.md').match(/Phiên bản mã: \*\*([\d.]+)\*\*/)[1], repoText('CHANGELOG.md').match(/^## \[([\d.]+)\]/m)[1]], [v, v, v, v]);
+});

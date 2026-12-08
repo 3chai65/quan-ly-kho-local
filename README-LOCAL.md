@@ -39,6 +39,8 @@ Triển khai bản mới: xem `docs/deploy.md`. Cài phụ thuộc: `PATH=/opt/h
 - Server tự tạo **1 bản backup/ngày** vào `~/kho/data/backups/`, tên `backup-YYYY-MM-DD.db`, giữ **30 bản** gần nhất (chụp trước lần ghi đầu tiên trong ngày, bằng `VACUUM INTO`); thêm bản `backup-YYYY-MM-DD-truoc-ghi-de-HHmmssSSS.db` (giữ **10 bản**) trước mỗi lần ghi đè chủ động (`X-Force`); bản `backup-YYYY-MM-DD-truoc-chot-<mốc>.db` trước mỗi lần chốt sổ được **giữ vĩnh viễn** (không tự xóa).
 - Xem danh sách: trong app (Sao lưu & khôi phục → Bản sao lưu trên máy chủ, chỉ xem), thư mục `backups/`, hoặc `GET /api/backups` (chỉ thiết bị chủ: chưa duyệt 401, thành viên 403; tab Sao lưu của thành viên báo "Chỉ thiết bị Chủ xem").
 - **Sao lưu ra ngoài máy**: `~/kho/sao-luu.sh` (LaunchAgent `vn.kho.saoluu`, 19:00 hằng ngày, cần phiên đăng nhập và Google Drive đang mở) chép `backups`, `auth.db` (bằng `sqlite3 .backup`), `caddy-data`, `luu-tru` sang `~/Library/CloudStorage/GoogleDrive-<tài khoản>/My Drive/Kho-sao-luu/`, bằng `rsync` không `--delete`. Log `~/kho/logs/sao-luu.log` phải kết thúc bằng "xong", không có dòng CẢNH BÁO. Chạy tay: `~/kho/sao-luu.sh`.
+  - Script bỏ qua `certificates/`, `last_clean.json`, `intermediate.*` (Caddy tự sinh lại), vẫn chép `root.*`. Bản cũ: `~/kho/sao-luu.sh.bak-19-11`, `.bak-21-11`.
+  - Hỏng thì không có thông báo: đọc dòng cuối log. `Operation not permitted` → cấp Full Disk Access cho `/bin/zsh` và `/usr/bin/rsync`. Drive này chỉ để sao lưu kho; rà dung lượng khi vượt ~1 GB.
 - **Backup thủ công:** nút "Sao lưu" trong app tải file JSON theo trình duyệt của từng thiết bị; backup thật là `app.db` trong `backups/` và bản trên Drive.
 
 ## Khôi phục từ bản sao lưu
@@ -95,8 +97,12 @@ kho đang chạy bằng cách copy `app.db` (mục sao lưu phía trên), không
 Bản `kho-backup-2026-11-06.json` trong `data/luu-tru/` xuất lúc 19:48, muộn hơn `backup-2026-11-06.db` (14:51), và có thêm đơn bán lẻ `TX_mw4yzqmggwli1` (Cam Thảo 0,1 kg, thành tiền 20 nghìn) mà sổ hiện tại không còn; khôi phục từ JSON này sẽ đưa đơn đó trở lại.
 
 ## Chạy test
-Chạy trên Windows hoặc CI, không chạy trên hub Mac.
+Chạy trên Windows hoặc CI, không chạy trên hub Mac. Node 22 (`nvm use 22`); better-sqlite3 lỗi thì xóa `node_modules` + `npm ci` (không `npm rebuild`).
 ```powershell
+npm run kiem
+```
+CI (`.github/workflows/ci.yml`) chạy test server/auth/sim trong Docker vì better-sqlite3 cần build native; `DATA_DIR` đặt thư mục tạm để không chạm dữ liệu thật.
+
 # Node 22 (`.nvmrc`); không dùng Node 24+/26 (better-sqlite3 11.x không build). Windows: dùng Node 22 (`nvm use 22`); nếu better-sqlite3 lỗi thì xóa `node_modules` + `npm ci` (không dùng `npm rebuild`).
 npm run lint                         # kiểm cú pháp
 node --test tests/client.test.mjs    # test client
@@ -126,17 +132,6 @@ Từ 2.39.3 server KHÔNG còn hàm đổi đơn vị: các bản nghìn đồng
 `~/kho/data/luu-tru/` và `backups/` nằm cùng ổ với `app.db`; `sao-luu.sh` chép chúng sang Google Drive mỗi ngày (không mirror, không xóa ở đích). Vài tháng mở thử một file `.db` trong `Kho-sao-luu/backups` bằng `sqlite3 <file> "pragma integrity_check;"`.
 
 **Không làm mất `~/kho/caddy-data`** — chứa CA nội bộ; mất là phải cài lại chứng chỉ trên mọi thiết bị.
-
-`auth.db` được `sao-luu.sh` sao lưu (bằng `sqlite3 .backup`, an toàn khi server đang chạy). Mất danh sách thiết bị thì đặt lại, vài phút là ghép lại được:
-
-```bash
-cd ~/kho/quan-ly-kho-local
-DATA_DIR=$HOME/kho/data PATH=/opt/homebrew/opt/node@22/bin:$PATH node scripts/auth-reset.mjs
-sudo launchctl kickstart -k system/vn.kho.server
-grep "Mã thiết lập" ~/kho/logs/server.out.log | tail -1    # mã nằm ở đây; không dán ra ngoài
-```
-
-Lệnh chỉ xóa bảng thiết bị và toàn bộ mã mời chưa dùng (bảng `invites`), không đụng `app.db`. Tên cookie `qlk_dev_…` giữ nguyên.
 
 ## Cài như ứng dụng
 
@@ -178,7 +173,12 @@ DATA_DIR=$HOME/kho/data PATH=/opt/homebrew/opt/node@22/bin:$PATH node scripts/au
 sudo launchctl kickstart -k system/vn.kho.server
 grep "Mã thiết lập" ~/kho/logs/server.out.log | tail -1
 ```
-Lệnh đầu xóa danh sách thiết bị và cả mã mời chưa dùng (không đụng `app.db`). Sau khi khởi động lại, log in mã thiết lập mới; thiết lập lại thiết bị chủ như trên. Chỉ chạy khi thật sự cần: mọi thiết bị khác bị đăng xuất, phải nhập lại bằng mã mời.
+Lệnh đầu xóa bảng `devices` và `invites` (không đụng `app.db`; tên cookie `qlk_dev_…` giữ nguyên). Sau khi khởi động lại, log in mã thiết lập mới (hoặc dùng `QLK_SETUP_CODE` nếu đã đặt); thiết lập lại thiết bị chủ như trên.
+- **Ai chạy:** người dùng, trực tiếp trên Mac mini hoặc qua SSH, cần `sudo`. Worker/agent KHÔNG tự chạy.
+- **Chỉ khi không còn thiết bị Chủ nào vào được:** mọi thiết bị (cả thành viên) bị đăng xuất. Còn một Chủ thì KHÔNG reset, tạo mã mời ở `/auth/devices`.
+- **Cửa sổ rủi ro:** từ lúc reset tới lúc có Chủ, ai trong LAN biết mã đều thành Chủ → thiết lập ngay, không để qua đêm.
+- KHÔNG dán mã thiết lập hay mã mời vào chat/báo cáo/kênh.
+- Đề xuất chưa làm (Người duyệt quyết): công cụ chỉ tạo mã mời Chủ mà không đăng xuất thành viên.
 
 ### Xử lý sự cố
 - Trang hiện `Forbidden` khi bấm Xác nhận hoặc Tham gia: mở lại trang bằng đúng một địa chỉ (không đổi giữa `localhost` và IP giữa chừng) rồi thử lại.

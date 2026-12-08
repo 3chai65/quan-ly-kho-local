@@ -9,7 +9,7 @@ Trước khi ghi dòng, đọc kênh lấy dòng triển khai gần nhất Mac �
 Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> commit: <hash…>; ĐIỀU KIỆN: thẻ v<mới> đã có trên origin (người dùng chỉ gắn sau CI xanh); chờ "bật".` Không ghi "chờ CI" kiểu khiến Mac phải hỏi lại.
 
 ## Các bước
-- Windows: dùng Node 22 (nvm use 22); nếu better-sqlite3 lỗi thì xóa node_modules + npm ci (không dùng npm rebuild). Trước mỗi commit chạy đủ `npm run lint`, `npm run lint:client`, `npm run test:client`, `npm test`, `npm run test:auth`, `npm run test:sim`.
+- Windows: dùng Node 22 (nvm use 22); nếu better-sqlite3 lỗi thì xóa node_modules + npm ci (không dùng npm rebuild). Trước mỗi commit chạy `npm run kiem`.
 - Windows: Người làm được tự commit + push thẳng `main` (`git push origin-local main`) khi test trên Windows xanh; không force-push. Đẩy thẻ và deploy chờ Người duyệt đồng ý; thẻ chỉ người dùng gắn: `git tag vX.Y.Z <hash>`, `git push origin-local vX.Y.Z`.
 - Mac (Người làm chạy, người dùng nhập `sudo`), trong `~/kho/quan-ly-kho-local`:
   1. `git rev-parse --short HEAD > ~/kho/truoc-khi-bat.txt` (đường lui);
@@ -17,30 +17,21 @@ Mẫu dòng: `Triển khai v<mới> = <hash>; khoảng v<hub>..v<mới> = <n> co
   3. `git fetch origin --tags`; kiểm thông điệp thẻ, `git rev-list --count <thẻ cũ>..<thẻ mới>` và `git log --oneline <thẻ cũ>..<thẻ mới>` phải khớp danh sách commit đã duyệt, khác thì dừng lại hỏi; rồi `git checkout --detach vX.Y.Z`;
   4. `PATH=/opt/homebrew/opt/node@22/bin:$PATH npm ci --omit=dev`;
   5. `sudo launchctl kickstart -k system/vn.kho.server` (gặp `Input/output error` thì chờ vài giây rồi thử lại);
-  6. kiểm: `healthz` ok ở `127.0.0.1:8787` và `https://192.168.2.46`; từ máy Windows `curl http://192.168.2.46:8787/healthz` PHẢI thất bại (server chỉ nghe 127.0.0.1 từ 2.38.36; LaunchDaemon và `~/kho/Caddyfile.mac` không được đặt `HOST` khác, Caddy proxy tới `127.0.0.1:8787`/`localhost:8787`) còn `https://192.168.2.46/healthz` phải ok; `package.json` đúng version; `pragma integrity_check` ok; số sản phẩm không đổi; `/` chưa đăng nhập trả 401; `~/kho/logs/server.err.log` không có lỗi mới.
+  6. kiểm: `healthz` ok ở `127.0.0.1:8787` và `https://192.168.2.46`; từ máy Windows `curl http://192.168.2.46:8787/healthz` PHẢI thất bại (LaunchDaemon và `~/kho/Caddyfile.mac` không được đặt `HOST` khác, Caddy proxy tới `127.0.0.1:8787`/`localhost:8787`) còn `https://192.168.2.46/healthz` phải ok; `package.json` đúng version; `pragma integrity_check` ok; số sản phẩm không đổi; `/` chưa đăng nhập trả 401; `~/kho/logs/server.err.log` không có lỗi mới.
 - Sau đó Giám sát (Haiku) kiểm lại. Báo cáo của Người làm ≤10 dòng, kèm hash trước/sau và "đã tự kiểm 3 câu". Cập nhật mục "Hiện tại" trong `docs/handover.md`.
 
 ## Đường lui
 - Mã: `git checkout --detach $(cat ~/kho/truoc-khi-bat.txt)`, `npm ci --omit=dev`, `kickstart`.
-- `app.db` hỏng: `sudo launchctl bootout system/vn.kho.server`; cất `app.db` CÙNG `app.db-wal`, `app.db-shm` sang tên `.hong-<giờ>` (xem README-LOCAL), rồi chép bản mới nhất trong `~/kho/data/backups/` thành `app.db` (xóa `-wal`/`-shm`); `sudo launchctl bootstrap system /Library/LaunchDaemons/vn.kho.server.plist`.
-- Khôi phục đầy đủ: xem `README-LOCAL.md` mục "Khôi phục từ bản sao lưu"; nên diễn tập trên thư mục thử, dùng cổng khác cổng thật.
+- `app.db` hỏng, khôi phục đầy đủ: `README-LOCAL.md` mục "Khôi phục từ bản sao lưu" (dừng server trước; nên diễn tập trên thư mục thử, cổng khác).
 
 ## Tauri (Windows) và đường lui giao diện
 - Cài đè Tauri: thoát app bằng khay "Thoát" (không taskkill), chạy `QuanLyKho_<bản>_x64-setup.exe /S` (bản mới nhất ở `G:\quan-ly-kho-tam\`; dựng từ repo quan-ly-kho-tauri, đầu ra `G:\quan-ly-kho-tam\tauri-target\release\bundle\nsis\`), mở lại; identifier `local.quanlykho.desktop` không đổi nên phiên giữ nguyên.
-- App Swift (repo quan-ly-kho-mac) là app chính trên Mac; PWA Safari (Kho.app) là phụ, dùng được khi app Swift hỏng. Tauri là bản Windows.
-- File phát sinh khi triển khai/đo: Windows `G:\quan-ly-kho-tam\`, Mac `~/kho-tam/`.
 
 ## Mac
 `pmset sleep 0`, `autorestart 1`, FileVault tắt (để hub tự lên lại sau mất điện), tường lửa bật (Caddy được phép). Node Homebrew mặc định (26) bị hỏng → luôn dùng node@22.
 
-## Sao lưu
-- Server: `data/backups/backup-<ngày>.db` (giữ 30 bản) + `truoc-ghi-de` (giữ 10 bản) + `truoc-chot-<mốc>` (mỗi lần chốt sổ, giữ vĩnh viễn).
-- `~/kho/sao-luu.sh` (LaunchAgent `vn.kho.saoluu`, 19:00) chép `backups`, `auth.db` (`sqlite3 .backup`), `caddy-data`, `luu-tru` sang Drive `Kho-sao-luu`, không dùng `--delete`. Cần Google Drive đang mở. Script bỏ qua `certificates/`, `last_clean.json`, `intermediate.*` (Caddy tự sinh lại); `root.*` vẫn được chép. Bản cũ: `~/kho/sao-luu.sh.bak-19-11`, `.bak-21-11`.
-- Hỏng thì không có thông báo: đọc dòng cuối `~/kho/logs/sao-luu.log`. Báo `Operation not permitted` → cấp Full Disk Access cho `/bin/zsh` và `/usr/bin/rsync`.
-- Tài khoản Drive này chỉ dùng cho sao lưu kho; rà lại dung lượng khi vượt ~1 GB. Mất `caddy-data` nghĩa là phải cài lại chứng chỉ trên mọi thiết bị.
-
-## Mất thiết bị chủ
-`scripts/auth-reset.mjs` (xóa `devices` + `invites`, không đụng `app.db`), rồi người dùng tự đọc mã trong log và nhập tại `/auth/setup`.
+## Sao lưu, mất thiết bị chủ
+Xem `README-LOCAL.md`.
 
 ## Dung lượng dữ liệu (2.39.0)
 - Server nhận body gzip (`Content-Encoding: gzip`) và thường; trần 32 MB tính sau giải nén. Client lưu db bằng IndexedDB (rớt về localStorage nếu lỗi).

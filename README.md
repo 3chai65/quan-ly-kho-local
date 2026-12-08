@@ -4,9 +4,7 @@ App quản lý kho dược liệu cá nhân (1 người dùng): nhập hàng, b�
 tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng nội bộ**, dữ liệu là
 **file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.26** (bản hub đang chạy: xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md`); lịch sử ở `CHANGELOG.md`.
 
-Hub thật chạy trên **Mac mini 192.168.2.46** (Node 22 + Caddy cài trực tiếp, **không Docker**).
-Mac mini đi dây. Windows (Wi-Fi 192.168.2.41; dây 192.168.1.4 chỉ ra internet) chỉ để phát triển; Docker/`G:\...\data` là bản lùi đóng băng từ
-16/11/2026, đừng bật cùng lúc với Mac.
+Hub thật chạy trên **Mac mini 192.168.2.46**, **không Docker**; Windows chỉ để phát triển. Vận hành, mạng, bản lùi: `README-LOCAL.md`.
 
 ## Phạm vi
 
@@ -23,8 +21,7 @@ Mac mini đi dây. Windows (Wi-Fi 192.168.2.41; dây 192.168.1.4 chỉ ra intern
 
 ## Tinh thần dự án (đặt từ đầu)
 
-- **PageSpeed/Lighthouse cao nhất có thể**: không tài nguyên ngoài (font/CDN/analytics),
-  ít request nhất có thể. SEO cố ý để thấp vì app riêng tư gửi `noindex`.
+- **PageSpeed/Lighthouse cao nhất có thể**: ít request nhất có thể. SEO cố ý để thấp vì app riêng tư gửi `noindex`.
 - **Gọn nhẹ và đơn giản**: ít file nhất; không framework, không build step.
 - **Tiền bạc và tồn kho phải chuẩn xác**: mọi thay đổi dữ liệu đi qua luồng của chính
   app, backup tự động.
@@ -66,29 +63,6 @@ Mac mini 192.168.2.46 (máy chủ)                 iPhone / PC / app Tauri (cùn
 - IP máy chủ phải cố định (DHCP Binding trên router). Đổi IP = cert không khớp, phải cài lại.
 - Chỉ dùng trong LAN, không mở ra Internet.
 
-## Cấu trúc
-
-| File/Thư mục | Vai trò |
-|---|---|
-| `server.js` | Server: API `/api/state`, đọc/ghi SQLite, lắp trang, tự động backup |
-| `src/page.js` | Ghép `src/index.html` + `src/style.css` + `src/app.js` thành `PAGE` (nhúng inline), cả điện thoại lẫn desktop |
-| `auth.js` | Xác thực thiết bị (cookie, mã mời, tối đa 2 thiết bị chủ) |
-| `pwa.js`, `src/icons/` | Manifest, icon, service worker passthrough (cài như ứng dụng) |
-| `tests/client.test.mjs` | Test logic client (tiền, tồn kho, đồng bộ) |
-| `tests/server.test.mjs` | Test `server.js` thật qua HTTP |
-| `tests/auth*.test.mjs` | Test xác thực thiết bị |
-| `scripts/auth-reset.mjs` | Đặt lại danh sách thiết bị (xóa `devices`, `invites`, không đụng `app.db`) |
-| `scripts/lint-client.mjs`, `tools/kiem-cu-phap.mjs` | Lint client / kiểm cú pháp |
-| `tools/kiem-tra-ngay.mjs`, `tools/doi-ngay-don.mjs` | Công cụ kiểm/đổi ngày đơn |
-| `Dockerfile` | Chỉ để CI build image chạy test server (không chạy hub). `docker-compose.yml` và `Caddyfile` (bản Docker cũ) đã bỏ từ 2.41.20 |
-| `.github/workflows/ci.yml`, `.nvmrc` | CI (Node 22) |
-| `README-LOCAL.md` | Hướng dẫn vận hành chi tiết (hub Mac mini, không Docker; Docker chỉ nhắc như bản lùi đóng băng) |
-| `CHANGELOG.md` | Lịch sử thay đổi (Keep a Changelog + SemVer) |
-| `BAO-CAO-REVIEW.md` | Lỗi reviewer đã báo: đã sửa/không sửa và lý do |
-
-Ngoài repo, trên Mac: `~/kho/data/` (dữ liệu, **không đụng**), `~/kho/Caddyfile.mac`,
-`~/kho/sao-luu.sh`, `~/kho/logs/`, `~/kho/truoc-khi-bat.txt` (hash đường lui).
-
 ## Chạy
 
 Server chạy sẵn bằng LaunchDaemon, tự lên lại sau khi Mac khởi động; không cần chạy tay.
@@ -105,20 +79,12 @@ sudo launchctl kickstart -k system/vn.kho.server # khởi động lại server
 - Máy Mac cần: không ngủ (`pmset sleep 0`), tự khởi động lại khi mất điện (`autorestart 1`),
   Google Drive mở khi đăng nhập để sao lưu 19:00 chạy được.
 
-**Triển khai bản mới** (chỉ khi có duyệt): trên Windows gắn thẻ `vX.Y.Z` và push; trên Mac
-lưu hash hiện tại vào `~/kho/truoc-khi-bat.txt`, chạy `~/kho/sao-luu.sh`,
-`git fetch origin --tags && git checkout --detach vX.Y.Z`, `npm ci --omit=dev`,
-`sudo launchctl kickstart -k system/vn.kho.server`, rồi kiểm `healthz`,
-`pragma integrity_check`, `/` chưa đăng nhập trả 401. Hỏng thì checkout lại hash đường lui.
+**Triển khai bản mới và đường lui:** `docs/deploy.md`.
 
 ## Chạy test
 
 ```bash
-npm run test:client                       # test client (Edge headless cho ca đo bố cục)
-npm test                                  # test server (cần better-sqlite3, Node 22)
-npm run test:auth                         # test xác thực
-npm run lint                              # kiểm cú pháp (+ npm run lint:client)
-npm run test:sim                          # giả lập đồng bộ cố định + hồi quy (tests/sim/*.test.mjs)
+npm run kiem    # đủ 6 bộ (Node 22)
 ```
 
 Test server/auth dùng `DATA_DIR` tạm, không chạm dữ liệu thật; CI chạy chúng trong Docker.
@@ -169,46 +135,9 @@ Kiểm đồng bộ và WebKit: xem [`docs/kiem-thu.md`](docs/kiem-thu.md).
    - **409**: tự gộp rồi gửi lại (tối đa 3 lần liên tiếp, sau đó chờ nhịp sau); 409 "sổ đã chốt" không gộp, báo lỗi và giữ thay đổi.
 5. **Xác thực thiết bị** (từ 2.8.0): chỉ thiết bị đã được duyệt mới vào kho; xem mục “Xác thực thiết bị” trong `README-LOCAL.md`.
 
-## API
-
-| Endpoint | Mô tả |
-|---|---|
-| `GET /` | Trang app đầy đủ (SSR dữ liệu vào HTML); chưa đăng nhập trả 401 |
-| `GET /api/state` | State JSON, kèm `moneyUnit: "dong"` |
-| `PUT /api/state` | Ghi snapshot (cần `X-Base-Updated`, xem mục 4) |
-| `GET /api/backups` | Liệt kê các bản backup `.db` hiện có (chỉ thiết bị chủ; thành viên 403) |
-| `GET /api/unread`, `POST /api/unread/read` | Dấu chưa đọc của Lịch sử bán/nhập (không đổi `updatedAt`) |
-| `POST /api/close-year` | Chốt sổ năm âm (chỉ thiết bị chủ; `dryRun` xem trước; cần `X-Base-Updated`), `docs/chot-so.md` |
-| `GET /api/close-archive`, `GET /api/close-archive/:name` | Danh sách / tải file lưu trữ trước chốt (chỉ thiết bị chủ) |
-| `GET /healthz` | `ok`, không cần duyệt, không trả dữ liệu |
-| `GET/POST /auth/setup` | Thiết lập thiết bị chủ đầu tiên bằng mã in ở stdout (`~/kho/logs/server.out.log`); 404 sau khi đã có chủ |
-| `GET/POST /auth/join` | Thiết bị mới nhập mã mời |
-| `GET /auth/devices` | Quản lý thiết bị (trang HTML, chỉ thiết bị chủ) |
-| `POST /auth/devices/invite` | Tạo mã mời (thiết bị chủ) |
-| `POST /auth/devices/revoke` | Thu hồi thiết bị |
-| `POST /auth/devices/unlock` | Mở khóa nhập mã mời sau khi nhập sai nhiều lần |
-| `GET /manifest.webmanifest`, `/sw.js`, icon | PWA, công khai GET/HEAD |
-
-Mọi `/api/*` cần cookie thiết bị đã duyệt; thiếu cookie trả 401.
-
 ## Backup & khôi phục
 
-- **Tự động trong server**: 1 bản `~/kho/data/backups/backup-YYYY-MM-DD.db` mỗi ngày (giữ 30 bản),
-  chụp trước lần ghi đầu tiên trong ngày; và `backup-YYYY-MM-DD-truoc-ghi-de-*.db` (giữ 10 bản)
-  trước mỗi lần ghi đè chủ động (`X-Force`); `backup-YYYY-MM-DD-truoc-chot-<mốc>.db` trước mỗi lần chốt sổ, **giữ vĩnh viễn** (không tự xóa).
-- **Ra ngoài máy**: `~/kho/sao-luu.sh` (19:00) chép `backups`, `auth.db` (bằng `sqlite3 .backup`),
-  `caddy-data`, `luu-tru` sang Google Drive `Kho-sao-luu`; log `~/kho/logs/sao-luu.log`
-  phải kết thúc bằng "xong" và không có dòng CẢNH BÁO. Không dùng `--delete`/mirror.
-- **Khôi phục `app.db`**: dừng server (`sudo launchctl bootout system/vn.kho.server`), cất
-  `app.db` hiện tại sang tên khác, chép bản backup mới nhất còn hợp lệ thành `app.db`, xóa
-  `app.db-wal`/`-shm` cũ, bật lại (`sudo launchctl bootstrap system /Library/LaunchDaemons/vn.kho.server.plist`),
-  kiểm `integrity_check`. Mất `auth.db`: dữ liệu kho không mất, chỉ phải thiết lập lại thiết bị
-  (`scripts/auth-reset.mjs`, rồi vào `/auth/setup`).
-- **Trong app**: nút "Sao lưu" tải file JSON theo trình duyệt của từng thiết bị.
-  File xuất từ bản 2.6.6 có `moneyUnit: "dong"`. File không có cờ này (tiền theo nghìn) bị TỪ CHỐI
-  lúc khôi phục (từ 2.39.3, không nhân 1000). Muốn đúng từng đồng của kho đang chạy thì copy `app.db`, không đi đường JSON.
-- **Bản lùi Windows**: dữ liệu Docker cũ ở `G:\...\data` đóng băng từ 16/11/2026,
-  không ghi, không bật song song với Mac.
+Sao lưu tự động, khôi phục `app.db`, mất thiết bị chủ: `README-LOCAL.md`.
 
 ## Quy ước làm việc
 

@@ -12,9 +12,10 @@ Phạm vi: các repo quan-ly-kho-local, quan-ly-kho-tauri, quan-ly-kho-mac và h
 - Mẫu: `Việc X → vN (hash, CI). Làm: … Chưa làm: … Auditor: có/không. Số liệu: …` (gồm test, rủi ro/việc còn lại, trạng thái chờ "bật"/thẻ; việc chưa làm/bỏ ghi ở "Chưa làm"). Thêm dòng "đã tự kiểm 3 câu: cần thiết? dùng lại được gì? thêm ít mã nhất?", dòng cuối "KÊNH: → <bên cần đọc>".
 - Gửi người duyệt: ghi vào kho-kenh/kenh.md nếu làm được; không được thì người dùng chuyển file.
 - Việc worker không làm được (quyền, GUI, tài khoản): gom MỘT khối "VIỆC CỦA NGƯỜI DÙNG" cuối báo cáo, lệnh sao chép nguyên văn chạy được, kèm kết quả mong đợi. Không yêu cầu người dùng suy luận.
+- Chat chỉ gồm đường dẫn báo cáo và dòng KÊNH, không giải thích/đề xuất/hướng dẫn; câu hỏi và việc người dùng tự làm ghi trong báo cáo. Ngoại lệ: phiên triển khai trên Mac vẫn hỏi "bật" và nhập sudo trực tiếp.
 
 ## 3. Tự làm, không hỏi
-Sửa mã trong repo của mình; chạy test/lint/CI; tự commit và push thẳng nhánh chính khi ĐỦ lint, lint:client, client, server, auth, sim (Mac: swift test) xanh (đẩy thẻ, deploy: chờ Người duyệt); tạo/dọn thư mục ngày; đọc log, đọc repo khác (chỉ đọc); cài vào thư mục tạm của chính mình.
+Sửa mã trong repo của mình; chạy test/lint/CI; tự commit và push thẳng nhánh chính khi `npm run kiem` xanh (Mac: `swift test`) (đẩy thẻ, deploy: chờ Người duyệt); tạo/dọn thư mục ngày; đọc log, đọc repo khác (chỉ đọc); cài vào thư mục tạm của chính mình.
 
 ## 4. Hỏi trước (nêu: cái gì, vì sao, lệnh, cách lùi — trong báo cáo/kênh; chờ người duyệt trả lời)
 - Cài thêm app, công cụ, gói (kể cả npm/pip/brew/cargo) nếu thiếu.
@@ -30,3 +31,7 @@ Sửa mã trong repo của mình; chạy test/lint/CI; tự commit và push th�
 
 ## 6. Thư mục
 - Thư mục chính chỉ MỘT bản app, sạch, không file thừa. Thử nghiệm/beta/build thử/ảnh/báo cáo ở thư mục ngày hoặc build-thu (đúng MỘT bản lùi).
+- File không phải mã/tài liệu của app (báo cáo, ảnh, số đo, script một lần, bản xuất, log, bản build/gói cài thử, bản sao soi) ở ngoài repo và ngoài data/, trong thư mục ngày, tên kèm ngày; không đổ phẳng ở gốc thư mục tạm.
+- Không để file tạm ở gốc repo, ~/kho, Downloads, Documents. Trong repo chỉ giữ thứ được commit và đúng một bản chạy/phát hành. Mac cố định ngoài thư mục ngày: `build-thu/`, `ghi-chu/`, `mang-*.sh`.
+- Gói cài Tauri: giữ MỘT bản mới nhất ở `G:\quan-ly-kho-tam\`; đầu ra dựng nằm ngoài repo (`src-tauri/.cargo/config.toml`).
+- Không xóa/sửa file tạm không phải của mình; việc dọn do Người dùng quyết.

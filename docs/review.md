@@ -5,7 +5,7 @@
 
 ## 2. Chạy kiểm
 `nvm use 22` → `npm ci` → rồi lần lượt:
-`npm run lint`, `npm run lint:client`, `npm run test:client`, `npm test` (server), `npm run test:auth`.
+`npm run lint`, `npm run lint:client`, `npm run test:client`, `npm test` (server), `npm run test:auth`, `npm run test:sim`.
 Lỗi better-sqlite3: xóa `node_modules` rồi `npm ci` (không dùng `npm rebuild`).
 
 ## 3. Số liệu

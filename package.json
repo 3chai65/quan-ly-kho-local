@@ -16,6 +16,7 @@
     "sim": "node scripts/sim.mjs",
     "test:auth": "node --test --test-timeout=120000 tests/auth.test.mjs tests/auth.devices.test.mjs",
     "lint:client": "node scripts/lint-client.mjs",
+    "kiem": "npm run lint && npm run lint:client && npm run test:client && npm test && npm run test:auth && npm run test:sim",
     "lint": "node --check server.js && node --check auth.js && node --check pwa.js && node --check close.js && node tools/kiem-cu-phap.mjs"
   },
   "dependencies": {
