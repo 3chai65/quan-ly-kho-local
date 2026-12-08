@@ -4112,7 +4112,7 @@ test('2.15.15 Lưu đơn thuốc chén: điện thoại hỏi tên bằng prompt
     };
     els['#remedyPreset'].value = ''; els['#remedyName'].hidden = true; els['#remedyThang'].value = '1'; els['#remedyUnitPrice'].value = '1';
     const calls = { n: 0 };
-    const c = loadClient({ document: trackDoc(els), setTimeout() { return 0; }, clearTimeout() {}, fetch: N1_FAKE_FETCH,
+    const c = loadClient({ document: Object.assign(trackDoc(els), { createTextNode: () => makeEl() }), setTimeout() { return 0; }, clearTimeout() {}, fetch: N1_FAKE_FETCH,
       matchMedia: () => ({ matches: mobile }), prompt: () => { calls.n++; return answer; }, confirm: () => true });
     c.setDb({ products: [{ id: 'p1', name: 'Cam thảo', stock: 100, costPrice: 1000 }], transactions: [], prescriptions: [], updatedAt: 1, moneyUnit: 'dong' });
     c.setBase(1);
@@ -4628,7 +4628,7 @@ const NEW_213 = ['nhap-add', 'brand-tap'];
 const NEW_214 = [];
 /* 2.15.0: nút Tải lại (chỉ ở màn hình chính). */
 const NEW_215 = ['reload-app', 'open-backup-dir', 'bak-refresh'];
-const NEW_226 = ['close-preset', 'inv-low', 'inv-out', 'unread-all', 'close-preview', 'guide-open', 'guide-close']; // 2.40.0: nút chốt sổ (ẩn); // 2.32.0: lọc Kho tồn; // 2.26.0: nút ✕ bỏ đơn đang mở (desktop)
+const NEW_226 = ['close-preset', 'inv-low', 'inv-out', 'unread-all', 'close-preview', 'guide-open', 'guide-close', 'order-rename', 'order-save']; // 2.41.27: Sửa tên + Lưu đơn đã bán; // 2.40.0: nút chốt sổ (ẩn); // 2.32.0: lọc Kho tồn; // 2.26.0: nút ✕ bỏ đơn đang mở (desktop)
 /* 2.13.0 (N5) bỏ 4 nút Gần nhất/Tất cả: latest-imp, clear-imp, latest-exp, clear-exp. */
 const REMOVED_213 = ['latest-imp', 'clear-imp', 'latest-exp', 'clear-exp', 'merge-old', 'merge-do', 'close-merge', 'theme-menu'];
 const OLD_DATA_ACTIONS = ['backup-now', 'clear-exp', 'clear-imp', 'close-edit', 'close-merge', 'close-order', 'close-rec', 'close-tx',
@@ -9809,4 +9809,140 @@ test('luật: trang và manifest không tải tài nguyên ngoài', async () => 
 test('luật: phiên bản khớp ở package.json, package-lock, README, CHANGELOG', () => {
   const v = PKG().version, lock = JSON.parse(repoText('package-lock.json'));
   assert.deepEqual([lock.version, lock.packages[''].version, repoText('README.md').match(/Phiên bản mã: \*\*([\d.]+)\*\*/)[1], repoText('CHANGELOG.md').match(/^## \[([\d.]+)\]/m)[1]], [v, v, v, v]);
+});
+
+/* ===== 2.41.27: Sửa tên / Lưu đơn trong hộp đơn thuốc chén ĐÃ BÁN ===== */
+const soldRow = (id, pid, total, extra = {}) => ({ id, date: '2026-11-20', type: 'BAN', productId: pid, qty: 0.1, price: total * 10, total, cost: 100, rx: true, g: 50, thang: 2, unitPrice: 5000, ts: 5, oid: 'OD1', oname: 'Đơn Chú Bảo', ...extra });
+const soldDb = (extra = {}) => ({ moneyUnit: 'dong', updatedAt: 1, prescriptions: [],
+  products: [{ id: 'p1', name: 'Cam thảo', stock: 10, costPrice: 1000 }, { id: 'p2', name: 'Bạch truật', stock: 20, costPrice: 1000 }],
+  transactions: [soldRow('t1', 'p1', 6000), soldRow('t2', 'p2', 4000, { g: 20, qty: 0.04 })], ...extra });
+const soldAct = (c, a) => c.handleAction({ getAttribute: k => (k === 'data-action' ? a : null) });
+const idle = async c => { for (let i = 0; i < 50; i++) { await new Promise(r => setImmediate(r)); if (!c.isPushing()) await new Promise(r => setImmediate(r)); } };
+function soldClient(o = {}) {
+  const st = { confirms: [], prompts: [] };
+  const answers = (o.answers || []).slice(), oks = (o.oks || []).slice();
+  const els = { '#toast': makeEl(), '#toastMsg': makeEl(), '#orderRename': makeEl(), '#orderSave': makeEl(), '#orderBody': makeEl() };
+  const c = loadClient({ document: Object.assign(trackDoc(els), { createTextNode: () => makeEl() }), setTimeout() { return 0; }, clearTimeout() {}, fetch: N1_FAKE_FETCH,
+    prompt: (m, d) => { st.prompts.push([m, d]); return answers.length ? answers.shift() : null; },
+    confirm: m => { st.confirms.push(m); return oks.length ? oks.shift() : true; } });
+  c.setDb(soldDb(o.db)); c.setBase(1); c.setOrderCur('OD1');
+  return { c, st, els, toast: () => els['#toastMsg'].textContent, tx: () => c.getDb().transactions, rx: () => c.getDb().prescriptions };
+}
+
+test('2.41.27 Sửa tên: chỉ đổi oname của mọi dòng cùng đơn, viết hoa; tiền/tồn/vốn/ngày/thứ tự giữ nguyên; trống/hủy/"bán lẻ" không đổi', () => {
+  const other = soldRow('x', 'p1', 1, { oid: 'OD2', oname: 'Khác' });
+  const base = soldDb(); base.transactions.push(other);
+  const r = soldClient({ answers: ['  đơn   cô lan '], db: { transactions: base.transactions } });
+  const before = JSON.parse(JSON.stringify(r.c.getDb()));
+  soldAct(r.c, 'order-rename');
+  assert.deepEqual(r.st.prompts[0], ['Tên đơn', 'Đơn Chú Bảo']);
+  assert.deepEqual(Array.from(r.tx(), t => t.oname), ['Đơn Cô Lan', 'Đơn Cô Lan', 'Khác']);
+  const strip = a => JSON.parse(JSON.stringify(a)).map(t => { delete t.oname; return t; });
+  assert.deepEqual(strip(r.tx()), strip(before.transactions));
+  assert.deepEqual(JSON.parse(JSON.stringify(r.c.getDb().products)), before.products);
+  assert.equal(r.c.isDirty(), true);
+  for (const a of [null, '', '   ', 'đơn chú bảo', 'bán lẻ', 'a'.repeat(201)]) {
+    const s = soldClient({ answers: [a] });
+    soldAct(s.c, 'order-rename');
+    assert.deepEqual(Array.from(s.tx(), t => t.oname), ['Đơn Chú Bảo', 'Đơn Chú Bảo'], String(a));
+    assert.equal(s.c.isDirty(), false, String(a));
+  }
+});
+
+test('2.41.27 Sửa tên / Lưu đơn: đơn trước mốc chốt sổ không đổi tên; bán lẻ không có hai nút; đơn thuốc chén có', () => {
+  const r = soldClient({ answers: ['Tên Mới'], db: { closed: { cutoff: '2026-12-01', months: [] } } });
+  soldAct(r.c, 'order-rename');
+  assert.equal(r.st.prompts.length, 0);
+  assert.match(r.toast(), /sổ đã chốt/);
+  assert.equal(r.tx()[0].oname, 'Đơn Chú Bảo');
+  r.c.openOrder('OD1');
+  assert.equal(r.els['#orderRename'].hidden, false); assert.equal(r.els['#orderSave'].hidden, false);
+  const retail = soldClient({ answers: ['Tên Mới'], db: { transactions: [{ id: 'a', date: '2026-11-20', type: 'BAN', productId: 'p1', qty: 1, price: 1, total: 1, retail: true, oid: 'OD1', oname: 'Bán lẻ' }] } });
+  retail.c.openOrder('OD1');
+  assert.equal(retail.els['#orderRename'].hidden, true); assert.equal(retail.els['#orderSave'].hidden, true);
+  soldAct(retail.c, 'order-rename'); soldAct(retail.c, 'order-save');
+  assert.equal(retail.st.prompts.length, 0); assert.equal(retail.rx().length, 0);
+});
+
+test('2.41.27 Lưu đơn: lấy vị, gram mỗi thang, số thang, tổng tiền như đơn đã bán; không đụng giao dịch/tồn', () => {
+  const r = soldClient();
+  const before = JSON.stringify([r.tx(), r.c.getDb().products]);
+  soldAct(r.c, 'order-save');
+  const [p] = r.rx();
+  assert.equal(r.rx().length, 1);
+  assert.equal(p.name, 'Đơn Chú Bảo'); assert.equal(p.thang, 2); assert.equal(p.total, 10000);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.items)), [{ productId: 'p1', grams: 50 }, { productId: 'p2', grams: 20 }]);
+  assert.equal(JSON.stringify([r.tx(), r.c.getDb().products]), before);
+  assert.equal(r.c.getOrderCur(), null, 'đóng hộp để thấy thông báo');
+  assert.match(r.toast(), /Đã lưu đơn "Đơn Chú Bảo"/);
+});
+
+test('2.41.27 Lưu đơn trùng tên: đồng ý thì ghi đè đúng ID; từ chối thì nhập tên khác; hủy thì không đổi gì', () => {
+  const old = () => ({ prescriptions: [{ id: 'RX1', name: 'Đơn Chú Bảo', items: [{ productId: 'p1', grams: 1 }], total: 1, thang: 1 }] });
+  let r = soldClient({ db: old(), oks: [true] });
+  soldAct(r.c, 'order-save');
+  assert.equal(r.rx().length, 1); assert.equal(r.rx()[0].id, 'RX1'); assert.equal(r.rx()[0].total, 10000); assert.equal(r.rx()[0].items.length, 2);
+  r = soldClient({ db: old(), oks: [false], answers: ['bảo mới'] });
+  soldAct(r.c, 'order-save');
+  assert.equal(r.rx().length, 2); assert.equal(r.rx()[0].total, 1, 'đơn cũ nguyên'); assert.equal(r.rx()[1].name, 'Bảo Mới');
+  assert.equal(r.tx()[0].oname, 'Đơn Chú Bảo', 'không đổi tên đơn đã bán');
+  r = soldClient({ db: old(), oks: [false], answers: [null] });
+  soldAct(r.c, 'order-save');
+  assert.equal(r.rx().length, 1); assert.equal(r.rx()[0].total, 1); assert.equal(r.c.isDirty(), false);
+});
+
+test('2.41.27 Lưu đơn: vị đã xóa khỏi kho thì không lưu, báo rõ; đơn không đặt tên thì hỏi tên; một vị hai dòng thì cộng gram', () => {
+  let r = soldClient({ db: { products: [{ id: 'p1', name: 'Cam thảo', stock: 10, costPrice: 1000 }] } });
+  soldAct(r.c, 'order-save');
+  assert.equal(r.rx().length, 0); assert.match(r.toast(), /1 vị đã bị xóa/);
+  r = soldClient({ answers: ['thuốc ho'], db: { transactions: [soldRow('t1', 'p1', 6000, { oname: 'Đơn thuốc lẻ' }), soldRow('t2', 'p1', 4000, { g: 20, oname: 'Đơn thuốc lẻ' })] } });
+  soldAct(r.c, 'order-save');
+  assert.deepEqual(r.st.prompts[0], ['Tên đơn', '']);
+  assert.equal(r.rx()[0].name, 'Thuốc Ho');
+  assert.deepEqual(JSON.parse(JSON.stringify(r.rx()[0].items)), [{ productId: 'p1', grams: 70 }]);
+});
+
+async function twoSold(answer) {
+  const hub = fakeHub();
+  const s = soldDb(); hub.state = { moneyUnit: 'dong', products: s.products, transactions: s.transactions, prescriptions: [] };
+  const a = auDevice(hub), b = auDevice(hub, { prompt: () => answer });
+  await a.c.pullState(false); await b.c.pullState(false);
+  return { hub, a, b };
+}
+const hubRows = hub => hub.state.transactions.map(t => [t.id, t.oname, t.total]);
+
+test('2.41.27 đồng bộ: đổi tên rồi gửi, máy khác tải về thấy tên mới', async () => {
+  const { hub, a, b } = await twoSold('tên mới');
+  b.c.setOrderCur('OD1'); soldAct(b.c, 'order-rename'); await idle(b.c);
+  assert.deepEqual(hubRows(hub), [['t1', 'Tên Mới', 6000], ['t2', 'Tên Mới', 4000]]);
+  await a.c.pullState(false);
+  assert.deepEqual(Array.from(a.c.getDb().transactions, t => t.oname), ['Tên Mới', 'Tên Mới']);
+});
+
+test('2.41.27 đồng bộ: máy khác đã sửa tiền/xóa dòng cùng đơn, máy này đổi tên ⇒ tiền theo máy kia, tên mới, không hỏi, không hồi sinh dòng', async () => {
+  let t = await twoSold('tên mới');
+  t.a.c.delTx('t2'); await idle(t.a.c);
+  assert.deepEqual(hubRows(t.hub), [['t1', 'Đơn Chú Bảo', 10000]]);
+  t.b.c.setOrderCur('OD1'); soldAct(t.b.c, 'order-rename'); await idle(t.b.c);
+  assert.deepEqual(hubRows(t.hub), [['t1', 'Tên Mới', 10000]]);
+  assert.equal(t.hub.state.products[1].stock, 20.04, 'tồn hoàn đúng một lần');
+  assert.equal(t.b.confirms(), 0);
+  /* chiều ngược: đổi tên tới hub trước, máy giữ bản cũ mới xóa dòng */
+  t = await twoSold('tên mới');
+  t.b.c.setOrderCur('OD1'); soldAct(t.b.c, 'order-rename'); await idle(t.b.c);
+  t.a.c.delTx('t2'); await idle(t.a.c);
+  assert.deepEqual(hubRows(t.hub), [['t1', 'Tên Mới', 10000]]);
+  assert.equal(t.hub.state.products[1].stock, 20.04);
+  assert.equal(t.a.confirms(), 1, 'chỉ câu xác nhận xóa dòng, không hỏi xung đột');
+});
+
+test('2.41.27 gộp: hai máy đặt hai tên khác nhau thì hỏi; dòng không phải thuốc chén vẫn gộp như cũ', () => {
+  const c = loadClient({});
+  const S = (mut) => { const d = soldDb(); mut(d); return c.sanitize(d, []); };
+  let asks = 0;
+  const r = c.mergeState(S(() => {}), S(d => d.transactions.forEach(x => { x.oname = 'H'; })), S(d => d.transactions.forEach(x => { x.oname = 'L'; })), () => { asks++; return 'L'; });
+  assert.equal(asks, 2); assert.deepEqual(Array.from(r.state.transactions, x => x.oname), ['L', 'L']);
+  const R = f => S(d => { d.transactions.forEach(x => { delete x.rx; x.retail = true; }); f(d); });
+  const k = c.mergeState(R(() => {}), R(d => { d.transactions.pop(); }), R(d => { d.transactions[1].oname = 'L'; }), () => 'L');
+  assert.equal(k.state.transactions.length, 2); assert.equal(k.kept, 1);
 });

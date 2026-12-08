@@ -1740,7 +1740,6 @@ function savePreset(){
   var limPs = checkLimits('name', name) || checkLimits('thang', thang) || checkLimits('money', grand);
   for (var lg = 0; !limPs && lg < items.length; lg++) limPs = checkLimits('grams', items[lg].grams);
   if (limPs) { toast(limPs, 'error'); return; }
-  var msg;
 
   if (!cur) {
     var byName = presetByName(name);
@@ -1751,6 +1750,14 @@ function savePreset(){
     }
   }
 
+  cur = putPreset(cur, name, items, grand, thang);
+  if (sel) sel.value = cur.id; /* renderPresetOptions giữ lựa chọn này và tự gọi updatePresetUI */
+  renderPresetOptions();
+  if (nameInp) nameInp.value = cur.name;
+  afterSaveDone();
+}
+function putPreset(cur, name, items, grand, thang){
+  var msg;
   if (cur) {
     cur.items = items;
     cur.total = money(grand);
@@ -1763,10 +1770,55 @@ function savePreset(){
     msg = 'Đã lưu đơn "' + name + '"';
   }
   commit(msg);
-  if (sel) sel.value = cur.id; /* renderPresetOptions giữ lựa chọn này và tự gọi updatePresetUI */
-  renderPresetOptions();
-  if (nameInp) nameInp.value = cur.name;
-  afterSaveDone();
+  return cur;
+}
+/* 2.41.27: hộp đơn thuốc chén ĐÃ BÁN: "Sửa tên" (chỉ đổi oname) và "Lưu đơn" (đưa vào đơn đã lưu). */
+function soldRemedy(){
+  var items = db.transactions.filter(function(t){ return t.oid && String(t.oid) === String(orderCur); });
+  return items.some(function(t){ return t.rx; }) ? items : null;
+}
+function renameSoldRemedy(){
+  var items = soldRemedy();
+  if (!items) return;
+  var cut = db.closed && db.closed.cutoff;
+  if (items.some(function(t){ return t.open || (cut && String(t.date) < cut); })) { toast('Đơn thuộc sổ đã chốt, không đổi tên được', 'error'); return; }
+  var name = capWords(window.prompt('Tên đơn', items[0].oname || ''));
+  if (!name || items.every(function(t){ return t.oname === name; })) return;
+  var bad = isRetailName(name) ? RETAIL_NAME_MSG : checkLimits('name', name);
+  if (bad) { toast(bad, 'error'); return; }
+  items.forEach(function(t){ t.oname = name; });
+  commit('Đã đổi tên đơn');
+}
+function saveSoldRemedy(){
+  var items = soldRemedy();
+  if (!items) return;
+  var gone = items.filter(function(t){ return !findProduct(t.productId); }).length;
+  if (gone) { toast('Đơn có ' + gone + ' vị đã bị xóa khỏi kho, không lưu được', 'error'); return; }
+  var thang = 1, grand = 0, list = [], byPid = Object.create(null);
+  items.forEach(function(t){ thang = Math.max(thang, Math.round(num(t.thang))); });
+  items.forEach(function(t){
+    var g = num(t.g) > 0 ? num(t.g) : num(t.qty) * 1000 / thang;
+    grand += num(t.total);
+    if (byPid[t.productId]) byPid[t.productId].grams = dec(byPid[t.productId].grams + g);
+    else list.push(byPid[t.productId] = { productId: t.productId, grams: dec(g) });
+  });
+  var name = items[0].oname === 'Đơn thuốc lẻ' ? '' : capWords(items[0].oname), cur = null;
+  for (;;) {
+    if (name) {
+      cur = presetByName(name);
+      if (cur && confirm('Đã có đơn "' + cur.name + '". Sửa đơn này bằng nội dung đơn đã bán?')) break;
+      if (!cur && !isRetailName(name)) break;
+      if (!cur) toast(RETAIL_NAME_MSG, 'error');
+    }
+    var asked = window.prompt(cur ? 'Không ghi đè. Nhập tên khác' : 'Tên đơn', name);
+    if (asked == null || !capWords(asked)) return;
+    name = capWords(asked);
+  }
+  var lim = checkLimits('name', name) || checkLimits('thang', thang) || checkLimits('money', grand);
+  for (var i = 0; !lim && i < list.length; i++) lim = checkLimits('grams', list[i].grams);
+  if (lim) { toast(lim, 'error'); return; }
+  closeOrder(); /* thông báo thường nằm dưới lớp phủ của hộp */
+  putPreset(cur, name, list, grand, thang);
 }
 function delPreset(){
   var sel = $('#remedyPreset');
@@ -2406,6 +2458,8 @@ function renderOrder(){
     if (pages > 1) renderPager(host, orderPage, pages, 'order');
   }
 
+  var isRx = items.some(function(t){ return t.rx; });
+  ['#orderRename', '#orderSave'].forEach(function(s){ var b = $(s); if (b) b.hidden = !isRx; });
   var params = $('#orderParams');
   if (params) params.hidden = !perThang;
   if (perThang) {
@@ -3733,6 +3787,14 @@ function mergeState(B, H, L, ask){
       return o;
     }
     if (!B) { if (h) { if (l && !same(l, h)) r.dropped++; return h; } return l || null; }
+    if (kind === 'tx' && b && b.rx) { /* 2.41.27: đổi tên đơn thuốc chén gộp riêng, không kéo theo tiền/tồn của dòng */
+      var noName = function(x){ var y = cp(x); delete y.oname; return J(y); };
+      if ((!h && l && noName(l) === noName(b)) || (!l && h && noName(h) === noName(b))) return null; /* chỉ đổi tên mà bên kia xóa dòng: theo lệnh xóa (hồi sinh dòng làm sai tiền đơn) */
+      if (h && l && h.oname !== l.oname && (h.oname === b.oname || l.oname === b.oname)) {
+        var nm = l.oname === b.oname ? h.oname : l.oname;
+        b = cp(b); h = cp(h); l = cp(l); b.oname = h.oname = l.oname = nm;
+      }
+    }
     if (!b) { if (l && h && !same(l, h)) { r.conflicts++; return ask(kind, b, h, l) === 'H' ? h : l; } return h || l || null; }
     if (!l && !h) return null;
     if (!h) { if (same(l, b)) return null; r.kept++; return l; }
@@ -4650,6 +4712,8 @@ function handleAction(btn){
     case 'del-order': delOrder(id); break;
     case 'order-view': openOrder(btn.getAttribute('data-oid')); break;
     case 'close-order': closeOrder(); break;
+    case 'order-rename': renameSoldRemedy(); break;
+    case 'order-save': saveSoldRemedy(); break;
     case 'note-edit': {
       noteEditIdx = parseInt(btn.getAttribute('data-idx'), 10);
       renderNote();

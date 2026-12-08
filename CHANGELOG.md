@@ -5,6 +5,11 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.27] — 2026-12-08
+### Thêm
+- Hộp chi tiết đơn thuốc chén đã bán: "Sửa tên" (đổi tên mọi dòng cùng đơn, không đổi tiền/tồn/vốn/ngày) và "Lưu đơn" (đưa vào đơn đã lưu, trùng tên thì hỏi ghi đè hoặc nhập tên khác).
+- Gộp đồng bộ: tên đơn gộp riêng; máy kia sửa/xóa dòng cùng đơn thì giữ tiền/tồn của máy kia.
+
 ## [2.41.26] — 2026-12-08
 ### Sửa lỗi
 - Đóng app đúng lúc IndexedDB vừa ghi xong mà cờ chưa vào localStorage: lần mở sau bản hub đè mất thay đổi chưa gửi. Cờ dirty/base nay ghi cùng transaction với dữ liệu (khóa `flags`).

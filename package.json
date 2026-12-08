@@ -1,6 +1,6 @@
 {
   "name": "quan-ly-kho-local",
-  "version": "2.41.26",
+  "version": "2.41.27",
   "private": true,
   "type": "module",
   "description": "Quản Lý Kho — hub Node + SQLite trên Mac mini (web/PWA, Tauri)",
