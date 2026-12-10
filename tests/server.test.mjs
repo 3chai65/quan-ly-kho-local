@@ -1670,3 +1670,23 @@ test('server.js: 2.41.28 sw.js không có handler fetch (rỗng vẫn bắt đi�
   const sw = await (await fetch(`${BASE}/sw.js`)).text();
   assert.ok(!/addEventListener\(\s*['"]fetch/.test(sw), sw);
 });
+
+test('server.js: 2.41.28 S1 — GET / sổ > 600 giao dịch không nhúng dữ liệu (NEED_FETCH), ≤ 600 vẫn nhúng', async () => {
+  const boot = async n => {
+    const r = await put(emptyState({
+      products: [{ id: 'S1P', name: 'S1', stock: n, costPrice: 1 }],
+      transactions: Array.from({ length: n }, (_, i) => ({ id: 'S1T' + i, date: '2026-11-06', type: 'NHAP', productId: 'S1P', qty: 1, price: 1, total: 1, ts: i + 1 }))
+    }), { 'X-Force': '1' });
+    assert.equal(r.status, 200, 'PUT ' + n);
+    const html = await (await fetch(`${BASE}/`, { headers: { Cookie: deviceCookie } })).text();
+    const m = html.match(/window\.__DB__=(.*?);\s*window\.__NEED_FETCH__=(\w+)/s);
+    assert.ok(m, 'phải có boot');
+    return { db: m[1], need: m[2], bytes: m[1].length };
+  };
+  const a = await boot(600);
+  assert.equal(a.need, 'false');
+  assert.ok(a.bytes < 200 * 1024 && JSON.parse(a.db).transactions.length === 600, 'sổ 600 GD nhỏ vẫn nhúng');
+  const b = await boot(601);
+  assert.equal(b.db, 'null');
+  assert.equal(b.need, 'true');
+});
