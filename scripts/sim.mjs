@@ -14,21 +14,22 @@ const opts = { n: Number(arg('n', 500)), seed0: Number(arg('seed', 1)), exhausti
 const which = arg('mutant', null);
 
 /* Đột biến server: chạy tests/server.test.mjs trong bản sao đã đột biến (không ghi vào repo). Bản sao KHÔNG đột biến phải xanh trước, nếu không "đỏ" chẳng chứng minh gì. */
-function serverTests(dir) {
+function serverTests(dir, file = 'tests/server.test.mjs', pattern = null) {
   fs.cpSync(path.join(ROOT, 'tests'), path.join(dir, 'tests'), { recursive: true });
-  const r = spawnSync(process.execPath, ['--test', 'tests/server.test.mjs'], { cwd: dir, encoding: 'utf8', timeout: 180000 });
+  const r = spawnSync(process.execPath, ['--test', ...(pattern ? ['--test-name-pattern=' + pattern] : []), file], { cwd: dir, encoding: 'utf8', timeout: 180000 });
   if (r.status === null) throw new Error('server test không chạy xong (' + (r.signal || (r.error && r.error.message)) + ')');
   return { ok: r.status === 0, tail: String(r.stdout || '').split('\n').filter(l => /^# (pass|fail)/.test(l)).join(' ') || ('exit ' + r.status) };
 }
-let cleanChecked = false;
+const cleanChecked = new Set(); /* 2.41.28: mutant có thể chỉ định file test (m.test, vd client.test cho đột biến src/app.js) */
 function serverTestsCatch(m, dir) {
   if (!m || !m.server) return null;
-  if (!cleanChecked) {
+  const file = m.test || 'tests/server.test.mjs', pat = m.testPattern || null, key = file + '|' + pat; /* bản sao chỉ có mã + tests: test cần docs/git thì lọc theo tên */
+  if (!cleanChecked.has(key)) {
     const clean = makeServerDir({ id: 'goc' });
-    try { const r = serverTests(clean); if (!r.ok) throw new Error('server test đỏ khi CHƯA đột biến: ' + r.tail); } finally { removeServerDir(clean); }
-    cleanChecked = true;
+    try { const r = serverTests(clean, file, pat); if (!r.ok) throw new Error(file + ' đỏ khi CHƯA đột biến: ' + r.tail); } finally { removeServerDir(clean); }
+    cleanChecked.add(key);
   }
-  const r = serverTests(dir);
+  const r = serverTests(dir, file, pat);
   return r.ok ? null : r.tail; /* test xanh dưới đột biến = chưa bắt được */
 }
 async function one(m) {
