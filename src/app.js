@@ -4193,7 +4193,7 @@ function pullState(manual){
       lastSyncOk = Date.now();
       renderSyncLine();
       /* A: cloudBase đổi trong lúc GET bay = một PUT đã xong sau khi hub đọc bản này → bản này CŨ, không áp. B: hộp sửa đang mở giữ tham chiếu vào db cũ → không thay db (autoRefresh áp sau khi đóng). */
-      if ((!wasDirty && dirty) || cloudBase !== base0 || dialogOpen()) return true;
+      if ((!wasDirty && dirty) || cloudBase !== base0 || dialogOpen()) return !manual; /* manual = Bỏ thay đổi: bản cũ/không áp thì KHÔNG báo xong (giữ dirty), nếu không máy báo sạch mà db lệch hub */
       cloudBase = num(server.updatedAt);
       setBaseSnap(JSON.stringify(server), cloudBase);
       /* Luôn thay db bằng bản máy chủ (cả ba chỗ gọi đều là chủ động bỏ nháp/khởi động); không bao giờ gửi PUT ở đây. */

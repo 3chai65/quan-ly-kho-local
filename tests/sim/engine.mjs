@@ -75,7 +75,7 @@ const EXPORTS = `
 globalThis.__sim = {
   getToasts: function(){ return globalThis.__toasts || []; }, getMl: function(){ return globalThis.__ml || []; },
   getDb: function(){ return db; }, setDb: function(v){ db = v; }, getBase: function(){ return cloudBase; }, isDirty: function(){ return dirty; },
-  pushState: pushState, pullState: pullState, autoRefresh: autoRefresh, freshThen: freshThen, pushPendingNow: pushPendingNow,
+  pushState: pushState, pullState: pullState, discardUnsynced: discardUnsynced, autoRefresh: autoRefresh, freshThen: freshThen, pushPendingNow: pushPendingNow,
   saveRetail: saveRetail, saveNhap: saveNhap, saveRemedy: saveRemedy, delTx: delTx, openTxEdit: openTxEdit, saveTxEdit: saveTxEdit, closeTxEdit: closeTxEdit, saveEdit: saveEdit, delProduct: delProduct,
   setRetailItems: function(v){ retailItems = v; }, getRetailItems: function(){ return retailItems; },
   setNhapList: function(v){ nhapList = v; }, getNhapList: function(){ return nhapList; },

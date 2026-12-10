@@ -27,4 +27,9 @@ export const REGRESS_CASES = {
   'S3: khoi phuc hub tu backup cu, may khac khong ghi de ban khoi phuc': [
     { a: 'op', m: 0, k: 'nhap', pid: 'PA', qty: 3 }, { a: 'settle' }, { a: 'backup' }, { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'settle' },
     { a: 'restore' }, { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'op', m: 1, k: 'banNgay', pid: 'PB', qty: 1 }, { a: 'settle' }, { a: 'khongHoiSinh' }],
+  'DL: Bo thay doi khi dang gop 409 va PUT gop rot: may khong duoc bao sach khi db lech hub': [
+    { a: 'op', m: 0, k: 'nhap', pid: 'PA', qty: 3 }, { a: 'settle' }, { a: 'op', m: 1, k: 'banNgay', pid: 'PA', qty: 1 },
+    { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'deliverM', m: 0, method: 'PUT' }, { a: 'op', m: 1, k: 'boNhapGiu' },
+    { a: 'deliverM', m: 1, method: 'PUT' }, { a: 'deliverM', m: 1, method: 'GET' }, { a: 'deliverM', m: 1, method: 'PUT', mode: 'lose' },
+    { a: 'op', m: 1, k: 'thaPull' }, { a: 'khongLech', m: 1 }, { a: 'settle' }],
 };

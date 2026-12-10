@@ -92,6 +92,15 @@ export async function doOp(sim, op) {
       sim.held = () => g.resolve({ status: r.status, ok: r.ok, headers: r.headers, json: async () => JSON.parse(r.text), text: async () => r.text });
       break;
     }
+    case 'boNhapGiu': { /* auditor 2.41.28: bấm Bỏ thay đổi (discardUnsynced); hub đọc GET ngay, phản hồi giữ tới 'thaPull' */
+      sim.discardP = a.discardUnsynced(); await tick();
+      const g = sim.pending().find(r => r.m === m && (r.opts.method || 'GET') === 'GET' && r.url.startsWith('/api/state'));
+      if (!g) return false;
+      g.done = true;
+      const r = await sim.hub.raw('GET', g.url, g.opts.headers || {});
+      sim.held = () => g.resolve({ status: r.status, ok: r.ok, headers: r.headers, json: async () => JSON.parse(r.text), text: async () => r.text });
+      break;
+    }
     case 'thaPull': if (sim.held) { const f = sim.held; sim.held = null; f(); await tick(); } break;
     case 'suaKhiPull': { /* 2.41.28 (B): mở hộp sửa giao dịch khi pullState đang bay; GET về khi hộp còn mở; lưu số lượng mới */
       const txs = a.getDb().transactions.filter(t => !t.open && t.type === 'BAN');
@@ -177,6 +186,7 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
       trace.push(JSON.stringify(s));
       if (s.a === 'op') await doOp(sim, s);
       else if (s.a === 'deliver') { const p = sim.pending(); if (p.length) await sim.deliver(p[s.idx % p.length], s.mode || 'ok'); }
+      else if (s.a === 'deliverM') { const r = sim.pending().find(r => r.m === sim.machines[s.m] && (r.opts.method || 'GET') === s.method && r.url.startsWith('/api/state')); if (r) await sim.deliver(r, s.mode || 'ok'); }
       else if (s.a === 'deliverAll') await sim.deliverAll(s.mode || 'ok');
       else if (s.a === 'wait') await sim.advance(s.ms == null ? 20000 : s.ms);
       else if (s.a === 'settle') await sim.settle();
@@ -191,6 +201,10 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
         const ids = new Set((await sim.hub.state()).transactions.map(t => t.id));
         sim.goneByRestore = new Set([...sim.expect.keys()].filter(id => !ids.has(id)));
         for (const id of sim.goneByRestore) sim.expect.delete(id);
+      }
+      else if (s.a === 'khongLech') { /* máy báo sạch (không dirty, không đang gửi/gộp) thì db phải khớp hub */
+        const hs = await sim.hub.state(), ids = x => x.transactions.map(t => t.id).sort().join(',');
+        for (const m of [sim.machines[s.m || 0]]) { const a = m.api; if (!a.isDirty() && !a.isPushing() && !a.isConflictOpen() && ids(a.getDb()) !== ids(hs)) stepViol.push({ code: 'DL', msg: m.name + ' báo sạch nhưng db lệch hub: máy ' + a.getDb().transactions.length + ' GD, hub ' + hs.transactions.length + ' GD, base ' + a.getBase() + ' hub ' + hs.updatedAt }); }
       }
       else if (s.a === 'khongHoiSinh') { for (const t of (await sim.hub.state()).transactions) if (sim.goneByRestore && sim.goneByRestore.has(t.id)) stepViol.push({ code: 'S3', msg: 'giao dịch đã mất do khôi phục backup sống lại trên hub (máy khác ghi đè bản khôi phục): ' + t.id }); }
       await tick(2);
