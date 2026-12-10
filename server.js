@@ -797,7 +797,7 @@ app.put('/api/state', (req, res) => {
 app.get('/', (req, res) => {
   let boot;
   try {
-    /* S1: sổ > ~600 giao dịch chắc chắn vượt MAX_INLINE (≈245 byte/GD) → không đọc + stringify cả sổ chỉ để bỏ đi; client tự GET /api/state. */
+    /* S1: sổ > 600 giao dịch thường vượt MAX_INLINE (dữ liệu thật ≈245 byte/GD) → NEED_FETCH luôn, không đọc + stringify cả sổ chỉ để bỏ đi (sổ ngắn dưới 200 KB mà > 600 dòng chỉ mất phần nhúng sẵn, client tự GET /api/state). */
     const n = db.prepare('SELECT COUNT(*) AS c FROM transactions').get().c;
     boot = n > 600 ? { json: 'null', needFetch: true } : bootJson(readState());
   } catch (e) {
