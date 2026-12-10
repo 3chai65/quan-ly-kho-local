@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -34,9 +35,12 @@ function freePort() {
 export async function startHub({ srcDir = ROOT, today = '2027-02-10', env } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlk-sim-'));
   const port = await freePort();
-  const child = spawn(process.execPath, ['server.js'], { cwd: srcDir, env: { ...process.env, ...(env || {}), PORT: String(port), DATA_DIR: dir, QLK_SETUP_CODE: SETUP_CODE, QLK_CLOSE_TODAY: today }, stdio: 'ignore' });
+  const run = () => spawn(process.execPath, ['server.js'], { cwd: srcDir, env: { ...process.env, ...(env || {}), PORT: String(port), DATA_DIR: dir, QLK_SETUP_CODE: SETUP_CODE, QLK_CLOSE_TODAY: today }, stdio: 'ignore' });
+  let child = run();
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 200; i++) { try { if ((await fetch(base + '/healthz')).ok) break; } catch (e) { /* chưa lên */ } await sleep(100); }
+  const up = async () => { for (let i = 0; i < 200; i++) { try { if ((await fetch(base + '/healthz')).ok) return; } catch (e) { /* chưa lên */ } await sleep(100); } };
+  const down = async () => { if (child.exitCode === null && child.signalCode === null) { const done = new Promise(r => child.once('exit', r)); child.kill(); await done; } };
+  await up();
   const su = await fetch(`${base}/auth/setup`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: SETUP_CODE, name: 'Sim' }).toString() });
   const cookie = String(su.headers.getSetCookie()[0] || '').split(';')[0];
   if (!cookie) throw new Error('không thiết lập được thiết bị chủ cho hub giả lập');
@@ -55,8 +59,11 @@ export async function startHub({ srcDir = ROOT, today = '2027-02-10', env } = {}
       if (r.status !== 200) throw new Error('reset hub lỗi ' + r.status + ' ' + r.text.slice(0, 200));
     },
     /* 2.41.21 (R3): chờ tiến trình con THOÁT (Windows khóa file đang mở) rồi mới xóa thư mục dữ liệu; lỗi xóa thì cảnh báo, không nuốt. */
+    /* 2.41.28 (S3): sao lưu như hub (VACUUM INTO) và khôi phục đúng quy trình README-LOCAL (dừng, chép backup vào app.db, xóa WAL/SHM, chạy lại; auth.db giữ nên cookie còn) */
+    async backup() { const Database = createRequire(path.join(srcDir, 'server.js'))('better-sqlite3'); const d = new Database(path.join(dir, 'app.db'), { readonly: true }); fs.rmSync(path.join(dir, 'sim-bak.db'), { force: true }); d.prepare('VACUUM INTO ?').run(path.join(dir, 'sim-bak.db')); d.close(); },
+    async restore() { await down(); for (const f of ['app.db-wal', 'app.db-shm']) fs.rmSync(path.join(dir, f), { force: true }); fs.copyFileSync(path.join(dir, 'sim-bak.db'), path.join(dir, 'app.db')); child = run(); await up(); },
     async stop() {
-      if (child.exitCode === null && child.signalCode === null) { const done = new Promise(r => child.once('exit', r)); child.kill(); await done; }
+      await down();
       try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); } catch (e) { console.warn('[sim] không xóa được ' + dir + ': ' + e.message); }
     }
   };

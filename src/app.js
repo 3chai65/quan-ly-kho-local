@@ -4176,7 +4176,7 @@ function checkServerData(raw, where){
   return { ok: false, state: null, bad: true };
 }
 function pullState(manual){
-  var wasDirty = dirty; /* 2.37.1: dirty bật SAU khi gửi GET = người dùng vừa ghi, không được đè */
+  var wasDirty = dirty, base0 = cloudBase; /* 2.37.1: dirty bật SAU khi gửi GET = người dùng vừa ghi, không được đè */
   return apiFetch('/api/state?t=' + Date.now())
     .then(function(r){
       if (r && r.status === 401) { noteAuthLost(); return null; }
@@ -4192,7 +4192,8 @@ function pullState(manual){
       authLost = false;
       lastSyncOk = Date.now();
       renderSyncLine();
-      if (!wasDirty && dirty) return true; /* giữ db và cloudBase: PUT của bản vừa ghi gặp 409 nếu máy khác đã đổi (luồng xung đột bình thường) */
+      /* A: cloudBase đổi trong lúc GET bay = một PUT đã xong sau khi hub đọc bản này → bản này CŨ, không áp. B: hộp sửa đang mở giữ tham chiếu vào db cũ → không thay db (autoRefresh áp sau khi đóng). */
+      if ((!wasDirty && dirty) || cloudBase !== base0 || dialogOpen()) return true;
       cloudBase = num(server.updatedAt);
       setBaseSnap(JSON.stringify(server), cloudBase);
       /* Luôn thay db bằng bản máy chủ (cả ba chỗ gọi đều là chủ động bỏ nháp/khởi động); không bao giờ gửi PUT ở đây. */
@@ -4656,6 +4657,8 @@ function restoreFromFile(file){
       return;
     }
     if (!confirm('Vừa tải về bản sao lưu dữ liệu hiện tại: "' + bakName + '".\nHãy kiểm tra file đã có trong thư mục Tải xuống rồi mới bấm OK.\nChưa thấy file thì bấm Hủy: dữ liệu chưa bị thay đổi.')) return;
+    /* D: pushState(…, force) bỏ qua khi đang gửi/gộp → cờ X-Force mất, khôi phục thành gộp thường. Chặn ngay tại đây (JS một luồng: không xen giữa kiểm và commit). */
+    if (pushing || conflictOpen || fixPending) { toast('Đang gửi hoặc đang gộp dữ liệu, thử lại sau vài giây', 'error'); return; }
     db = bak;
     resetDrafts();
     /* Restore là ghi đè chủ động: bỏ qua kiểm tra conflict và ép ghi lên máy chủ. */

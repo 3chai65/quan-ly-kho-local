@@ -15,8 +15,7 @@ export const MANIFEST = JSON.stringify({
 
 /* Không cache, không respondWith: mọi yêu cầu đi thẳng ra mạng (ít rủi ro nhất, không bao giờ phục vụ bản cũ). */
 export const SW_JS = "self.addEventListener('install',()=>self.skipWaiting());\n" +
-  "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));\n" +
-  "self.addEventListener('fetch',()=>{});\n";
+  "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));\n";
 
 export function mountPwa(app) {
   const ICONS = { '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],

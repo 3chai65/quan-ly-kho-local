@@ -1603,3 +1603,70 @@ test('R12 closePlan: tồn âm tại mốc, lệch làm tròn, không có giao d
   const none = plan([{ id: 'A', name: 'A', stock: 1, costPrice: 10 }], [T('n', '2026-03-01', 'NHAP', 'A', 1, 10, 10)]);
   assert.deepEqual(none.blocks, ['Không có giao dịch nào trước mốc 2026-02-17']);
 });
+
+/* ============================ 2.41.28: lỗi do review-opus-2 (10/12) tái hiện ============================ */
+test('server.js: 2.41.28 C — sau chốt, máy base cũ còn giao dịch trước mốc → 409 xung đột (gộp được), không phải 409 "sổ đã chốt"; X-Force/base mới vẫn bị luật Bảo vệ chặn', async () => {
+  const s = await closeServer({ QLK_CLOSE_TODAY: '2027-03-01' });
+  try {
+    const w = await s.call('PUT', '/api/state', { moneyUnit: 'dong', ...closeFixture() }, { 'X-Force': '1' });
+    assert.equal(w.status, 200, w.text);
+    const before = await s.get();
+    assert.equal((await s.call('POST', '/api/close-year', { cutoff: '2025-01-29' }, { 'X-Base-Updated': String(before.updatedAt) })).status, 200);
+    const after = await s.get();
+    /* máy chưa kéo bản sau chốt: db còn dòng trước mốc + một đơn mới sau mốc */
+    const mine = { ...before, transactions: [...before.transactions, { id: 'tNew', date: '2026-04-01', type: 'BAN', productId: 'A', qty: 1, price: 300, total: 300, cost: 120 }] };
+    mine.products = mine.products.map(p => p.id === 'A' ? { ...p, stock: p.stock - 1 } : p);
+    const stale = await s.call('PUT', '/api/state', mine, { 'X-Base-Updated': String(before.updatedAt), 'X-Op-Id': 'OP_c_stale' });
+    assert.equal(stale.status, 409, stale.text);
+    assert.equal(stale.body.conflict, true, 'xung đột thường: client gộp được');
+    assert.ok(!stale.body.closed, 'không phải "sổ đã chốt" (trước đây kẹt vĩnh viễn)');
+    const forced = await s.call('PUT', '/api/state', mine, { 'X-Force': '1' });
+    assert.equal(forced.status, 409); assert.equal(forced.body.closed, true, 'X-Force có dòng trước mốc vẫn bị chặn');
+    const cur = await s.call('PUT', '/api/state', mine, { 'X-Base-Updated': String(after.updatedAt) });
+    assert.equal(cur.status, 409); assert.equal(cur.body.closed, true, 'base đúng nhưng có dòng trước mốc vẫn bị chặn');
+  } finally { await s.stop(); rmDir(s.dir); }
+});
+
+test('server.js: 2.41.28 S3 — hub khôi phục từ backup cũ (quy trình README-LOCAL): PUT base MỚI hơn hub → 409, không ghi đè bản khôi phục', async () => {
+  const { default: Database } = await import('better-sqlite3');
+  const s = await closeServer();
+  const dir = s.dir, bak = path.join(os.tmpdir(), 'qlk-s3-' + process.pid + '-' + Date.now() + '.db');
+  let t = null;
+  try {
+    const st0 = emptyState({ products: [{ id: 'A', name: 'Hoàng kỳ', stock: 5, costPrice: 100 }], transactions: [{ id: 'n1', date: '2026-03-01', type: 'NHAP', productId: 'A', qty: 5, price: 100, total: 500 }] });
+    const r0 = await s.call('PUT', '/api/state', { moneyUnit: 'dong', ...st0 }, { 'X-Force': '1' });
+    const u0 = r0.body.updatedAt;
+    { const d = new Database(path.join(dir, 'app.db'), { readonly: true }); d.prepare('VACUUM INTO ?').run(bak); d.close(); }
+    const st1 = { ...st0, products: [{ id: 'A', name: 'Hoàng kỳ', stock: 4, costPrice: 100 }], transactions: [...st0.transactions, { id: 'sauBackup', date: '2026-03-02', type: 'BAN', productId: 'A', qty: 1, price: 200, total: 200, cost: 100 }] };
+    const r1 = await s.call('PUT', '/api/state', { moneyUnit: 'dong', ...st1 }, { 'X-Base-Updated': String(u0) });
+    assert.equal(r1.status, 200, r1.text);
+    await s.stop();
+    for (const f of ['app.db-wal', 'app.db-shm']) fs.rmSync(path.join(dir, f), { force: true });
+    fs.copyFileSync(bak, path.join(dir, 'app.db'));
+    t = await closeServer({}, dir); t.setCookie(s.cookie());
+    assert.equal(Number((await t.get()).updatedAt), u0, 'đã khôi phục');
+    const st2 = { ...st1, products: [{ id: 'A', name: 'Hoàng kỳ', stock: 3, costPrice: 100 }], transactions: [...st1.transactions, { id: 'moi', date: '2026-03-03', type: 'BAN', productId: 'A', qty: 1, price: 200, total: 200, cost: 100 }] };
+    const r2 = await t.call('PUT', '/api/state', { moneyUnit: 'dong', ...st2 }, { 'X-Base-Updated': String(r1.body.updatedAt), 'X-Op-Id': 'OP_s3' });
+    assert.equal(r2.status, 409, r2.text);
+    assert.equal(r2.body.conflict, true); assert.deepEqual(r2.body.ops, [], 'không có lần ghi nào sau base: client gộp B/H/L');
+    const hub = await t.get();
+    assert.deepEqual(hub.transactions.map(x => x.id), ['n1'], 'hub giữ đúng bản khôi phục');
+    const ok = await t.call('PUT', '/api/state', { moneyUnit: 'dong', ...st0 }, { 'X-Base-Updated': String(u0) });
+    assert.equal(ok.status, 200, 'base đúng bằng hub vẫn ghi được');
+  } finally { if (t) await t.stop(); else await s.stop(); rmDir(dir); fs.rmSync(bak, { force: true }); }
+});
+
+test('server.js: 2.41.28 E — thiết bị chưa đăng nhập gửi thân lớn tới đường công khai (/sw.js): server không đọc/giải nén thân', async () => {
+  const http = await import('node:http'), zlib = await import('node:zlib');
+  const bomb = zlib.gzipSync(Buffer.alloc(40 * 1024 * 1024, 0x61));
+  const status = await new Promise((res, rej) => {
+    const rq = http.request(BASE + '/sw.js', { method: 'GET', agent: false, headers: { 'Content-Type': 'text/plain', 'Content-Encoding': 'gzip', 'Content-Length': bomb.length } }, r => { r.resume(); r.on('end', () => res(r.statusCode)); });
+    rq.on('error', rej); rq.end(bomb);
+  });
+  assert.equal(status, 200, 'trước đây bộ đọc 32 MiB chạy trước: giải nén 40 MiB rồi trả 413');
+});
+
+test('server.js: 2.41.28 sw.js không có handler fetch (rỗng vẫn bắt điều hướng chờ SW khởi động)', async () => {
+  const sw = await (await fetch(`${BASE}/sw.js`)).text();
+  assert.ok(!/addEventListener\(\s*['"]fetch/.test(sw), sw);
+});

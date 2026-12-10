@@ -14,4 +14,17 @@ export const REGRESS_CASES = {
     { a: 'op', m: 0, k: 'del', i: 2 }, { a: 'settle' }, { a: 'khongKep' }],
   'chot: giao dich dung ngay moc khong bi go (date < cutoff, khong phai <=)': [
     { a: 'settime', t: '2027-02-06' }, { a: 'op', m: 0, k: 'nhap', pid: 'PA', qty: 2 }, { a: 'settle' }, { a: 'close', m: 0 }, { a: 'op', m: 1, k: 'nhap', pid: 'PB', qty: 1 }, { a: 'settle' }],
+  /* 2.41.28: lỗi do review-opus-2 (10/12) tái hiện */
+  'A: phan hoi GET cu ve sau khi PUT da xong khong duoc de don vua luu': [
+    { a: 'settle' }, { a: 'op', m: 0, k: 'giuPull' }, { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'deliverAll' },
+    { a: 'op', m: 0, k: 'thaPull' }, { a: 'op', m: 0, k: 'banNgay', pid: 'PB', qty: 1 }, { a: 'settle' }],
+  'B: sua giao dich khi pull dang bay khong lam lech ton': [
+    { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'settle' }, { a: 'op', m: 0, k: 'suaKhiPull', q: 2 }, { a: 'settle' }],
+  'C: chot so khi may kia con don chua gui (sau moc) -> don van len hub': [
+    { a: 'settime', t: '2027-01-20' }, { a: 'op', m: 0, k: 'nhap', pid: 'PA', qty: 2 }, { a: 'settle' },
+    { a: 'settime', t: '2027-02-10' }, { a: 'op', m: 1, k: 'banNgay', pid: 'PB', qty: 1 }, { a: 'deliverAll', mode: 'lose' },
+    { a: 'close', m: 0, noSettle: true }, { a: 'wait' }, { a: 'settle' }],
+  'S3: khoi phuc hub tu backup cu, may khac khong ghi de ban khoi phuc': [
+    { a: 'op', m: 0, k: 'nhap', pid: 'PA', qty: 3 }, { a: 'settle' }, { a: 'backup' }, { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'settle' },
+    { a: 'restore' }, { a: 'op', m: 0, k: 'banNgay', pid: 'PA', qty: 1 }, { a: 'op', m: 1, k: 'banNgay', pid: 'PB', qty: 1 }, { a: 'settle' }, { a: 'khongHoiSinh' }],
 };

@@ -76,6 +76,35 @@ export async function doOp(sim, op) {
       m.draftExpect = 1;
       break;
     }
+    case 'banNgay': { /* bán không qua freshThen (như freshThen hết 3 s chờ): lưu ngay, PUT đi ngay */
+      const pid = op.pid || 'PA', p = a.findProduct(pid);
+      if (!p || p.stock < (op.qty || 1)) return false;
+      a.setRetailItems([{ pid, kg: op.qty || 1, amount: (op.qty || 1) * 1500 }]); m.draftExpect = null;
+      track(sim, m, 'ban', () => { a.saveRetail(); a.setRetailItems([]); });
+      break;
+    }
+    case 'giuPull': { /* 2.41.28 (A): pullState gửi GET; hub đọc NGAY nhưng phản hồi giữ lại, thả ở 'thaPull' (đảo thứ tự ở tầng vận chuyển: h3/hai kết nối) */
+      a.pullState(false); await tick();
+      const g = sim.pending().find(r => r.m === m && (r.opts.method || 'GET') === 'GET' && r.url.startsWith('/api/state'));
+      if (!g) return false;
+      g.done = true;
+      const r = await sim.hub.raw('GET', g.url, g.opts.headers || {});
+      sim.held = () => g.resolve({ status: r.status, ok: r.ok, headers: r.headers, json: async () => JSON.parse(r.text), text: async () => r.text });
+      break;
+    }
+    case 'thaPull': if (sim.held) { const f = sim.held; sim.held = null; f(); await tick(); } break;
+    case 'suaKhiPull': { /* 2.41.28 (B): mở hộp sửa giao dịch khi pullState đang bay; GET về khi hộp còn mở; lưu số lượng mới */
+      const txs = a.getDb().transactions.filter(t => !t.open && t.type === 'BAN');
+      if (!txs.length) return false;
+      const t = txs[(op.i || 0) % txs.length];
+      a.pullState(false); await tick();
+      a.openTxEdit(t.id); sim.edited.add(t.id);
+      await sim.deliverAll('ok'); await tick();
+      m.els['#txEditQty'].value = String(op.q || 2);
+      track(sim, m, 'edit', () => a.saveTxEdit());
+      a.closeTxEdit();
+      break;
+    }
     case 'focus': m.fire('focus'); break;
     case 'hide': m.fire('visibilitychange'); break;
     case 'reload': m.draftExpect = null; /* app hỏi xác nhận trước khi mất đơn nháp (draftOk) */ for (const r of sim.pending()) if (r.m === m && (r.opts.method || 'GET') === 'GET') await sim.deliver(r, 'ok'); for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); await m.reload(); break; /* người dùng đợi thao tác lưu (đang làm mới) xong rồi mới tải lại; PUT vẫn có thể treo */
@@ -87,19 +116,22 @@ export async function doOp(sim, op) {
 }
 
 /** Chốt sổ do chủ làm bằng CODE THẬT của client (closePreview → closeRun), ngày giả 2027-02-10, D = 2027-02-05. Chỉ gọi sau settle. */
-export async function doClose(sim, mi = 0) {
+export async function doClose(sim, mi = 0, { noSettle = false } = {}) {
   const m = sim.machines[mi], a = m.api;
-  await sim.deliverAll('ok'); await sim.settle(); /* không bấm Chốt khi còn lệnh lưu đang bay (nếu không, checker so trước/sau sẽ báo oan) */
+  /* không bấm Chốt khi còn lệnh lưu đang bay (nếu không, checker so trước/sau sẽ báo oan). 2.41.28 (C) noSettle: máy khác còn thay đổi chưa gửi lúc chốt; chỉ giao yêu cầu của máy chốt */
+  const deliverMine = async () => { for (let g = 0; g < 50; g++) { const p = sim.pending().filter(r => r.m === m); if (!p.length) break; for (const r of p) await sim.deliver(r, 'ok'); await tick(); } };
+  if (noSettle) await deliverMine(); else { await sim.deliverAll('ok'); await sim.settle(); }
   const hs0 = await sim.hub.state();
   const before = { stock: hs0.products.map(p => [p.id, p.stock]), months: monthTotals(hs0) };
   sim.t = Date.parse('2027-02-10T05:00:00Z');
   m.promptAnswer = '2027-02-05';
   const p = a.closePreview();
-  await tick(); await sim.deliverAll('ok'); await p; await tick(4);
+  const dl = noSettle ? deliverMine : () => sim.deliverAll('ok');
+  await tick(); await dl(); await p; await tick(4);
   m.els['#closeConfirm'].value = 'CHOT 2026';
   const r = a.closeRun();
-  await tick(); await sim.deliverAll('ok'); await r; await tick(4);
-  await sim.settle();
+  await tick(); await dl(); await r; await tick(4);
+  if (!noSettle) await sim.settle(); /* noSettle: so trước/sau NGAY sau chốt; đơn máy kia gộp vào sau đó không phải lỗi chốt */
   const hs = await sim.hub.state();
   const v = [];
   /* tồn lệch lịch sử (hai máy cùng bán quá tồn, gộp kẹp 0) thì xem trước chốt sổ khóa nút Chốt (thiết kế AY) — không phải lỗi */
@@ -113,7 +145,8 @@ export async function doClose(sim, mi = 0) {
   if (JSON.stringify(hs.products.map(p => [p.id, p.stock])) !== JSON.stringify(before.stock)) v.push({ code: 'I8', msg: 'tồn từng vị đổi sau chốt' });
   const after = monthTotals(hs);
   if (JSON.stringify(after) !== JSON.stringify(before.months)) v.push({ code: 'I8', msg: 'tổng tiền theo tháng đổi sau chốt: ' + JSON.stringify(before.months) + ' → ' + JSON.stringify(after) });
-  sim.expect.clear(); sim.removed.clear();
+  if (noSettle) { const was = new Set(hs0.transactions.map(t => t.id)), now = new Set(hs.transactions.map(t => t.id)); for (const id of [...sim.expect.keys()]) if (was.has(id) && !now.has(id)) sim.expect.delete(id); sim.removed.clear(); await sim.settle(); } /* đơn chưa gửi của máy kia vẫn phải lên hub (I2) */
+  else { sim.expect.clear(); sim.removed.clear(); }
   return { v, closed: true };
 }
 function monthTotals(st) {
@@ -151,7 +184,15 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
         for (const m of sim.machines) for (const x of m.api.getToasts()) if (/tồn âm sau gộp đặt về 0/.test(x)) stepViol.push({ code: 'I1', msg: m.name + ' kẹp tồn dù không ai bán quá tồn: ' + x.slice(0, 120) });
       }
       else if (s.a === 'settime') sim.t = Date.parse(s.t + 'T05:00:00Z');
-      else if (s.a === 'close') { didClose = true; const c = await doClose(sim, s.m || 0); stepViol.push(...c.v); }
+      else if (s.a === 'close') { didClose = true; const c = await doClose(sim, s.m || 0, { noSettle: !!s.noSettle }); stepViol.push(...c.v); }
+      else if (s.a === 'backup') await sim.hub.backup();
+      else if (s.a === 'restore') { /* giao dịch hub mất do khôi phục: không còn "phải có" (I2), mà KHÔNG được sống lại */
+        await sim.hub.restore();
+        const ids = new Set((await sim.hub.state()).transactions.map(t => t.id));
+        sim.goneByRestore = new Set([...sim.expect.keys()].filter(id => !ids.has(id)));
+        for (const id of sim.goneByRestore) sim.expect.delete(id);
+      }
+      else if (s.a === 'khongHoiSinh') { for (const t of (await sim.hub.state()).transactions) if (sim.goneByRestore && sim.goneByRestore.has(t.id)) stepViol.push({ code: 'S3', msg: 'giao dịch đã mất do khôi phục backup sống lại trên hub (máy khác ghi đè bản khôi phục): ' + t.id }); }
       await tick(2);
     }
     /* I5 kiểm khi còn đang soạn; rồi người dùng soạn xong/hủy để máy được phép gửi lại (busyEditing chặn gửi lại) */

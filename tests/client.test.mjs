@@ -9946,3 +9946,21 @@ test('2.41.27 gộp: hai máy đặt hai tên khác nhau thì hỏi; dòng khôn
   const k = c.mergeState(R(() => {}), R(d => { d.transactions.pop(); }), R(d => { d.transactions[1].oname = 'L'; }), () => 'L');
   assert.equal(k.state.transactions.length, 2); assert.equal(k.kept, 1);
 });
+
+test('2.41.28 D: khôi phục từ file khi đang gửi → chặn, giữ db (trước đây thay db rồi pushState bỏ cờ X-Force vì pushing)', async () => {
+  const raw = JSON.stringify({ app: 'quan-ly-kho', data: { moneyUnit: 'dong', products: [{ id: 'p1', name: 'A Giao', stock: 1, costPrice: 85 }], transactions: [], prescriptions: [] } });
+  const heads = [];
+  const client = loadClient({
+    confirm: () => true, FileReader: readerOf(raw), Blob: class { constructor() {} },
+    fetch: (url, o) => { heads.push((o && o.headers) || {}); return new Promise(() => {}); } /* PUT đang bay, chưa về */
+  });
+  client.setDb({ products: [{ id: 'keep', name: 'Giữ', stock: 1, costPrice: 1 }], transactions: [], prescriptions: [], updatedAt: 1, moneyUnit: 'dong' });
+  client.setDirty(true);
+  client.pushState(false);
+  for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+  assert.equal(client.isPushing(), true, 'dữ kiện: đang gửi');
+  client.restoreFromFile({ size: raw.length });
+  for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+  assert.equal(client.getDb().products[0].name, 'Giữ', 'không thay db khi chưa gửi được X-Force');
+  assert.ok(!heads.some(h => h['X-Force'] === '1'));
+});

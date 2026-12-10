@@ -649,9 +649,8 @@ app.get('/healthz', (req, res) => {
 // Đặt TRƯỚC bộ đọc body để thiết bị lạ không đẩy được payload 32 MB lên.
 app.use(auth.gate);
 auth.mount(app, express.text({ type: '*/*', limit: '2kb' }));
-app.use(express.text({ type: '*/*', limit: MAX_BODY, inflate: true }));
-
 mountPwa(app);
+app.use(express.text({ type: '*/*', limit: MAX_BODY, inflate: true }));
 
 /* 2.40.9: ETag = source_updated_at (mọi lần ghi đều đổi nó). If-None-Match khớp → 304, KHÔNG gọi readState(). Chỉ GET; PUT không dùng ETag (xung đột vẫn theo X-Base-Updated). */
 function etagMatches(header, tag) {
@@ -740,11 +739,6 @@ app.put('/api/state', (req, res) => {
       warnReject(400, 'Dữ liệu không hợp lệ (' + checked.errors.length + ' lỗi)');
       return res.status(400).json({ success: false, error: 'Dữ liệu không hợp lệ', details: checked.errors });
     }
-    const closedErr = closedGuard(checked.state);
-    if (closedErr) {
-      putLog(req, '409 sổ đã chốt', getSourceUpdatedAt());
-      return res.status(409).json({ success: false, closed: true, cutoff: getMeta('close_cutoff'), error: closedErr });
-    }
     const opHdr = req.get('X-Op-Id');
     const opId = opHdr && OP_ID_RE.test(opHdr) ? opHdr : null;
     const lastOp = opId ? getLastOp() : null;
@@ -767,11 +761,17 @@ app.put('/api/state', (req, res) => {
         return res.status(400).json({ success: false, error: 'X-Base-Updated không hợp lệ' });
       }
       const current = getSourceUpdatedAt();
-      if (current > baseNum) {
+      /* S3: base MỚI hơn hub = hub vừa được khôi phục từ backup cũ. Trước đây lọt qua và ghi đè bản khôi phục; nay 409, client gộp (B = bản nó biết, H = bản khôi phục). */
+      if (current !== baseNum) {
         const since = opsSince(baseNum);
         putLog(req, '409 xung đột', current, '(' + since.ops.length + (since.complete ? '' : '+?') + ' lần ghi sau base: ' + since.ops.map(x => x || '?').join(',').slice(0, 300) + ')');
         return res.status(409).json({ success: false, conflict: true, updatedAt: current, ops: since.ops, opsComplete: since.complete });
       }
+    }
+    const closedErr = closedGuard(checked.state);
+    if (closedErr) {
+      putLog(req, '409 sổ đã chốt', getSourceUpdatedAt());
+      return res.status(409).json({ success: false, closed: true, cutoff: getMeta('close_cutoff'), error: closedErr });
     }
     // Chụp TRƯỚC khi ghi: bản của ngày = trạng thái trước lần ghi đầu tiên trong ngày.
     runDailyBackup(); // fail-open có chủ ý: chặn ghi vì backup hằng ngày lỗi = ngừng app
@@ -795,14 +795,15 @@ app.put('/api/state', (req, res) => {
 
 // Trang chính: SSR data vào PAGE.
 app.get('/', (req, res) => {
-  let data;
+  let boot;
   try {
-    data = readState();
+    /* S1: sổ > ~600 giao dịch chắc chắn vượt MAX_INLINE (≈245 byte/GD) → không đọc + stringify cả sổ chỉ để bỏ đi; client tự GET /api/state. */
+    const n = db.prepare('SELECT COUNT(*) AS c FROM transactions').get().c;
+    boot = n > 600 ? { json: 'null', needFetch: true } : bootJson(readState());
   } catch (e) {
     console.error('readState', e);
     return res.status(503).type('text/plain').send('Không đọc được dữ liệu. Vui lòng thử lại sau.');
   }
-  const boot = bootJson(data);
   /* Một lượt trên template gốc. Dùng callback để `$&`, `$'`, `$`` trong dữ liệu
      không bị hiểu là mẫu thay thế. */
   const html = PAGE.replace(/%%BOOT%%|%%NEEDFETCH%%/g, m => {
