@@ -67,6 +67,7 @@ sleep 3; curl -s http://127.0.0.1:8787/healthz       # -> ok
 sqlite3 app.db "pragma integrity_check;"              # -> ok
 ```
 - Nếu `bootstrap` báo `Input/output error`, chờ vài giây (dịch vụ cũ chưa gỡ xong) rồi thử lại.
+- **Khôi phục xong thì mọi máy bấm Tải lại.** Từ 2.41.28 hub trả 409 cho máy còn base mới hơn bản khôi phục, máy đó gộp (giữ đơn mới, bỏ phần hub đã mất), không ghi đè bản khôi phục; nhưng máy không có thay đổi chưa gửi vẫn hiện số cũ tới lần lưu/Tải lại kế tiếp.
 - **Dữ liệu mới hơn bản backup sẽ mất.** Bản `truoc-ghi-de` được chụp trước MỖI lần ghi đè (`X-Force`), phản ánh trạng thái ngay trước lần ghi đè đó; trạng thái đầu ngày là bản hằng ngày `backup-YYYY-MM-DD.db`. Nếu backup trong `backups/` cũng hỏng thì lấy từ Google Drive `Kho-sao-luu/backups` (cùng cách chép).
 
 ### Mất `auth.db`

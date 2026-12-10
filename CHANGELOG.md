@@ -5,6 +5,18 @@ Mọi thay đổi đáng chú ý của dự án **Quản Lý Kho** được ghi 
 Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và
 tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.41.28] — 2026-12-10
+### Sửa (review-opus-2 10/12, có test đỏ→xanh và mutant)
+- A: pullState không áp bản GET cũ khi một PUT đã xong trong lúc GET bay (trước đây mất đơn vừa lưu, không báo).
+- B: pullState không thay db khi hộp sửa giao dịch đang mở (trước đây lệch tồn; lệch tồn chặn chốt sổ).
+- C: kiểm base chạy trước luật Bảo vệ: máy còn đơn chưa gửi lúc chốt nhận 409 xung đột và gộp được (trước đây 409 "sổ đã chốt", kẹt tới khi bỏ thay đổi).
+- S3: hub trả 409 khi base của máy MỚI hơn hub (sau khôi phục backup), không để máy khác ghi đè bản khôi phục.
+- D: khôi phục từ file bị chặn khi đang gửi/gộp (trước đây thay db rồi mất cờ X-Force).
+- E: bộ đọc thân 32 MiB đặt sau các đường công khai PWA (thiết bị chưa đăng nhập không đẩy được thân lớn).
+- S1: GET / không đọc cả sổ khi > 600 giao dịch (luôn NEED_FETCH); bỏ handler fetch rỗng trong sw.js.
+### Test
+- server: C, S3 (khôi phục backup thật), E, sw.js; client: D; sim: ca hồi quy A, B, C (chốt khi máy kia còn đơn chưa gửi), S3 (khôi phục hub đầu-cuối); 6 mutant mới.
+
 ## [2.41.27] — 2026-12-08
 ### Thêm
 - Hộp chi tiết đơn thuốc chén đã bán: "Sửa tên" (đổi tên mọi dòng cùng đơn, không đổi tiền/tồn/vốn/ngày) và "Lưu đơn" (đưa vào đơn đã lưu, trùng tên thì hỏi ghi đè hoặc nhập tên khác).

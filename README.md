@@ -2,7 +2,7 @@
 
 App quản lý kho dược liệu cá nhân (1 người dùng): nhập hàng, bán lẻ, đơn thuốc chén,
 tồn kho, thống kê doanh thu 12 tháng. Chạy **hoàn toàn trong mạng nội bộ**, dữ liệu là
-**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.27** (bản hub đang chạy: xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md`); lịch sử ở `CHANGELOG.md`.
+**file SQLite trên ổ cứng** — không phụ thuộc cloud. Phiên bản mã: **2.41.28** (bản hub đang chạy: xem dòng "Triển khai" mới nhất trong `kho-kenh/kenh.md`); lịch sử ở `CHANGELOG.md`.
 
 Hub thật chạy trên **Mac mini 192.168.2.46**, **không Docker**; Windows chỉ để phát triển. Vận hành, mạng, bản lùi: `README-LOCAL.md`.
 

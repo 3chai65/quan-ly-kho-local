@@ -34,7 +34,7 @@ Chốt chỉ DELETE/INSERT trên `transactions`; không đụng `products` (tồ
 
 ## Bảo vệ: máy khác không ghi đè ngược sổ đã chốt
 - Mọi PUT (kể cả `X-Force` và khôi phục từ file) bị từ chối 409 "Sổ đã chốt đến <C>, hãy Tải lại" nếu có giao dịch `date < C`, hoặc thiếu/thừa/sửa dòng `open` so với DB.
-- Máy có thay đổi chưa gửi nhận 409 vì base cũ, đi theo luồng 409 hiện có (giữ bản nháp, hỏi Tải lại). Đơn đang soạn giữ nguyên; giao dịch chưa gửi mất như mọi lần 409 hiện nay.
+- Máy có thay đổi chưa gửi (base cũ hơn lần chốt) nhận 409 xung đột THƯỜNG (2.41.28: kiểm base chạy trước luật Bảo vệ), rồi gộp: dòng trước mốc bị bỏ (hub đã gỡ), dòng tồn đầu kỳ theo hub, giao dịch chưa gửi từ mốc trở đi được giữ và gửi lên. Luật Bảo vệ chỉ còn chặn bản base mới nhất hoặc `X-Force` có dòng trước mốc.
 
 ## 5. Hoàn tác
 - Dừng `vn.kho.server` → đưa `backup-…-truoc-chot-<C>.db` về làm `app.db` theo quy trình khôi phục trong `README-LOCAL.md` → khởi động lại → mọi máy bấm Tải lại.
