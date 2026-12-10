@@ -89,6 +89,7 @@ export async function doOp(sim, op) {
 /** Chốt sổ do chủ làm bằng CODE THẬT của client (closePreview → closeRun), ngày giả 2027-02-10, D = 2027-02-05. Chỉ gọi sau settle. */
 export async function doClose(sim, mi = 0) {
   const m = sim.machines[mi], a = m.api;
+  await sim.deliverAll('ok'); await sim.settle(); /* không bấm Chốt khi còn lệnh lưu đang bay (nếu không, checker so trước/sau sẽ báo oan) */
   const hs0 = await sim.hub.state();
   const before = { stock: hs0.products.map(p => [p.id, p.stock]), months: monthTotals(hs0) };
   sim.t = Date.parse('2027-02-10T05:00:00Z');
@@ -127,15 +128,17 @@ function monthTotals(st) {
 }
 
 /* ---------- chạy một kịch bản (mảng bước) ---------- */
-/** step: {a:'op', ...op} | {a:'deliver', idx, mode} | {a:'wait', ms} | {a:'settle'} | {a:'close'} ; mode mặc định 'ok' */
-export async function runScenario(hub0, steps, { seed = 1, mutate = null, machines = 2, solo = false, closeAtEnd = false, srcDir } = {}) {
+/** step: {a:'op', ...op} | {a:'deliver', idx, mode} | {a:'wait', ms} | {a:'settle'} | {a:'close'} | {a:'khongKep'} ; mode mặc định 'ok' */
+export async function runScenario(hub0, steps, { seed = 1, mutate = null, machines = 2, solo = false, closeAtEnd = false, srcDir, env } = {}) {
   /* chốt sổ khóa hub (không đặt lại được): kịch bản có chốt dùng hub riêng */
-  const hub = closeAtEnd ? await startHub({ srcDir }) : hub0;
+  const ownHub = closeAtEnd || steps.some(s => s.a === 'close');
+  const hub = ownHub ? await startHub({ srcDir, env }) : hub0;
   /* I9: chỉ một máy thao tác (máy kia ngồi yên) → không được hiện hộp hỏi 409 */
   solo = solo || steps.every(x => x.a !== 'op' || !x.m);
   const sim = new Sim(hub, { seed, mutate, machines });
   await sim.init();
   const trace = [];
+  const stepViol = []; let didClose = false;
   try {
     for (const s of steps) {
       trace.push(JSON.stringify(s));
@@ -144,22 +147,30 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
       else if (s.a === 'deliverAll') await sim.deliverAll(s.mode || 'ok');
       else if (s.a === 'wait') await sim.advance(s.ms == null ? 20000 : s.ms);
       else if (s.a === 'settle') await sim.settle();
+      else if (s.a === 'khongKep') { /* chỉ đặt trong ca KHÔNG ai bán quá tồn: có toast kẹp tồn = mất phiếu nhập (guard 2.41.3) */
+        for (const m of sim.machines) for (const x of m.api.getToasts()) if (/tồn âm sau gộp đặt về 0/.test(x)) stepViol.push({ code: 'I1', msg: m.name + ' kẹp tồn dù không ai bán quá tồn: ' + x.slice(0, 120) });
+      }
+      else if (s.a === 'settime') sim.t = Date.parse(s.t + 'T05:00:00Z');
+      else if (s.a === 'close') { didClose = true; const c = await doClose(sim, s.m || 0); stepViol.push(...c.v); }
       await tick(2);
     }
     /* I5 kiểm khi còn đang soạn; rồi người dùng soạn xong/hủy để máy được phép gửi lại (busyEditing chặn gửi lại) */
-    let viol = (await checkInvariants(sim, { settled: false, solo })).filter(x => x.code === 'I5');
+    const lastIsClose = steps.length > 0 && steps[steps.length - 1].a === 'close'; /* chốt đã tự settle: bỏ vòng chờ/kéo sau chốt (hub đã khóa, thử lại có backoff) */
+    let viol = stepViol.concat((await checkInvariants(sim, { settled: false, solo })).filter(x => x.code === 'I5'));
     /* đang soạn vẫn phải kéo bản mới (2.39.10): máy không dirty phải theo kịp hub sau các nhịp autoRefresh */
     const lag = async () => { const hu = String((await hub.state()).updatedAt); return sim.machines.filter(m => !m.api.isDirty() && !m.api.isConflictOpen() && String(m.api.getBase()) !== hu); };
-    for (let i = 0; i < 12 && (await lag()).length; i++) { await sim.advance(20000); await sim.deliverAll('ok'); }
-    { const hu = String((await hub.state()).updatedAt); for (const m of await lag()) viol.push({ code: 'I3', msg: m.name + ' đang soạn/không dirty nhưng không kéo bản hub (base ' + m.api.getBase() + ' ≠ ' + hu + ')' }); }
+    for (let i = 0; i < 12 && !lastIsClose && (await lag()).length; i++) { await sim.advance(20000); await sim.deliverAll('ok'); }
+    if (!lastIsClose) { const hu = String((await hub.state()).updatedAt); for (const m of await lag()) viol.push({ code: 'I3', msg: m.name + ' đang soạn/không dirty nhưng không kéo bản hub (base ' + m.api.getBase() + ' ≠ ' + hu + ')' }); }
     for (const m of sim.machines) { m.api.setRetailItems([]); m.api.setNhapList([]); m.api.setRemedyItems([]); m.draftExpect = null; }
-    const settled = await sim.settle();
-    viol = viol.concat(await checkInvariants(sim, { settled: true, solo }));
+    const settled = lastIsClose ? true : await sim.settle();
+    viol = viol.concat(await checkInvariants(sim, { settled: !lastIsClose, solo })); /* sau chốt ở cuối: máy khác chưa kéo bản mới là bình thường */
     if (solo && sim.conflicts409) viol.push({ code: 'I9', msg: 'hub trả 409 không nhận ra được lần ghi của chính máy đó ' + sim.conflicts409 + ' lần khi chỉ một máy ghi (409 giả)' });
     if (!settled) viol.push({ code: 'I3', msg: 'không lắng được: máy chưa hội tụ sau 40 vòng' });
     if (closeAtEnd && !viol.length) { const c = await doClose(sim); viol = viol.concat(c.v); viol = viol.concat(await checkInvariants(sim, { settled: true, solo })); }
+    const hsEnd = didClose ? await hub.state() : { closed: null };
+    if (hsEnd.closed) for (const t of hsEnd.transactions) if (!t.open && t.date < hsEnd.closed.cutoff) viol.push({ code: 'I8', msg: 'sau chốt, hub có lại giao dịch trước mốc: ' + t.id + ' ' + t.date });
     return { ok: !viol.length, violations: viol, trace };
-  } finally { sim.stop(); if (closeAtEnd) await hub.stop(); }
+  } finally { sim.stop(); if (ownHub) await hub.stop(); }
 }
 
 /* ---------- ngẫu nhiên ---------- */

@@ -31,10 +31,10 @@ function freePort() {
   return new Promise((res, rej) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); s.on('error', rej); });
 }
 /** srcDir: thư mục chứa server.js (mặc định repo; bản đột biến là bản sao). today: ngày giả cho chốt sổ. */
-export async function startHub({ srcDir = ROOT, today = '2027-02-10' } = {}) {
+export async function startHub({ srcDir = ROOT, today = '2027-02-10', env } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlk-sim-'));
   const port = await freePort();
-  const child = spawn(process.execPath, ['server.js'], { cwd: srcDir, env: { ...process.env, PORT: String(port), DATA_DIR: dir, QLK_SETUP_CODE: SETUP_CODE, QLK_CLOSE_TODAY: today }, stdio: 'ignore' });
+  const child = spawn(process.execPath, ['server.js'], { cwd: srcDir, env: { ...process.env, ...(env || {}), PORT: String(port), DATA_DIR: dir, QLK_SETUP_CODE: SETUP_CODE, QLK_CLOSE_TODAY: today }, stdio: 'ignore' });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 200; i++) { try { if ((await fetch(base + '/healthz')).ok) break; } catch (e) { /* chưa lên */ } await sleep(100); }
   const su = await fetch(`${base}/auth/setup`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: SETUP_CODE, name: 'Sim' }).toString() });
@@ -307,6 +307,9 @@ export async function checkInvariants(sim, { settled = true, solo = false } = {}
       if (a.getBase() !== hs.updatedAt || String(a.getBase()).length !== 13) v.push({ code: 'I3', msg: m.name + ' base ' + a.getBase() + ' ≠ updatedAt hub ' + hs.updatedAt });
       const ids = x => JSON.stringify([...x.transactions].map(t => t.id).sort());
       if (ids(d) !== ids(hs)) v.push({ code: 'I3', msg: m.name + ' không hội tụ: giao dịch khác hub' });
+      /* I11: cờ open (tồn đầu kỳ) trên máy phải y như hub: rơi cờ thì dòng đã chốt sửa/xóa được và bị tính vào thống kê (đột biến chot-open) */
+      const opens = x => JSON.stringify(x.transactions.filter(t => t.open).map(t => t.id).sort());
+      if (opens(d) !== opens(hs)) v.push({ code: 'I11', msg: m.name + ' khác hub ở cờ open (tồn đầu kỳ): máy ' + opens(d) + ', hub ' + opens(hs) });
       const st = x => JSON.stringify([...x.products].map(p => [p.id, Number(p.stock)]).sort());
       if (st(d) !== st(hs)) v.push({ code: 'I3', msg: m.name + ' không hội tụ: tồn khác hub' });
     }
