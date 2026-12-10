@@ -13,9 +13,10 @@ tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
 - S3: hub trả 409 khi base của máy MỚI hơn hub (sau khôi phục backup), không để máy khác ghi đè bản khôi phục.
 - D: khôi phục từ file bị chặn khi đang gửi/gộp (trước đây thay db rồi mất cờ X-Force).
 - E: bộ đọc thân 32 MiB đặt sau các đường công khai PWA (thiết bị chưa đăng nhập không đẩy được thân lớn).
+- DL: "Bỏ thay đổi" lúc đang gộp 409 (bản GET cũ không áp) không còn xóa cờ chưa gửi; trước đây máy báo sạch mà db lệch hub (lỗi do sửa A, bắt trước khi phát hành).
 - S1: GET / không đọc cả sổ khi > 600 giao dịch (luôn NEED_FETCH); bỏ handler fetch rỗng trong sw.js.
 ### Test
-- server: C, S3 (khôi phục backup thật), E, sw.js; client: D; sim: ca hồi quy A, B, C (chốt khi máy kia còn đơn chưa gửi), S3 (khôi phục hub đầu-cuối); 6 mutant mới.
+- server: C, S3 (khôi phục backup thật), E, sw.js; client: D; sim: ca hồi quy A, B, C (chốt khi máy kia còn đơn chưa gửi), S3 (khôi phục hub đầu-cuối), DL; 7 mutant mới; GET / > 600 GD; timeout mỗi bài sim 180 s.
 
 ## [2.41.27] — 2026-12-08
 ### Thêm
