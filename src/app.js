@@ -5108,6 +5108,20 @@ function afterSaveDone(){
   if (window.scrollTo) window.scrollTo(0, 0);
 }
 var kbDebug = false, kbReason = 'init';
+/* 2.41.28: số đo 20 lần mở gần nhất (localStorage), xem trong ?kbdebug=1. Cột: giờ, workerStart, fetchStart, connectStart, connectEnd, requestStart, responseEnd, DOMContentLoaded xong, paint đầu, init xong (ms từ lúc điều hướng), có SW điều khiển. */
+var BOOT_KEY = 'kho_boot_v1';
+function bootRec(){
+  try {
+    var P = window.performance, n = P && P.getEntriesByType ? P.getEntriesByType('navigation')[0] : null, r = Math.round;
+    if (!n) return;
+    var p = P.getEntriesByType('paint') || [], a = JSON.parse(localStorage.getItem(BOOT_KEY) || '[]');
+    a.push([new Date().toISOString().slice(5, 16), r(n.workerStart), r(n.fetchStart), r(n.connectStart), r(n.connectEnd), r(n.requestStart), r(n.responseEnd), r(n.domContentLoadedEventEnd), r(p.length ? p[0].startTime : 0), r(P.now()), navigator.serviceWorker && navigator.serviceWorker.controller ? 1 : 0]);
+    localStorage.setItem(BOOT_KEY, JSON.stringify(a.slice(-20)));
+  } catch (e) {}
+}
+function bootText(){
+  try { return '\nngay ws fs cs ce rq re dcl paint init sw\n' + JSON.parse(localStorage.getItem(BOOT_KEY) || '[]').slice(-5).map(function(x){ return x.join(' '); }).join('\n'); } catch (e) { return ''; }
+}
 /* Dòng gỡ lỗi (?kbdebug=1), gắn vào <html> (không bị body fixed/top âm kéo đi), bám visualViewport. */
 function kbDbg(why){
   if (why) kbReason = why;
@@ -5120,6 +5134,7 @@ function kbDbg(why){
   var cp = !!((rb && rb.classList && rb.classList.contains('kb-compact')) || (mb && mb.classList && mb.classList.contains('kb-compact')));
   d.style.transform = vv ? 'translate(' + Math.round(vv.offsetLeft || 0) + 'px,' + Math.round(vv.offsetTop || 0) + 'px)' : '';
   d.textContent = 'vvH ' + Math.round(vv && vv.height ? vv.height : 0) + ' vvTop ' + Math.round(vv ? (vv.offsetTop || 0) : 0) + ' ih ' + ih + ' compact ' + (cp ? 1 : 0) + ' vv-top ' + kbVvPin + ' y ' + Math.round(window.pageYOffset || 0) + ' | ' + kbReason + '\n' + kbEvs.join('  ');
+  d.textContent += bootText();
 }
 /* visualViewport đổi (bàn phím hiện/đổi, iOS pan): đo lại danh sách gọn. */
 /* 2.38.19: khi bàn phím mở (vvH < ih − 120) iOS dịch khung nhìn offsetTop px trong layout viewport; .top sticky bám layout nên trượt khỏi màn hình → dịch .top đúng offsetTop. Hàm thuần: px (0 khi bàn phím đóng). */
@@ -5383,6 +5398,7 @@ function init(boot){
   };
   doc.addEventListener('click', firstUse);
   doc.addEventListener('keydown', firstUse);
+  bootRec();
 }
 
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){}); } catch (e) {}

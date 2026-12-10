@@ -78,7 +78,7 @@ globalThis.__test = {
   balanceRemedyMoney: (typeof balanceRemedyMoney === 'function' ? balanceRemedyMoney : null), kToDong: (typeof kToDong === 'function' ? kToDong : null),
   applyRemedyBalance: (typeof applyRemedyBalance === 'function' ? applyRemedyBalance : null), scaledRemedyCost: (typeof scaledRemedyCost === 'function' ? scaledRemedyCost : null), remedyLineCost: (typeof remedyLineCost === 'function' ? remedyLineCost : null),
   backupBeforeRestore: (typeof backupBeforeRestore === 'function' ? backupBeforeRestore : null), downloadBackup: (typeof downloadBackup === 'function' ? downloadBackup : null),
-  pushState: (typeof pushState === 'function' ? pushState : null), pullState: (typeof pullState === 'function' ? pullState : null), mergeState: (typeof mergeState === 'function' ? mergeState : null), mergeConflict: (typeof mergeConflict === 'function' ? mergeConflict : null),
+  pushState: (typeof pushState === 'function' ? pushState : null), bootRec: (typeof bootRec === 'function' ? bootRec : null), pullState: (typeof pullState === 'function' ? pullState : null), mergeState: (typeof mergeState === 'function' ? mergeState : null), mergeConflict: (typeof mergeConflict === 'function' ? mergeConflict : null),
   setBaseSnap: function(str, u){ setBaseSnap(str, u); }, getBaseSnap: function(){ return baseSnap; },
   autoRefresh: (typeof autoRefresh === 'function' ? autoRefresh : null), busyEditing: (typeof busyEditing === 'function' ? busyEditing : null),
   setRetailItems: function(v){ retailItems = v; },
@@ -9963,4 +9963,16 @@ test('2.41.28 D: khôi phục từ file khi đang gửi → chặn, giữ db (tr
   for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
   assert.equal(client.getDb().products[0].name, 'Giữ', 'không thay db khi chưa gửi được X-Force');
   assert.ok(!heads.some(h => h['X-Force'] === '1'));
+});
+
+test('2.41.28: mỗi lần mở ghi số đo khởi động (tối đa 20) vào localStorage kho_boot_v1', async () => {
+  const nav = { workerStart: 0, fetchStart: 5, connectStart: 6, connectEnd: 9, requestStart: 10, responseEnd: 40, domContentLoadedEventEnd: 120 };
+  const performance = { now: () => 300, getEntriesByType: k => k === 'navigation' ? [nav] : k === 'paint' ? [{ startTime: 150 }] : [] };
+  const store = {}, localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }, clear() {} };
+  const client = loadClient({ performance, localStorage });
+  client.bootRec(); /* init gọi bootRec() ở cuối; DOM giả không chạy hết init */
+  const raw = localStorage.getItem('kho_boot_v1');
+  assert.ok(raw, 'đã ghi');
+  const last = JSON.parse(raw).pop();
+  assert.deepEqual(last.slice(1), [0, 5, 6, 9, 10, 40, 120, 150, 300, 0]);
 });
