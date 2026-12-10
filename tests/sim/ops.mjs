@@ -95,7 +95,7 @@ export async function doOp(sim, op) {
     case 'boNhapGiu': { /* auditor 2.41.28: bấm Bỏ thay đổi (discardUnsynced); hub đọc GET ngay, phản hồi giữ tới 'thaPull' */
       sim.discardP = a.discardUnsynced(); await tick();
       const g = sim.pending().find(r => r.m === m && (r.opts.method || 'GET') === 'GET' && r.url.startsWith('/api/state'));
-      if (!g) return false;
+      if (!g) throw new Error('boNhapGiu: Bỏ thay đổi không gửi GET (kịch bản không còn đi đường cần thử)');
       g.done = true;
       const r = await sim.hub.raw('GET', g.url, g.opts.headers || {});
       sim.held = () => g.resolve({ status: r.status, ok: r.ok, headers: r.headers, json: async () => JSON.parse(r.text), text: async () => r.text });
@@ -203,7 +203,7 @@ export async function runScenario(hub0, steps, { seed = 1, mutate = null, machin
         for (const id of sim.goneByRestore) sim.expect.delete(id);
       }
       else if (s.a === 'khongLech') { /* máy báo sạch (không dirty, không đang gửi/gộp) thì db phải khớp hub */
-        const hs = await sim.hub.state(), ids = x => x.transactions.map(t => t.id).sort().join(',');
+        const hs = await sim.hub.state(), ids = x => x.transactions.map(t => t.id + ':' + t.qty + ':' + t.total).sort().join(',') + '|' + x.products.map(p => p.id + ':' + p.stock).sort().join(',');
         for (const m of [sim.machines[s.m || 0]]) { const a = m.api; if (!a.isDirty() && !a.isPushing() && !a.isConflictOpen() && ids(a.getDb()) !== ids(hs)) stepViol.push({ code: 'DL', msg: m.name + ' báo sạch nhưng db lệch hub: máy ' + a.getDb().transactions.length + ' GD, hub ' + hs.transactions.length + ' GD, base ' + a.getBase() + ' hub ' + hs.updatedAt }); }
       }
       else if (s.a === 'khongHoiSinh') { for (const t of (await sim.hub.state()).transactions) if (sim.goneByRestore && sim.goneByRestore.has(t.id)) stepViol.push({ code: 'S3', msg: 'giao dịch đã mất do khôi phục backup sống lại trên hub (máy khác ghi đè bản khôi phục): ' + t.id }); }
